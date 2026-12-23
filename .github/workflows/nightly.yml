@@ -8,8 +8,13 @@ permissions:
   contents: read
 jobs:
   storage:
-    runs-on: macos-latest
+    # Linux: macOS runners are often not to be had.
+    runs-on: ubuntu-22.04
     steps:
+      - name: Linux libraries
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev libxdo-dev libssl-dev patchelf
       - uses: actions/checkout@v7
       - uses: Swatinem/rust-cache@v2
       - uses: oven-sh/setup-bun@v2
