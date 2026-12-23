@@ -168,7 +168,16 @@ cargo build --release -p op-core --bin open-pairing
 
 ## 8. Performance
 
-__PERF__
+Measured on an Apple-silicon MacBook; data in [bench.csv](data/bench.csv). Slowest round per field size (this engine / bbpPairings) and rounds with identical pairings.
+
+- 64 players: 0.002 s / 0.006 s, identical 7/7
+- 128 players: 0.012 s / 0.038 s, identical 9/9
+- 250 players: 0.08 s / 0.26 s, identical 9/9
+- 500 players: 0.69 s / 2.2 s, identical 9/9
+- 1000 players: 5.9 s / 49 s, identical 11/11
+- 2000 players: 68 s / 248 s, identical 4/4
+
+Up to 1,000 players a round takes at most 6 s; the slowest round at 2,000 took about 68 s. The engine refuses a single group of roughly 4,000 or more; split the field into groups.
 
 ## 9. Towards FIDE endorsement
 
