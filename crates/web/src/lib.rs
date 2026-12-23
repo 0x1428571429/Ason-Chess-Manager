@@ -28,7 +28,7 @@ enum Call {
     AddPlayers { index: usize, text: String },
     UpdatePlayer { index: usize, number: u32, player: Player },
     RemovePlayer { index: usize, number: u32 },
-    SetOptions { index: usize, info: Info, rounds: u32, cycles: u32, protect_club: bool, accelerated: bool, tie_breaks: Vec<TieBreak> },
+    SetOptions { index: usize, info: Info, rounds: u32, cycles: u32, protect_club: bool, accelerated: bool, tie_breaks: Vec<TieBreak>, rate_special: bool },
     QrCode { text: String },
     BenchAbsent { index: usize },
     SetForm { index: usize, form: Form, card: Card },
@@ -78,8 +78,8 @@ fn run(call: Call, all: &mut Vec<Tournament>) -> Result<Value, Error> {
         Call::AddPlayers { index, text } => at(all, index)?.add_text(&text)?,
         Call::UpdatePlayer { index, number, player } => at(all, index)?.update_player(number, player)?,
         Call::RemovePlayer { index, number } => at(all, index)?.remove_player(number)?,
-        Call::SetOptions { index, info, rounds, cycles, protect_club, accelerated, tie_breaks } => {
-            at(all, index)?.set_options(info, rounds, cycles, protect_club, accelerated, tie_breaks)
+        Call::SetOptions { index, info, rounds, cycles, protect_club, accelerated, tie_breaks, rate_special } => {
+            at(all, index)?.set_options(info, rounds, cycles, protect_club, accelerated, tie_breaks, rate_special)
         }
         Call::QrCode { text } => return Ok(json!(qr::svg(&text).map_err(|_| Error::BadFile)?)),
         Call::BenchAbsent { index } => at(all, index)?.bench_absent()?,

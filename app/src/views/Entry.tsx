@@ -1,7 +1,7 @@
 import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from 'react';
 import { call, invoke, points, RESULTS, shownResult, type ByeType, type GameResult, type Tournament } from '../lib/api';
-import { changed, jump, listed, nextMissing, readKey, tally, type Results } from '../lib/entry';
-import type { Translate } from '../lib/i18n';
+import { changed, digitOf, jump, listed, nextMissing, readKey, SPECIAL, tally, type Results } from '../lib/entry';
+import { preference, type Translate } from '../lib/i18n';
 import { Ask } from '../components/Ask';
 import { Btn } from '../components/ui';
 
@@ -43,6 +43,9 @@ export function Entry({ t, index, tournament, start, onData, onClose }: Props) {
   const [failed, setFailed] = useState('');
   const [find, setFind] = useState<{ text: string; matches: number[]; at: number; problem: string } | null>(null);
   const [menu, setMenu] = useState(-1);
+  /** Key 8 was pressed: the next 1, 2 or 3 picks one of the special results. */
+  const [special, setSpecial] = useState(false);
+  const [jumps] = useState(() => preference('jumpToMissing') === '1');
   const [undone, setUndone] = useState<(Write & { was: GameResult | null }) | null>(null);
   const [scroll, setScroll] = useState({ top: 0, height: 600 });
   const confirmed = useRef(new Set<number>());
@@ -67,6 +70,8 @@ export function Entry({ t, index, tournament, start, onData, onClose }: Props) {
   const name = (n: number) => names[n - 1];
   const before = (n: number) => points((tournament.roundPoints[n - 1] ?? []).slice(0, round).reduce((sum, p) => sum + p, 0));
   const shown = (result: GameResult | null) => (result ? shownResult(result, t('adjournedMark')) : '');
+
+  const unratedOf = (result: GameResult) => UNRATED.has(result) || (!tournament.rateSpecial && SPECIAL.includes(result));
 
   useEffect(() => { if (!current) onClose(); }, [current, onClose]);
 
@@ -115,8 +120,9 @@ export function Entry({ t, index, tournament, start, onData, onClose }: Props) {
       const after = results.slice();
       after[board] = value;
       if (results[board] !== value) write({ round, board, value });
-      const next = move ? nextMissing(after, board) : -1;
-      setModel((m) => ({ ...m, focus: next >= 0 ? next : board }));
+      // The next row, as in Swiss-Manager; or, by choice, the next game still to enter.
+      const next = !move ? board : jumps ? nextMissing(after, board) : rows[rows.indexOf(board) + 1];
+      setModel((m) => ({ ...m, focus: next === undefined || next < 0 ? board : next }));
       setUndone(null);
     };
     if (!last && results[board] !== value && !confirmed.current.has(round)) {
@@ -124,7 +130,7 @@ export function Entry({ t, index, tournament, start, onData, onClose }: Props) {
     } else apply();
   };
 
-  const focusRow = (focus: number) => { setModel((m) => ({ ...m, focus })); setMenu(-1); };
+  const focusRow = (focus: number) => { setModel((m) => ({ ...m, focus })); setMenu(-1); setSpecial(false); };
 
   const move = (step: number) => {
     const at = rows.indexOf(model.focus);
@@ -140,9 +146,11 @@ export function Entry({ t, index, tournament, start, onData, onClose }: Props) {
     if (next === round) return;
     setModel((m) => ({ ...m, round: next, focus: opening(tournament, next, m.missing, m.pending) }));
     setMenu(-1);
+    setSpecial(false);
   };
 
   const flip = () => {
+    setSpecial(false);
     const missing = !model.missing;
     const keep = model.focus >= 0 && (!missing || !results[model.focus]);
     const focus = keep ? model.focus : missing ? nextMissing(results, model.focus) : opening(tournament, round, false, model.pending);
@@ -151,6 +159,7 @@ export function Entry({ t, index, tournament, start, onData, onClose }: Props) {
   };
 
   const jumpTo = (board: number) => {
+    setSpecial(false);
     setModel((m) => ({ ...m, focus: board, missing: m.missing && !results[board] }));
     setFind(null);
   };
@@ -166,6 +175,8 @@ export function Entry({ t, index, tournament, start, onData, onClose }: Props) {
       setFind({ ...find, problem });
     }
   };
+
+  const pickSpecial = (value: GameResult) => { setSpecial(false); enter(model.focus, value, true); };
 
   const step = (redo: boolean) => {
     clearTimeout(refresh.current);
@@ -185,7 +196,11 @@ export function Entry({ t, index, tournament, start, onData, onClose }: Props) {
     if (ask || !current) return;
     const command = event.ctrlKey || event.metaKey;
     const letter = event.key.toLowerCase();
-    if (command && letter === 's') {
+    if (special) {
+      const n = digitOf(event);
+      if (event.key === 'Escape') setSpecial(false);
+      else if (n && SPECIAL[n - 1]) pickSpecial(SPECIAL[n - 1]);
+    } else if (command && letter === 's') {
       for (const [key, value] of Object.entries(model.pending)) {
         const [r, board] = key.split(':').map(Number);
         write({ round: r, board, value });
@@ -221,6 +236,7 @@ export function Entry({ t, index, tournament, start, onData, onClose }: Props) {
       if (!press || model.focus < 0) return;
       setMenu(-1);
       if (press === 'skip') move(1);
+      else if (press === 'special') setSpecial(true);
       else enter(model.focus, press.result, press.result !== null);
     }
     event.preventDefault();
@@ -310,7 +326,7 @@ export function Entry({ t, index, tournament, start, onData, onClose }: Props) {
             <div key={i} className={i === model.focus ? 'game current' : 'game'} aria-current={i === model.focus} onClick={() => { focusRow(i); setFind(null); }}>
               <span>{i + 1}</span><span>{board.white}</span><span className="clip">{name(board.white)}</span><span>{before(board.white)}</span>
               <span className="result">
-                <button type="button" tabIndex={-1} aria-label={t('result')} title={result && UNRATED.has(result) ? t('unratedHint') : undefined}
+                <button type="button" tabIndex={-1} aria-label={t('result')} title={result && unratedOf(result) ? t('unratedHint') : undefined}
                   onClick={(e) => { e.stopPropagation(); focusRow(i); setMenu(menu === i ? -1 : i); }}>
                   {shown(result) || '–'}
                 </button>
@@ -340,6 +356,14 @@ export function Entry({ t, index, tournament, start, onData, onClose }: Props) {
           </>
         )}
       </div>
+      {special && (
+        <div className="banner special" role="menu" aria-label={t('result')}>
+          <b>{t('board')} {model.focus + 1}</b>
+          {SPECIAL.map((value, i) => <Btn key={value} onClick={() => pickSpecial(value)}>{i + 1} = {shown(value)}</Btn>)}
+          <span className="spacer" />
+          <Btn variant="ghost" onClick={() => setSpecial(false)}>Esc · {t('cancel')}</Btn>
+        </div>
+      )}
       <footer className="hint">{undone && <b>↶ {t('round', undone.round + 1)} · {t('board')} {undone.board + 1}: {shown(undone.was) || '–'} → {shown(undone.value) || '–'} </b>}{t('keys')}</footer>
       {ask && (
         <Ask title={t('changePast', ask.round + 1)} body={t('changePastBody', ask.round + 1, tournament.rounds.length)}

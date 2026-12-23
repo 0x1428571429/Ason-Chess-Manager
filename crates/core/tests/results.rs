@@ -78,3 +78,30 @@ fn a_forfeit_is_written_as_unplayed() {
     assert!(codes.contains(&'+') && codes.contains(&'-'), "{report}");
     assert_eq!(t.pair_next_round(), Ok(()));
 }
+
+#[test]
+fn half_and_nothing_are_played_games_with_letters_that_read_back() {
+    let mut t = ten();
+    t.set_result(0, 0, Some(GameResult::HalfZero)).unwrap();
+    t.set_result(0, 1, Some(GameResult::ZeroHalf)).unwrap();
+    t.set_result(0, 2, Some(GameResult::ZeroZero)).unwrap();
+    finish(&mut t);
+    let points = t.round_points();
+    let of = |t: &Tournament, b: usize| {
+        let board = &t.rounds[0].boards[b];
+        (points[board.white as usize - 1][0], points[board.black as usize - 1][0])
+    };
+    assert_eq!((of(&t, 0), of(&t, 1), of(&t, 2)), ((0.5, 0.0), (0.0, 0.5), (0.0, 0.0)));
+    for rated in [false, true] {
+        t.rate_special = rated;
+        let report = t.export("trf").unwrap().0;
+        let back = Tournament::from_trf(&report).unwrap();
+        assert_eq!(back.rate_special, rated, "{report}");
+        let results: Vec<_> = back.rounds[0].boards.iter().filter_map(|b| b.result).collect();
+        for result in [GameResult::HalfZero, GameResult::ZeroHalf, GameResult::ZeroZero] {
+            assert!(results.contains(&result), "{result:?} missing in {report}");
+        }
+        assert_eq!(back.export("trf").unwrap().0, report);
+    }
+    assert_eq!(t.pair_next_round(), Ok(()));
+}

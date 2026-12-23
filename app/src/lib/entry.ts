@@ -2,23 +2,32 @@ import type { GameResult, Round } from './api';
 
 /** What the arbiter types: the result of the focused game, or a move. */
 export type Press = { code: string; key: string; shiftKey: boolean };
-export type Entry = { result: GameResult | null } | 'skip';
+export type Entry = { result: GameResult | null } | 'skip' | 'special';
 
 const RATED: GameResult[] = ['whiteWins', 'draw', 'blackWins', 'whiteForfeitWin', 'blackForfeitWin', 'doubleForfeit', 'adjourned'];
 const UNRATED: GameResult[] = ['whiteWinUnrated', 'drawUnrated', 'blackWinUnrated'];
+/** Behind key 8: played, but not scored as a win, draw and loss. */
+export const SPECIAL: GameResult[] = ['halfZero', 'zeroHalf', 'zeroZero'];
 
 /**
- * Digits are read by the key's place, so an input method that is switched on
- * does not get in the way. On layouts where the digit itself needs Shift
- * (French), Shift plus a digit is just that digit.
+ * The digit of the key that was pressed, by its place on the keyboard: an input
+ * method or a French layout does not change it. A number pad key that is not
+ * typing its digit (number lock off, or held with Shift) is not one.
  */
-export function readKey({ code, key, shiftKey }: Press): Entry | null {
-  if (key === 'Delete' || key === 'Backspace') return { result: null };
-  const digit = /^(?:Digit|Numpad)([0-9])$/.exec(code)?.[1];
-  if (digit === undefined) return null;
-  const n = Number(digit);
-  if (shiftKey && key !== digit) return n >= 1 && n <= 3 ? { result: UNRATED[n - 1] } : null;
+export function digitOf({ code, key }: Press): number | null {
+  const found = /^(Digit|Numpad)([0-9])$/.exec(code);
+  if (!found || (found[1] === 'Numpad' && key !== found[2] && key !== 'Process')) return null;
+  return Number(found[2]);
+}
+
+/** Shift with a digit of the top row is the unrated result; the pad has no Shift. */
+export function readKey(press: Press): Entry | null {
+  if (press.key === 'Delete' || press.key === 'Backspace') return { result: null };
+  const n = digitOf(press);
+  if (n === null) return null;
+  if (press.shiftKey) return press.code.startsWith('Digit') && n >= 1 && n <= 3 ? { result: UNRATED[n - 1] } : null;
   if (n === 0) return 'skip';
+  if (n === 8) return 'special';
   return n <= 7 ? { result: RATED[n - 1] } : null;
 }
 

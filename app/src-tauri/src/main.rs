@@ -129,9 +129,10 @@ fn set_options(
     protect_club: bool,
     accelerated: bool,
     tie_breaks: Vec<TieBreak>,
+    rate_special: bool,
 ) -> Reply {
     store.edit(index, |t| {
-        t.set_options(info, rounds, cycles, protect_club, accelerated, tie_breaks);
+        t.set_options(info, rounds, cycles, protect_club, accelerated, tie_breaks, rate_special);
         Ok(())
     })
 }

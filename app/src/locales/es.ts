@@ -273,5 +273,7 @@ export const es: Record<Key, string> = {
   pairAnyway: "Emparejar ya",
   adjournedNote: "Incluye {n} partida(s) aplazada(s), que de momento cuentan 0.",
   adjourned: "Hay una partida aplazada",
-  keys: "1 = 1-0 · 2 = ½-½ · 3 = 0-1 · 4/5/6 = incomparecencias · 7 = aplazada · Mayús+1/2/3 = sin Elo · 0 = saltar · Supr = borrar · M = pendientes · / = ir a",
+  keys: "1 = 1-0 · 2 = ½-½ · 3 = 0-1 · 4/5/6 = incomparecencias · 7 = aplazada · 8 = ½-0 / 0-½ / 0-0 · Mayús+1/2/3 = sin Elo · 0 = saltar · Supr = borrar · M = pendientes · / = ir a",
+  rateSpecial: "Enviar al cómputo de Elo las partidas ½-0, 0-½ y 0-0",
+  jumpToMissing: "Tras un resultado, ir a la siguiente partida sin anotar",
 };

@@ -246,6 +246,8 @@ export const en = {
   pairAnyway: "Pair now",
   adjournedNote: "Includes {n} adjourned game(s), counted as 0 for now.",
   adjourned: "A game is still adjourned",
-  keys: "1 = 1-0 · 2 = ½-½ · 3 = 0-1 · 4/5/6 = forfeits · 7 = adjourned · Shift+1/2/3 = not rated · 0 = skip · Delete = clear · M = missing only · / = go to",
+  keys: "1 = 1-0 · 2 = ½-½ · 3 = 0-1 · 4/5/6 = forfeits · 7 = adjourned · 8 = ½-0 / 0-½ / 0-0 · Shift+1/2/3 = not rated · 0 = skip · Delete = clear · M = missing only · / = go to",
+  rateSpecial: "Send ½-0, 0-½ and 0-0 games in for rating",
+  jumpToMissing: "After a result, go to the next game still without one",
 };
 export type Key = keyof typeof en;

@@ -273,5 +273,7 @@ export const zhHant: Record<Key, string> = {
   pairAnyway: "直接編排",
   adjournedNote: "含 {n} 局續賽，排名暫按續賽 0 分計算。",
   adjourned: "還有續賽對局",
-  keys: "1 白勝 · 2 和 · 3 黑勝 · 4/5/6 棄權 · 7 續賽 · Shift+1/2/3 未滿一步 · 0 跳過 · Delete 清空 · M 只看未錄 · / 跳轉",
+  keys: "1 白勝 · 2 和 · 3 黑勝 · 4/5/6 棄權 · 7 續賽 · 8 = ½-0 / 0-½ / 0-0 · Shift+1/2/3 未滿一步 · 0 跳過 · Delete 清空 · M 只看未錄 · / 跳轉",
+  rateSpecial: "½-0、0-½、0-0 的對局計入等級分",
+  jumpToMissing: "錄完後跳到下一個未錄的對局",
 };

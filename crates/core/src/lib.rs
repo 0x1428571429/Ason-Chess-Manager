@@ -46,6 +46,11 @@ pub enum GameResult {
     WhiteWinUnrated,
     DrawUnrated,
     BlackWinUnrated,
+    /// Played, and the arbiter gave white half a point and black nothing.
+    HalfZero,
+    ZeroHalf,
+    /// Played, and neither side scores. Not the same as two players absent.
+    ZeroZero,
     /// To be finished later: a draw for pairing, nothing yet in the standings.
     Adjourned,
 }
@@ -58,7 +63,9 @@ impl GameResult {
     fn outcome(self, white: bool) -> Outcome {
         match self {
             Self::Draw | Self::DrawUnrated | Self::Adjourned => Outcome::Draw,
-            Self::DoubleForfeit => Outcome::Loss,
+            Self::DoubleForfeit | Self::ZeroZero => Outcome::Loss,
+            Self::HalfZero if white => Outcome::Draw,
+            Self::ZeroHalf if !white => Outcome::Draw,
             Self::WhiteWins | Self::WhiteForfeitWin | Self::WhiteWinUnrated if white => Outcome::Win,
             Self::BlackWins | Self::BlackForfeitWin | Self::BlackWinUnrated if !white => Outcome::Win,
             _ => Outcome::Loss,
@@ -202,6 +209,8 @@ pub struct Tournament {
     /// What players are asked when they register.
     pub form: Form,
     pub card: Card,
+    /// Whether games decided ½-0, 0-½ or 0-0 are reported for rating.
+    pub rate_special: bool,
     /// Called off: kept and readable, but nothing new is paired or registered.
     pub cancelled: bool,
 }
@@ -291,7 +300,9 @@ impl Tournament {
         protect_club: bool,
         accelerated: bool,
         tie_breaks: Vec<TieBreak>,
+        rate_special: bool,
     ) {
+        self.rate_special = rate_special;
         self.info = info;
         self.rounds_planned = rounds.max(self.rounds.len() as u32);
         if self.rounds.is_empty() {

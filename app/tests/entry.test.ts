@@ -17,16 +17,26 @@ test('digits are read by their place, with and without an input method', () => {
   expect(press('Digit6', '6')).toEqual({ result: 'doubleForfeit' });
   expect(press('Digit7', '7')).toEqual({ result: 'adjourned' });
   expect(press('Digit0', '0')).toBe('skip');
-  expect(press('Digit8', '8')).toBeNull();
+  expect(press('Digit8', '8')).toBe('special');
+  expect(press('Digit9', '9')).toBeNull();
   expect(press('Delete', 'Delete')).toEqual({ result: null });
 });
 
-test('shift means not rated, except where digits need shift', () => {
+test('shift on the top row means not rated, on every layout', () => {
   expect(press('Digit2', '@', true)).toEqual({ result: 'drawUnrated' });
   expect(press('Digit4', '$', true)).toBeNull();
-  // French: the digit is the shifted character.
-  expect(press('Digit1', '1', true)).toEqual({ result: 'whiteWins' });
+  // French: unshifted keys type & é ", shifted ones the digits.
   expect(press('Digit1', '&')).toEqual({ result: 'whiteWins' });
+  expect(press('Digit2', 'é')).toEqual({ result: 'draw' });
+  expect(press('Digit1', '1', true)).toEqual({ result: 'whiteWinUnrated' });
+  expect(press('Digit3', 'Process', true)).toEqual({ result: 'blackWinUnrated' });
+});
+
+test('the number pad counts only while it types digits, and has no shift', () => {
+  expect(press('Numpad5', '5')).toEqual({ result: 'blackForfeitWin' });
+  expect(press('Numpad5', 'Clear')).toBeNull();
+  expect(press('Numpad0', 'Insert')).toBeNull();
+  expect(press('Numpad1', '1', true)).toBeNull();
 });
 
 test('the next missing game wraps around and ends', () => {

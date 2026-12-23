@@ -20,6 +20,7 @@ export function Settings({ t, index, tournament, run, exportFile, onDelete }: Vi
       cycles: Number(data.get('cycles') ?? tournament.cycles),
       protectClub: data.get('protectClub') === 'on',
       accelerated: tournament.rounds.length > 0 ? tournament.accelerated : data.get('accelerated') === 'on',
+      rateSpecial: data.get('rateSpecial') === 'on',
       tieBreaks: [0, 1, 2, 3, 4, 5].map((i) => text(`tie${i}`) as TieBreak).filter(Boolean),
     });
   };
@@ -42,6 +43,7 @@ export function Settings({ t, index, tournament, run, exportFile, onDelete }: Vi
         ) : (
           <label>{t('cycles')}<input name="cycles" type="number" min={1} max={4} defaultValue={tournament.cycles} disabled={tournament.rounds.length > 0} /></label>
         )}
+        <label className="check"><input name="rateSpecial" type="checkbox" defaultChecked={tournament.rateSpecial} />{t('rateSpecial')}</label>
         <fieldset>
           <legend>{t('tieBreakOrder')}</legend>
           {[0, 1, 2, 3, 4, 5].map((i) => (

@@ -266,6 +266,10 @@ impl Tournament {
         let white = board.white == number;
         match board.result? {
             GameResult::DrawUnrated => Some('D'),
+            // Unrated, these are a draw or a loss in the unrated letters.
+            GameResult::HalfZero if !self.rate_special => Some(if white { 'D' } else { 'L' }),
+            GameResult::ZeroHalf if !self.rate_special => Some(if white { 'L' } else { 'D' }),
+            GameResult::ZeroZero if !self.rate_special => Some('L'),
             GameResult::WhiteWinUnrated => Some(if white { 'W' } else { 'L' }),
             GameResult::BlackWinUnrated => Some(if white { 'L' } else { 'W' }),
             _ => None,
@@ -364,6 +368,13 @@ impl Tournament {
                     continue;
                 }
                 let result = match (code, other.2) {
+                    // Two sides that do not mirror each other are read first.
+                    ('D', 'L') => Some(GameResult::HalfZero),
+                    ('L', 'D') => Some(GameResult::ZeroHalf),
+                    ('L', 'L') => Some(GameResult::ZeroZero),
+                    ('=', '0') => Some(GameResult::HalfZero),
+                    ('0', '=') => Some(GameResult::ZeroHalf),
+                    ('0', '0') => Some(GameResult::ZeroZero),
                     ('1', _) => Some(GameResult::WhiteWins),
                     ('W', _) => Some(GameResult::WhiteWinUnrated),
                     ('0', _) => Some(GameResult::BlackWins),
@@ -376,6 +387,8 @@ impl Tournament {
                     (' ', _) => None,
                     _ => return Err(Error::BadFile),
                 };
+                // A rated letter on such a game means the event rates them.
+                t.rate_special |= matches!((code, other.2), ('=', '0') | ('0', '=') | ('0', '0'));
                 round.boards.push(Board { white: number as u32, black: opponent as u32, result, manual: false });
             }
             round.boards.sort_by_key(|b| b.white.min(b.black));

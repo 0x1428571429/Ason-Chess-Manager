@@ -273,5 +273,7 @@ export const de: Record<Key, string> = {
   pairAnyway: "Direkt auslosen",
   adjournedNote: "Enthält {n} vertagte Partie(n), vorerst mit 0 gewertet.",
   adjourned: "Eine Partie ist noch vertagt",
-  keys: "1 = 1-0 · 2 = ½-½ · 3 = 0-1 · 4/5/6 = kampflos · 7 = vertagt · Umschalt+1/2/3 = nicht gewertet · 0 = weiter · Entf = löschen · M = offene · / = springen",
+  keys: "1 = 1-0 · 2 = ½-½ · 3 = 0-1 · 4/5/6 = kampflos · 7 = vertagt · 8 = ½-0 / 0-½ / 0-0 · Umschalt+1/2/3 = nicht gewertet · 0 = weiter · Entf = löschen · M = offene · / = springen",
+  rateSpecial: "Partien mit ½-0, 0-½ und 0-0 zur Wertung einreichen",
+  jumpToMissing: "Nach einem Ergebnis zur nächsten offenen Partie springen",
 };

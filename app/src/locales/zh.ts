@@ -248,5 +248,7 @@ export const zh: Record<Key, string> = {
   pairAnyway: "直接编排",
   adjournedNote: "含 {n} 局续赛，排名暂按续赛 0 分计算。",
   adjourned: "还有续赛对局",
-  keys: "1 白胜 · 2 和 · 3 黑胜 · 4/5/6 弃权 · 7 续赛 · Shift+1/2/3 未满一步 · 0 跳过 · Delete 清空 · M 只看未录 · / 跳转",
+  keys: "1 白胜 · 2 和 · 3 黑胜 · 4/5/6 弃权 · 7 续赛 · 8 = ½-0 / 0-½ / 0-0 · Shift+1/2/3 未满一步 · 0 跳过 · Delete 清空 · M 只看未录 · / 跳转",
+  rateSpecial: "½-0、0-½、0-0 的对局计入等级分",
+  jumpToMissing: "录完后跳到下一个未录的对局",
 };

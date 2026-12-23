@@ -83,7 +83,7 @@ export async function createFrom(template: Template, name: string, language: Lan
   const { info } = described(template, name);
   await invoke('set_options', {
     index, info, rounds: template.rounds, cycles: template.cycles, protectClub: template.protectClub,
-    accelerated: template.accelerated, tieBreaks: template.tieBreaks,
+    accelerated: template.accelerated, tieBreaks: template.tieBreaks, rateSpecial: false,
   });
   const card = { ...template.card, svg: drawCard(template.card, { ...all[index], info }, translator(language)('heading'), '', LANGUAGES[language].rtl) };
   return invoke<Tournament[]>('set_form', { index, form: template.form, card });

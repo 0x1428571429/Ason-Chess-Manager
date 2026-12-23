@@ -273,5 +273,7 @@ export const fr: Record<Key, string> = {
   pairAnyway: "Apparier",
   adjournedNote: "Comprend {n} partie(s) ajournée(s), comptées 0 pour l’instant.",
   adjourned: "Une partie est encore ajournée",
-  keys: "1 = 1-0 · 2 = ½-½ · 3 = 0-1 · 4/5/6 = forfaits · 7 = ajournée · Maj+1/2/3 = non classée · 0 = passer · Suppr = effacer · M = manquants · / = aller à",
+  keys: "1 = 1-0 · 2 = ½-½ · 3 = 0-1 · 4/5/6 = forfaits · 7 = ajournée · 8 = ½-0 / 0-½ / 0-0 · Maj+1/2/3 = non classée · 0 = passer · Suppr = effacer · M = manquants · / = aller à",
+  rateSpecial: "Compter les parties ½-0, 0-½ et 0-0 pour le classement",
+  jumpToMissing: "Après un résultat, aller à la prochaine partie sans résultat",
 };

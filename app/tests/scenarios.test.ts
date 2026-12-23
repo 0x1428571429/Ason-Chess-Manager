@@ -33,7 +33,7 @@ test('a club weekend: from an empty list to published results', () => {
   send('create', { name: 'Club Open', system: 'swiss', rounds: 3 });
   expect(next(now()).text).toBe('nextDetails');
   let t = now();
-  t = one('set_options', { info: { ...t.info, startDate: '2027-01-09' }, rounds: 3, cycles: 1, protectClub: false, accelerated: false, tieBreaks: [] });
+  t = one('set_options', { info: { ...t.info, startDate: '2027-01-09' }, rounds: 3, cycles: 1, protectClub: false, accelerated: false, tieBreaks: [], rateSpecial: false });
   expect(next(t).text).toBe('nextInvite');
 
   t = one('add_players', { text: roster });

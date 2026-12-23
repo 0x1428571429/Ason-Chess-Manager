@@ -11,7 +11,7 @@ export type Published = {
 };
 export type Tab = 'p' | 's';
 
-const SHOWN: Record<string, string> = { whiteWins: '1 - 0', draw: '½ - ½', blackWins: '0 - 1', whiteForfeitWin: '+ - -', blackForfeitWin: '- - +', doubleForfeit: '- - -', whiteWinUnrated: '1 - 0 ⁿ', drawUnrated: '½ - ½ ⁿ', blackWinUnrated: '0 - 1 ⁿ' };
+const SHOWN: Record<string, string> = { halfZero: '½ - 0', zeroHalf: '0 - ½', zeroZero: '0 - 0', whiteWins: '1 - 0', draw: '½ - ½', blackWins: '0 - 1', whiteForfeitWin: '+ - -', blackForfeitWin: '- - +', doubleForfeit: '- - -', whiteWinUnrated: '1 - 0 ⁿ', drawUnrated: '½ - ½ ⁿ', blackWinUnrated: '0 - 1 ⁿ' };
 const BYE: Record<string, string> = { half: ' (½)', full: ' (1)' };
 
 /** The standings, or the boards of the latest round. */
