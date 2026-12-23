@@ -1,7 +1,8 @@
 import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from 'react';
 import { call, invoke, points, RESULTS, shownResult, type ByeType, type GameResult, type Tournament } from '../lib/api';
-import { changed, digitOf, jump, listed, nextMissing, readKey, SPECIAL, tally, type Results } from '../lib/entry';
+import { changed, jump, listed, nextMissing, readKey, SPECIAL, tally, type Results } from '../lib/entry';
 import { preference, type Translate } from '../lib/i18n';
+import { actionOf, chordOf, digitOf, keyOf, loadBindings, type Action } from '../lib/shortcuts';
 import { Ask } from '../components/Ask';
 import { Btn } from '../components/ui';
 
@@ -46,6 +47,7 @@ export function Entry({ t, index, tournament, start, onData, onClose }: Props) {
   /** Key 8 was pressed: the next 1, 2 or 3 picks one of the special results. */
   const [special, setSpecial] = useState(false);
   const [jumps] = useState(() => preference('jumpToMissing') === '1');
+  const [bindings] = useState(loadBindings);
   const [undone, setUndone] = useState<(Write & { was: GameResult | null }) | null>(null);
   const [scroll, setScroll] = useState({ top: 0, height: 600 });
   const confirmed = useRef(new Set<number>());
@@ -71,6 +73,18 @@ export function Entry({ t, index, tournament, start, onData, onClose }: Props) {
   const before = (n: number) => points((tournament.roundPoints[n - 1] ?? []).slice(0, round).reduce((sum, p) => sum + p, 0));
   const shown = (result: GameResult | null) => (result ? shownResult(result, t('adjournedMark')) : '');
 
+  // The keys as they are bound now, under the table.
+  const [hinted] = useState(() => preference('keyHint') !== '0');
+  const hint = hinted && ([
+    ...(['whiteWins', 'draw', 'blackWins', 'whiteForfeitWin', 'blackForfeitWin', 'doubleForfeit', 'adjourned'] as const)
+      .map((action) => [keyOf(bindings, action), shown(action)]),
+    [keyOf(bindings, 'special'), '½-0 / 0-½ / 0-0'],
+    [`Shift+${(['whiteWins', 'draw', 'blackWins'] as const).map((a) => keyOf(bindings, a)).join('/')}`, t('unratedShort')],
+    [keyOf(bindings, 'skip'), t('skipGame')],
+    [keyOf(bindings, 'clear'), t('clearResult')],
+    [keyOf(bindings, 'missing'), t('viewMissing')],
+    [keyOf(bindings, 'find'), t('jumpButton')],
+  ] as const).filter(([key]) => key).map(([key, what]) => `${key} = ${what}`).join(' · ');
   const unratedOf = (result: GameResult) => UNRATED.has(result) || (!tournament.rateSpecial && SPECIAL.includes(result));
 
   useEffect(() => { if (!current) onClose(); }, [current, onClose]);
@@ -192,52 +206,63 @@ export function Entry({ t, index, tournament, start, onData, onClose }: Props) {
     });
   };
 
+  const open = () => setFind({ text: '', matches: [], at: 0, problem: '' });
+  /** What the bound keys do besides entering a result. */
+  const commands: Partial<Record<Action, () => void>> = {
+    find: open,
+    missing: flip,
+    showAll: () => { if (model.missing) flip(); },
+    showMissing: () => { if (!model.missing) flip(); },
+    prevRound: () => showRound(round - 1),
+    nextRound: () => showRound(round + 1),
+    standings: () => leave('standings'),
+    pair: () => leave('pair'),
+    results: () => {},
+    settings: () => {},
+    undo: () => step(false),
+    redo: () => step(true),
+  };
+  const retry = () => {
+    for (const [key, value] of Object.entries(model.pending)) {
+      const [r, board] = key.split(':').map(Number);
+      write({ round: r, board, value });
+    }
+  };
+
   const onKey = useEffectEvent((event: KeyboardEvent) => {
     if (ask || !current) return;
-    const command = event.ctrlKey || event.metaKey;
-    const letter = event.key.toLowerCase();
+    const action = actionOf(bindings, chordOf(event));
     if (special) {
       const n = digitOf(event);
       if (event.key === 'Escape') setSpecial(false);
       else if (n && SPECIAL[n - 1]) pickSpecial(SPECIAL[n - 1]);
-    } else if (command && letter === 's') {
-      for (const [key, value] of Object.entries(model.pending)) {
-        const [r, board] = key.split(':').map(Number);
-        write({ round: r, board, value });
-      }
-    } else if (find) {
+    } else if (action === 'retry') retry();
+    else if (find) {
       if (event.isComposing) return;
       if (event.key === 'Escape') setFind(null);
       else if (event.key === 'Enter') search();
       else if (event.key === 'ArrowDown') setFind({ ...find, at: Math.min(find.matches.length - 1, find.at + 1) });
       else if (event.key === 'ArrowUp') setFind({ ...find, at: Math.max(0, find.at - 1) });
       else return;
-    } else if (command && (letter === 'z' || letter === 'y')) step(letter === 'y' || event.shiftKey);
-    else if (event.key === '/' || (command && letter === 'f')) setFind({ text: '', matches: [], at: 0, problem: '' });
+    } else if (action && commands[action]) commands[action]();
     else if (event.key === 'Escape') {
       if (menu >= 0) setMenu(-1);
       else leave();
-    } else if (event.key === 'F5') leave('standings');
-    else if (event.key === 'F6') leave('pair');
-    else if (event.key === 'F7') { /* already here */ }
-    else if (command || event.altKey) return;
-    else if (event.key === 'ArrowUp') move(-1);
+    } else if (event.key === 'ArrowUp') move(-1);
     else if (event.key === 'ArrowDown') move(1);
     else if (event.key === 'Home') { if (rows.length) focusRow(rows[0]); }
     else if (event.key === 'End') { if (rows.length) focusRow(rows[rows.length - 1]); }
-    else if (event.key === 'PageUp') showRound(round - 1);
-    else if (event.key === 'PageDown') showRound(round + 1);
-    // By the letter, so that AZERTY works; by the key's place only while an input method hides the letter.
-    else if (letter === 'm' || (event.key === 'Process' && event.code === 'KeyM')) flip();
-    // Neither does anything in the table, and neither may reach a button.
-    else if (event.key === 'Enter' || event.key === ' ') { /* nothing */ }
     else {
-      const press = readKey(event);
-      if (!press || model.focus < 0) return;
-      setMenu(-1);
-      if (press === 'skip') move(1);
-      else if (press === 'special') setSpecial(true);
-      else enter(model.focus, press.result, press.result !== null);
+      const press = readKey(event, bindings);
+      // Unbound, Enter and Space do nothing in the table, and neither may reach a button.
+      if (!press) {
+        if (event.key !== 'Enter' && event.key !== ' ') return;
+      } else if (model.focus >= 0) {
+        setMenu(-1);
+        if (press === 'skip') move(1);
+        else if (press === 'special') setSpecial(true);
+        else enter(model.focus, press.result, press.result !== null);
+      }
     }
     event.preventDefault();
   });
@@ -278,7 +303,7 @@ export function Entry({ t, index, tournament, start, onData, onClose }: Props) {
         <span className="spacer" />
         <Btn selected={!model.missing} onClick={() => model.missing && flip()}>{t('viewAll')}</Btn>
         <span ref={toggle}><Btn selected={model.missing} onClick={() => !model.missing && flip()}>{t('viewMissing')}</Btn></span>
-        <Btn onClick={() => setFind({ text: '', matches: [], at: 0, problem: '' })}>{t('jumpButton')}</Btn>
+        <Btn onClick={open}>{t('jumpButton')}{keyOf(bindings, 'find') && ` (${keyOf(bindings, 'find')})`}</Btn>
         <span title={t('publishLater')}><Btn disabled>{t('publishRound')}</Btn></span>
         <Btn onClick={() => leave()}>{t('close')}</Btn>
       </header>
@@ -287,9 +312,9 @@ export function Entry({ t, index, tournament, start, onData, onClose }: Props) {
         <div className="banner" role="status">
           <b>{t('roundDone', round + 1)}</b>
           <span className="spacer" />
-          <Btn variant="primary" onClick={() => leave('standings')}>{t('seeStandings')}</Btn>
+          <Btn variant="primary" onClick={() => leave('standings')}>{t('seeStandings')} ({keyOf(bindings, 'standings')})</Btn>
           {last && tournament.rounds.length < tournament.roundsPlanned && (
-            <Btn onClick={() => leave('pair')}>{t('nextPairing', round + 2)}</Btn>
+            <Btn onClick={() => leave('pair')}>{t('nextPairing', round + 2)} ({keyOf(bindings, 'pair')})</Btn>
           )}
         </div>
       )}
@@ -364,7 +389,7 @@ export function Entry({ t, index, tournament, start, onData, onClose }: Props) {
           <Btn variant="ghost" onClick={() => setSpecial(false)}>Esc · {t('cancel')}</Btn>
         </div>
       )}
-      <footer className="hint">{undone && <b>↶ {t('round', undone.round + 1)} · {t('board')} {undone.board + 1}: {shown(undone.was) || '–'} → {shown(undone.value) || '–'} </b>}{t('keys')}</footer>
+      <footer className="hint">{undone && <b>↶ {t('round', undone.round + 1)} · {t('board')} {undone.board + 1}: {shown(undone.was) || '–'} → {shown(undone.value) || '–'} </b>}{hint}</footer>
       {ask && (
         <Ask title={t('changePast', ask.round + 1)} body={t('changePastBody', ask.round + 1, tournament.rounds.length)}
           choices={[{ label: t('change'), run: () => { setAsk(null); ask.run(); } }, { label: t('cancel'), run: () => setAsk(null) }]} />

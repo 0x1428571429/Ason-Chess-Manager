@@ -109,6 +109,11 @@ tr.out { opacity: .45; }
 .settings fieldset { border: 0; border-top: 1px solid var(--separator); margin: 0; padding: 12px 0 0; display: grid; gap: 8px; }
 .settings legend { float: inline-start; width: 100%; margin-bottom: 8px; font-weight: 600; }
 .settings .button { justify-self: start; }
+.shortcut { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 12px; min-height: 32px; }
+.shortcut .button { justify-self: end; }
+.shortcut em { color: var(--accent); font-style: normal; }
+kbd { display: inline-block; min-width: 24px; margin-inline-start: 4px; padding: 2px 7px; border-radius: 6px; box-shadow: 0 0 0 1px var(--separator); font: inherit; font-size: 13px; text-align: center; }
+.settings .note { margin: 0; color: var(--muted); }
 section h2 { margin: 24px 0 8px; }
 section h2.print-only { display: none; }
 .registrations { margin-bottom: 16px; }

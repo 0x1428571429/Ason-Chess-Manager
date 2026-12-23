@@ -7,6 +7,7 @@ import { NewTournament } from './views/NewTournament';
 import { fromTournament, savedTemplates, storeTemplates } from './lib/templates';
 import { LANGUAGES, initialLanguage, translator, type Key, type Language } from './lib/i18n';
 import { Prefs } from './views/Prefs';
+import { actionOf, chordOf, keyOf, loadBindings } from './lib/shortcuts';
 import { GearIcon, PlusIcon, RedoIcon, SidebarIcon, UndoIcon } from './components/icons';
 import { Players } from './views/Players';
 import { Rounds } from './views/Rounds';
@@ -142,20 +143,23 @@ export function App() {
       // The result window and the questions have their own keys.
       if (entering || gate) return;
       // The desktop's own shortcut for settings.
-      if (event.key === ',' && (event.metaKey || event.ctrlKey)) { setConfiguring(true); event.preventDefault(); return; }
-      const key = event.key.toLowerCase();
-      if ((event.metaKey || event.ctrlKey) && (key === 'z' || key === 'y')) {
-        // Text being typed keeps the field's own undo.
-        const at = event.target;
-        if (at instanceof Element && at.matches('textarea, input:not([type=checkbox]):not([type=radio])')) return;
-        void step(key === 'y' || event.shiftKey ? 'redo' : 'undo');
+      const chord = chordOf(event);
+      const action = actionOf(loadBindings(), chord);
+      if (!action) return;
+      // Text being typed keeps its letters, and the field's own undo.
+      const at = event.target;
+      const typing = at instanceof Element && at.matches('textarea, select, input:not([type=checkbox]):not([type=radio])');
+      if (typing && (action === 'undo' || action === 'redo' || chord!.length === 1)) return;
+      if (action === 'settings') { setConfiguring(true); event.preventDefault(); return; }
+      if (action === 'undo' || action === 'redo') {
+        void step(action);
         event.preventDefault();
         return;
       }
       if (!tournament) return;
-      if (event.key === 'F5') setTab('standings');
-      else if (event.key === 'F6') void pair();
-      else if (event.key === 'F7') enterResults();
+      if (action === 'standings') setTab('standings');
+      else if (action === 'pair') void pair();
+      else if (action === 'results') enterResults();
       else return;
       event.preventDefault();
     };
@@ -294,7 +298,7 @@ export function App() {
         const round = 'adjourned' in gate ? gate.adjourned.round : gate.round;
         const body = 'adjourned' in gate ? t('cannotPairAdjourned', round + 1, gate.adjourned.board + 1, n + 1) : t('cannotPairMissing', round + 1, gate.missing, n + 1);
         return <Ask title={t('nextPairing', n + 1)} body={body}
-          choices={[{ label: t('goEnter'), run: then(() => enterResults({ round, missing: 'missing' in gate })) }, close]} />;
+          choices={[{ label: `${t('goEnter')} (${keyOf(loadBindings(), 'results')})`, run: then(() => enterResults({ round, missing: 'missing' in gate })) }, close]} />;
       })()}
       {busy && <Working t={t} />}
     </div>

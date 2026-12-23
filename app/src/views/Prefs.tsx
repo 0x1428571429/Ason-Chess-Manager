@@ -1,13 +1,13 @@
 import { useState } from 'react';
 import { LANGUAGES, preference, setPreference, type Preference, type Translate } from '../lib/i18n';
+import { Shortcuts } from './Shortcuts';
 
 interface Props { t: Translate; onChange: () => void }
 
 /** The app's own settings, apart from any one tournament's. */
 export function Prefs({ t, onChange }: Props) {
   const [chosen, setChosen] = useState(() => ({ language: preference('language'), materials: preference('materials'), screenLanguage: preference('screenLanguage') }));
-  const [jumps, setJumps] = useState(() => preference('jumpToMissing') === '1');
-  const rows: [Exclude<Preference, 'jumpToMissing'>, 'interfaceLanguage' | 'materialsLanguage' | 'screenLanguage', 'followSystem' | 'followApp'][] = [
+  const rows: [Exclude<Preference, 'jumpToMissing' | 'keyHint'>, 'interfaceLanguage' | 'materialsLanguage' | 'screenLanguage', 'followSystem' | 'followApp'][] = [
     ['language', 'interfaceLanguage', 'followSystem'],
     ['materials', 'materialsLanguage', 'followApp'],
     ['screenLanguage', 'screenLanguage', 'followApp'],
@@ -26,13 +26,7 @@ export function Prefs({ t, onChange }: Props) {
           </label>
         ))}
       </section>
-      <h2 className="group">{t('enterResults')}</h2>
-      <section className="settings">
-        <label className="check">
-          <input type="checkbox" checked={jumps} onChange={(e) => { setPreference('jumpToMissing', e.target.checked ? '1' : ''); setJumps(e.target.checked); }} />
-          {t('jumpToMissing')}
-        </label>
-      </section>
+      <Shortcuts t={t} />
     </>
   );
 }

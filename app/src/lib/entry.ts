@@ -1,34 +1,24 @@
 import type { GameResult, Round } from './api';
+import { actionOf, chordOf, DEFAULTS, type Action, type Bindings, type Press } from './shortcuts';
 
-/** What the arbiter types: the result of the focused game, or a move. */
-export type Press = { code: string; key: string; shiftKey: boolean };
 export type Entry = { result: GameResult | null } | 'skip' | 'special';
 
-const RATED: GameResult[] = ['whiteWins', 'draw', 'blackWins', 'whiteForfeitWin', 'blackForfeitWin', 'doubleForfeit', 'adjourned'];
-const UNRATED: GameResult[] = ['whiteWinUnrated', 'drawUnrated', 'blackWinUnrated'];
-/** Behind key 8: played, but not scored as a win, draw and loss. */
+const RESULT_ACTIONS = ['whiteWins', 'draw', 'blackWins', 'whiteForfeitWin', 'blackForfeitWin', 'doubleForfeit', 'adjourned'] as const;
+const UNRATED: Partial<Record<Action, GameResult>> = { whiteWins: 'whiteWinUnrated', draw: 'drawUnrated', blackWins: 'blackWinUnrated' };
+/** Behind the "special" key: played, but not scored as a win, draw and loss. */
 export const SPECIAL: GameResult[] = ['halfZero', 'zeroHalf', 'zeroZero'];
 
-/**
- * The digit of the key that was pressed, by its place on the keyboard: an input
- * method or a French layout does not change it. A number pad key that is not
- * typing its digit (number lock off, or held with Shift) is not one.
- */
-export function digitOf({ code, key }: Press): number | null {
-  const found = /^(Digit|Numpad)([0-9])$/.exec(code);
-  if (!found || (found[1] === 'Numpad' && key !== found[2] && key !== 'Process')) return null;
-  return Number(found[2]);
-}
-
-/** Shift with a digit of the top row is the unrated result; the pad has no Shift. */
-export function readKey(press: Press): Entry | null {
-  if (press.key === 'Delete' || press.key === 'Backspace') return { result: null };
-  const n = digitOf(press);
-  if (n === null) return null;
-  if (press.shiftKey) return press.code.startsWith('Digit') && n >= 1 && n <= 3 ? { result: UNRATED[n - 1] } : null;
-  if (n === 0) return 'skip';
-  if (n === 8) return 'special';
-  return n <= 7 ? { result: RATED[n - 1] } : null;
+/** What a press enters. Shift with the key of a win or a draw is the unrated result. */
+export function readKey(press: Press, bindings: Bindings = DEFAULTS): Entry | null {
+  const chord = chordOf(press);
+  const action = actionOf(bindings, chord);
+  if (action === 'skip' || action === 'special') return action;
+  if (action === 'clear') return { result: null };
+  const result = RESULT_ACTIONS.find((name) => name === action);
+  if (result) return { result };
+  if (action || !chord?.startsWith('Shift+')) return null;
+  const unrated = UNRATED[actionOf(bindings, chord.slice('Shift+'.length)) ?? 'skip'];
+  return unrated ? { result: unrated } : null;
 }
 
 export type Results = (GameResult | null)[];

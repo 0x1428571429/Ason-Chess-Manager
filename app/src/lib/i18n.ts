@@ -20,7 +20,7 @@ export const LANGUAGES = Object.fromEntries(
 ) as Record<Language, { name: string; text: Record<Key, string>; rtl: boolean }>;
 
 /** What the organizer chose; empty follows the system, or the app. */
-export type Preference = 'language' | 'materials' | 'screenLanguage' | 'jumpToMissing';
+export type Preference = 'language' | 'materials' | 'screenLanguage' | 'jumpToMissing' | 'keyHint';
 export const preference = (key: Preference) => localStorage.getItem(key) ?? '';
 export const setPreference = (key: Preference, value: string) => localStorage.setItem(key, value);
 
