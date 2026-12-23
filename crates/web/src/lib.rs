@@ -41,6 +41,9 @@ enum Call {
     SplitTournament { index: usize, by: SplitBy, size: u32 },
     DeleteTournament { index: usize },
     SetResult { index: usize, round: usize, board: usize, result: Option<GameResult> },
+    /// `SetResult` without the reply: working out every table takes longer
+    /// than a key press may.
+    RecordResult { index: usize, round: usize, board: usize, result: Option<GameResult> },
     SwapColors { index: usize, round: usize, board: usize },
     SwapPlayers { index: usize, a: u32, b: u32 },
     DecideRegistration { index: usize, place: usize, accept: bool },
@@ -97,13 +100,17 @@ fn run(call: Call, all: &mut Vec<Tournament>) -> Result<Value, Error> {
             at(all, index)?.delete_last_round();
         }
         Call::SetResult { index, round, board, result } => at(all, index)?.set_result(round, board, result)?,
+        Call::RecordResult { index, round, board, result } => {
+            at(all, index)?.set_result(round, board, result)?;
+            return Ok(Value::Null);
+        }
         Call::SwapColors { index, round, board } => at(all, index)?.swap_colors(round, board)?,
         Call::SwapPlayers { index, a, b } => at(all, index)?.swap_players(a, b)?,
         Call::DecideRegistration { index, place, accept } => at(all, index)?.decide_registration(place, accept)?,
         Call::Checklist { index } => return Ok(json!(at(all, index)?.checklist())),
         Call::Export { index, kind } => {
             let t = at(all, index)?;
-            let (text, extension) = t.export(&kind);
+            let (text, extension) = t.export(&kind)?;
             return Ok(json!({ "name": format!("{}.{extension}", t.name), "text": text }));
         }
     }

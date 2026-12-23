@@ -37,6 +37,11 @@ pub struct Standing {
 }
 
 impl Tournament {
+    /// What each player took from each finished round, in starting order.
+    pub fn round_points(&self) -> Vec<Vec<f64>> {
+        self.scored_histories().iter().map(|h| h.iter().map(score).collect()).collect()
+    }
+
     pub fn tie_break_list(&self) -> Vec<TieBreak> {
         use TieBreak::*;
         match (&self.tie_breaks[..], self.system) {
@@ -117,7 +122,7 @@ fn voluntary(round: &Played) -> bool {
 
 impl<'a> Table<'a> {
     fn new(tournament: &'a Tournament) -> Self {
-        let histories = tournament.histories();
+        let histories = tournament.scored_histories();
         let points: Vec<f64> = histories.iter().map(|h| h.iter().map(score).sum()).collect();
         let adjusted = histories
             .iter()

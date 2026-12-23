@@ -42,6 +42,12 @@ pub enum GameResult {
     /// 0F:1F, white did not play.
     BlackForfeitWin,
     DoubleForfeit,
+    /// Played but not rated: the game ended before both sides had moved.
+    WhiteWinUnrated,
+    DrawUnrated,
+    BlackWinUnrated,
+    /// To be finished later: a draw for pairing, nothing yet in the standings.
+    Adjourned,
 }
 
 impl GameResult {
@@ -51,10 +57,10 @@ impl GameResult {
 
     fn outcome(self, white: bool) -> Outcome {
         match self {
-            Self::Draw => Outcome::Draw,
+            Self::Draw | Self::DrawUnrated | Self::Adjourned => Outcome::Draw,
             Self::DoubleForfeit => Outcome::Loss,
-            Self::WhiteWins | Self::WhiteForfeitWin if white => Outcome::Win,
-            Self::BlackWins | Self::BlackForfeitWin if !white => Outcome::Win,
+            Self::WhiteWins | Self::WhiteForfeitWin | Self::WhiteWinUnrated if white => Outcome::Win,
+            Self::BlackWins | Self::BlackForfeitWin | Self::BlackWinUnrated if !white => Outcome::Win,
             _ => Outcome::Loss,
         }
     }
@@ -240,6 +246,8 @@ pub enum Error {
     CannotSplit,
     /// Registrations have to be decided before the list is cut up.
     PendingRegistrations,
+    /// A game is still adjourned: from the round after next, or in a report.
+    Adjourned,
 }
 
 impl Tournament {
@@ -399,6 +407,23 @@ impl Tournament {
         self.rounds.iter().flat_map(|r| &r.boards).any(|b| b.result.is_none())
     }
 
+    /// Every game needs a result. An adjourned one counts as a draw for the
+    /// very next pairing only.
+    fn ready_to_pair(&self) -> Result<(), Error> {
+        if self.unfinished() {
+            return Err(Error::MissingResults);
+        }
+        let older = &self.rounds[..self.rounds.len().saturating_sub(1)];
+        if older.iter().flat_map(|r| &r.boards).any(|b| b.result == Some(GameResult::Adjourned)) {
+            return Err(Error::Adjourned);
+        }
+        Ok(())
+    }
+
+    pub fn adjourned(&self) -> bool {
+        self.rounds.iter().flat_map(|r| &r.boards).any(|b| b.result == Some(GameResult::Adjourned))
+    }
+
     pub fn pair_next_round(&mut self) -> Result<(), Error> {
         if self.cancelled {
             return Err(Error::Cancelled);
@@ -406,9 +431,7 @@ impl Tournament {
         if self.players.len() < 2 {
             return Err(Error::TooFewPlayers);
         }
-        if self.unfinished() {
-            return Err(Error::MissingResults);
-        }
+        self.ready_to_pair()?;
         if self.system == System::RoundRobin {
             self.rounds_planned = self.round_robin_length();
         }
@@ -433,9 +456,7 @@ impl Tournament {
         if self.cancelled {
             return Err(Error::Cancelled);
         }
-        if self.unfinished() {
-            return Err(Error::MissingResults);
-        }
+        self.ready_to_pair()?;
         if self.system == System::RoundRobin || self.rounds.len() as u32 >= self.rounds_planned {
             return Err(Error::AllRoundsPaired);
         }
@@ -591,6 +612,15 @@ impl Tournament {
     /// Every player's finished rounds, in one pass over the games. A board still
     /// without a result ends that player's history.
     pub fn histories(&self) -> Vec<Vec<Played>> {
+        self.histories_with(Outcome::Draw)
+    }
+
+    /// As the standings count them: an adjourned game has brought nothing yet.
+    pub(crate) fn scored_histories(&self) -> Vec<Vec<Played>> {
+        self.histories_with(Outcome::Loss)
+    }
+
+    fn histories_with(&self, adjourned: Outcome) -> Vec<Vec<Played>> {
         let count = self.players.len();
         let mut histories: Vec<Vec<Played>> = vec![Vec::with_capacity(self.rounds.len()); count];
         let mut open = vec![false; count];
@@ -614,7 +644,7 @@ impl Tournament {
                         histories[i].push(Played::Game {
                             opponent: other,
                             color: if white { Color::White } else { Color::Black },
-                            outcome: result.outcome(white),
+                            outcome: if result == GameResult::Adjourned { adjourned } else { result.outcome(white) },
                             forfeit: result.forfeit(),
                         });
                     }

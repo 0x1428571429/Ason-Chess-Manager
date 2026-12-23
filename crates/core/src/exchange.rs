@@ -247,12 +247,29 @@ impl Tournament {
                 points = row.map_or(0.0, |r| r.points),
                 rank = row.map_or(number, |r| r.rank),
             );
-            for round in history {
-                out.push_str(&cell(round));
+            for (r, round) in history.iter().enumerate() {
+                let mut text = cell(round);
+                // The report has its own letters for games that are not rated.
+                if let Some(code) = self.unrated_code(r, number) {
+                    text.pop();
+                    text.push(code);
+                }
+                out.push_str(&text);
             }
             out.push('\n');
         }
         out
+    }
+
+    fn unrated_code(&self, round: usize, number: u32) -> Option<char> {
+        let board = self.rounds.get(round)?.boards.iter().find(|b| b.white == number || b.black == number)?;
+        let white = board.white == number;
+        match board.result? {
+            GameResult::DrawUnrated => Some('D'),
+            GameResult::WhiteWinUnrated => Some(if white { 'W' } else { 'L' }),
+            GameResult::BlackWinUnrated => Some(if white { 'L' } else { 'W' }),
+            _ => None,
+        }
     }
 
     /// Reads a TRF report, so an event run elsewhere can be carried on here.
@@ -347,9 +364,12 @@ impl Tournament {
                     continue;
                 }
                 let result = match (code, other.2) {
-                    ('1' | 'W', _) => Some(GameResult::WhiteWins),
-                    ('0' | 'L', _) => Some(GameResult::BlackWins),
-                    ('=' | 'D', _) => Some(GameResult::Draw),
+                    ('1', _) => Some(GameResult::WhiteWins),
+                    ('W', _) => Some(GameResult::WhiteWinUnrated),
+                    ('0', _) => Some(GameResult::BlackWins),
+                    ('L', _) => Some(GameResult::BlackWinUnrated),
+                    ('=', _) => Some(GameResult::Draw),
+                    ('D', _) => Some(GameResult::DrawUnrated),
                     ('+', _) => Some(GameResult::WhiteForfeitWin),
                     ('-', '+') => Some(GameResult::BlackForfeitWin),
                     ('-', _) => Some(GameResult::DoubleForfeit),

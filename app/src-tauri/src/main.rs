@@ -177,6 +177,11 @@ fn set_result(store: State<Store>, index: usize, round: usize, board: usize, res
 }
 
 #[tauri::command(async)]
+fn record_result(store: State<Store>, index: usize, round: usize, board: usize, result: Option<GameResult>) -> Result<(), String> {
+    store.record(index, |t| t.set_result(round, board, result))
+}
+
+#[tauri::command(async)]
 fn swap_colors(store: State<Store>, index: usize, round: usize, board: usize) -> Reply {
     store.edit(index, |t| t.swap_colors(round, board))
 }
@@ -189,10 +194,8 @@ fn swap_players(store: State<Store>, index: usize, a: u32, b: u32) -> Reply {
 /// Writes into the Downloads folder without replacing anything, and says where.
 #[tauri::command(async)]
 fn export(app: tauri::AppHandle, store: State<Store>, index: usize, kind: String) -> Result<String, String> {
-    let (name, text, extension) = store.read(index, |t| {
-        let (text, extension) = t.export(&kind);
-        (t.name.clone(), text, extension)
-    })?;
+    let (name, made) = store.read(index, |t| (t.name.clone(), t.export(&kind)))?;
+    let (text, extension) = made.map_err(Error::code)?;
     download(&app, &name, extension, text.as_bytes())
 }
 
@@ -317,6 +320,7 @@ fn main() {
             delete_tournament,
             split_tournament,
             set_result,
+            record_result,
             swap_colors,
             swap_players,
             export,

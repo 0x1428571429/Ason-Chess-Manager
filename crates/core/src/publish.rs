@@ -74,15 +74,19 @@ impl Tournament {
     }
 
     /// The text of a file to save, and what the file name ends in.
-    pub fn export(&self, kind: &str) -> (String, &'static str) {
-        match kind {
+    pub fn export(&self, kind: &str) -> Result<(String, &'static str), crate::Error> {
+        // A report has no code for a game that is not over.
+        if kind == "trf" && self.adjourned() {
+            return Err(crate::Error::Adjourned);
+        }
+        Ok(match kind {
             "trf" => (self.trf(), "trf"),
             "players" => (self.players_csv(), "players.csv"),
             "standings" => (self.standings_csv(), "standings.csv"),
             "page" => (self.results_page(), "results.html"),
             "cards" => (self.name_cards(), "cards.html"),
             _ => (self.json().unwrap_or_default(), "json"),
-        }
+        })
     }
 
     /// After check-in and before the first round: whoever is not there sits out.

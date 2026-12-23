@@ -33,6 +33,9 @@ export const materialsLanguage = (app: Language) => (preference('materials') || 
 export const screenLanguage = () => (preference('screenLanguage') || initialLanguage()) as Language;
 
 export function translator(language: Language) {
-  return (key: Key, n?: number | string) => LANGUAGES[language].text[key].replace('{n}', String(n ?? ''));
+  return (key: Key, n?: number | string, m?: number | string, k?: number | string) => {
+    const values: Record<string, number | string | undefined> = { n, m, k };
+    return LANGUAGES[language].text[key].replace(/\{([nmk])\}/g, (_, name: string) => String(values[name] ?? ''));
+  };
 }
 export type Translate = ReturnType<typeof translator>;

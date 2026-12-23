@@ -77,6 +77,30 @@ td button + button { margin-inline-start: 6px; }
 .dark .title { color: #ffb340; }
 tr.out { opacity: .45; }
 .hint { color: var(--muted); }
+.entry { outline: none; position: fixed; inset: 0; z-index: 20; display: flex; flex-direction: column; background: var(--background); }
+.entry > header { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 12px 20px; }
+.entry h2, .entry h3 { margin: 0; }
+.entry output { font-variant-numeric: tabular-nums; margin-inline-start: 12px; }
+.entry > footer { padding: 8px 20px; font-size: 13px; }
+.banner { display: flex; align-items: center; gap: 8px; margin: 0 20px 8px; }
+.games { flex: 1; overflow: auto; margin: 0 20px; background: var(--surface); border-radius: var(--radius); }
+.games h3 { padding: 16px 16px 8px; }
+.games .empty { padding: 16px; }
+.game { display: grid; grid-template-columns: 56px 56px minmax(0, 1fr) 56px 110px 56px minmax(0, 1fr) 56px; align-items: center; gap: 8px; height: 40px; padding: 0 16px; box-sizing: border-box; border-bottom: 1px solid var(--separator); font-variant-numeric: tabular-nums; }
+.game.head { position: sticky; top: 0; z-index: 2; background: var(--surface); font-size: 14px; font-weight: 600; color: var(--muted); }
+.game.current { background: color-mix(in srgb, var(--accent) 18%, transparent); box-shadow: inset 3px 0 var(--accent); }
+.game .result { position: relative; text-align: center; font-weight: 700; }
+.game .result > button { width: 100%; height: 30px; border-radius: 6px; }
+.game .result ul, .jump ul { list-style: none; margin: 0; padding: 4px; }
+.game .result ul { position: absolute; z-index: 3; inset-inline: 0; top: 32px; background: var(--surface); border: 1px solid var(--separator); border-radius: var(--radius); box-shadow: 0 8px 24px #0003; }
+.game .result li button { width: 100%; padding: 4px 0; font-weight: 400; }
+.game .result li button:hover { background: var(--background); }
+.jump { margin: 0 20px 8px; max-width: 420px; }
+.jump input { width: 100%; }
+.ask { position: fixed; inset: 0; z-index: 30; display: grid; place-items: center; background: #0006; }
+.ask > div { width: min(420px, 90vw); padding: 20px; background: var(--surface); border-radius: calc(var(--radius) * 1.5); box-shadow: 0 16px 48px #0004; }
+.ask h2 { margin: 0 0 8px; font-size: 18px; }
+.ask .column { display: flex; flex-direction: column; gap: 8px; margin-top: 16px; }
 .error { color: #d70015; } .dark .error { color: #ff6961; }
 
 .settings { display: grid; gap: 12px; max-width: 560px; padding: 20px; }

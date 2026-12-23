@@ -13,11 +13,13 @@ pub struct View {
     #[serde(rename = "tieBreakList")]
     tie_break_list: Vec<TieBreak>,
     standings: Vec<Standing>,
+    #[serde(rename = "roundPoints")]
+    round_points: Vec<Vec<f64>>,
 }
 
 pub fn views(all: &[Tournament]) -> Vec<View> {
     all.iter()
-        .map(|t| View { tournament: t.clone(), tie_break_list: t.tie_break_list(), standings: t.standings() })
+        .map(|t| View { tournament: t.clone(), tie_break_list: t.tie_break_list(), standings: t.standings(), round_points: t.round_points() })
         .collect()
 }
 

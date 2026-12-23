@@ -1,7 +1,7 @@
 import { done, next, over, STEPS } from './lib/steps';
 import { Working } from './components/Working';
 import { Tabs } from '@heroui/react';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useEffectEvent, useState } from 'react';
 import { call, invoke, type Tournament } from './lib/api';
 import { NewTournament } from './views/NewTournament';
 import { fromTournament, savedTemplates, storeTemplates } from './lib/templates';
@@ -15,6 +15,13 @@ import { Settings } from './views/Settings';
 import { Invite } from './views/Invite';
 import { ScreenSettings } from './views/ScreenSettings';
 import { Btn } from './components/ui';
+import { Ask, type Choice } from './components/Ask';
+import { Entry } from './views/Entry';
+import { firstAdjourned, pairingBlock } from './lib/entry';
+
+/** Why F6 is held back: what `pairingBlock` found, or a ranking not yet put out. */
+type Gate = NonNullable<ReturnType<typeof pairingBlock>> | { print: true };
+const outputKey = (name: string) => `standingsOutput:${name}`;
 
 type Tab = 'players' | 'pairings' | 'standings' | 'invite' | 'settings' | 'screen';
 
@@ -34,6 +41,12 @@ export function App() {
   const [epoch, setEpoch] = useState(0);
   // Whether the shared address takes registrations; kept here across sections.
   const [registering, setRegistering] = useState(false);
+  // The result entry window, and where it was asked to open.
+  const [entering, setEntering] = useState<{ start?: { round: number; missing: boolean } }>();
+  const [gate, setGate] = useState<Gate>();
+  const [printing, setPrinting] = useState(false);
+  // The adjourned game that stops a report from being written.
+  const [unreported, setUnreported] = useState<{ round: number; board: number } | null>(null);
   const t = translator(language);
   const tournament = all[index];
 
@@ -74,7 +87,7 @@ export function App() {
     if (next.length !== all.length || tab === 'settings' || tab === 'invite') setEpoch((n) => n + 1);
   }, [run, all.length, tab]);
 
-  const pair = useCallback(async () => {
+  const pairNow = useCallback(async () => {
     setBusy(true);
     // Let the bar reach the screen first: the web demo pairs on this thread.
     await new Promise((done) => requestAnimationFrame(() => setTimeout(done)));
@@ -83,7 +96,40 @@ export function App() {
     setBusy(false);
   }, [run, index]);
 
+  /** The ranking of the last round has been printed or saved, or given up on. */
+  const putOut = useCallback(() => {
+    if (tournament) localStorage.setItem(outputKey(tournament.name), String(tournament.rounds.length));
+  }, [tournament]);
+
+  const pair = useCallback(async () => {
+    if (!tournament || tournament.cancelled) return;
+    const held = pairingBlock(tournament.rounds);
+    if (held) setGate(held);
+    else if (tournament.rounds.length && localStorage.getItem(outputKey(tournament.name)) !== String(tournament.rounds.length)) setGate({ print: true });
+    else await pairNow();
+  }, [tournament, pairNow]);
+
+  const enterResults = useCallback((start?: { round: number; missing: boolean }) => {
+    if (!tournament?.rounds.length) { setError('noRoundsYet'); return; }
+    setError('');
+    setEntering({ start });
+  }, [tournament]);
+  // What was asked for on the way out runs after the new results have arrived.
+  const [after, setAfter] = useState<'standings' | 'pair'>();
+  const leaveEntry = useCallback((next?: 'standings' | 'pair') => { setEntering(undefined); setAfter(next); }, []);
+  const followUp = useEffectEvent((next: 'standings' | 'pair') => {
+    setAfter(undefined);
+    if (next === 'pair') void pair();
+    else setTab('standings');
+  });
+  useEffect(() => { if (after) followUp(after); }, [after]);
+
   const exportFile = (kind: string) => {
+    // A report has no code for a game that is not over.
+    const open = kind === 'trf' && firstAdjourned(tournament.rounds);
+    setUnreported(open || null);
+    if (open) return;
+    if (kind === 'standings' || kind === 'page') putOut();
     invoke<string>('export', { index, kind }).then(
       (path) => { setNotice({ key: 'saved', path }); setError(''); },
       (reason) => setError(String(reason)),
@@ -93,6 +139,8 @@ export function App() {
   // The shortcuts arbiters know: F5 ranking, F6 pair, F7 results.
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
+      // The result window and the questions have their own keys.
+      if (entering || gate) return;
       // The desktop's own shortcut for settings.
       if (event.key === ',' && (event.metaKey || event.ctrlKey)) { setConfiguring(true); event.preventDefault(); return; }
       const key = event.key.toLowerCase();
@@ -107,13 +155,13 @@ export function App() {
       if (!tournament) return;
       if (event.key === 'F5') setTab('standings');
       else if (event.key === 'F6') void pair();
-      else if (event.key === 'F7') setTab('pairings');
+      else if (event.key === 'F7') enterResults();
       else return;
       event.preventDefault();
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [tournament, pair, step]);
+  }, [tournament, pair, step, entering, gate, enterResults]);
 
   const openFile = (file: File) => void file.text().then((text) => run('import_tournament', { text })).then(opened);
   const opened = (next?: Tournament[]) => {
@@ -148,7 +196,7 @@ export function App() {
 
   return (
     <div className={collapsed ? 'layout collapsed' : 'layout'}>
-      <aside>
+      <aside inert={!!(entering || gate)}>
         <div className="side-top" data-tauri-drag-region>{toggle}</div>
         <Btn variant="ghost" className={adding && !configuring ? 'row current' : 'row'} onClick={() => { setAdding(true); setConfiguring(false); }}>
           <PlusIcon />{t('newTournament')}
@@ -166,7 +214,7 @@ export function App() {
           <GearIcon />{t('appSettings')}
         </Btn>
       </aside>
-      <main>
+      <main inert={!!(entering || gate)}>
         <header className="topbar" data-tauri-drag-region>
           {collapsed && toggle}
           <h1 data-tauri-drag-region>{shown?.name ?? 'Open Pairing'}</h1>
@@ -214,12 +262,13 @@ export function App() {
                 );
               })()}
               {message && <p className="error" role="alert">{message}</p>}
+              {unreported && <p className="error" role="alert">{t('cannotExportAdjourned', unreported.round + 1, unreported.board + 1)}</p>}
               {notice && <p className="hint" role="status">{t(notice.key)} {notice.path}</p>}
               {(() => {
                 const props = { t, index, tournament, run, exportFile, fail: setError };
                 if (tab === 'players') return <Players key={index} {...props} />;
-                if (tab === 'pairings') return <Rounds key={`${index}-${tournament.rounds.length}`} {...props} />;
-                if (tab === 'standings') return <Standings key={index} {...props} />;
+                if (tab === 'pairings') return <Rounds key={`${index}-${tournament.rounds.length}`} {...props} onEnter={(round) => enterResults({ round, missing: false })} />;
+                if (tab === 'standings') return <Standings key={index} {...props} onPrinted={putOut} printNow={printing} onPrintNow={() => setPrinting(false)} />;
                 if (tab === 'invite') return <Invite key={index} {...props} {...{ language }} />;
                 if (tab === 'settings') return <Settings key={`${index}-${tournament.name}`} {...props} onDelete={() => void remove()} />;
                 return <ScreenSettings {...props} {...{ registering, setRegistering }} />;
@@ -228,6 +277,25 @@ export function App() {
           )}
         </div></div>
       </main>
+      {entering && tournament && (
+        <Entry {...{ t, index, tournament }} start={entering.start} onData={setAll} onClose={leaveEntry} />
+      )}
+      {gate && tournament && (() => {
+        const n = tournament.rounds.length;
+        const then = (run?: () => void) => () => { setGate(undefined); run?.(); };
+        const close: Choice = { label: t('close'), run: then() };
+        if ('print' in gate) {
+          return <Ask title={t('nextPairing', n + 1)} body={t('printFirst', n + 1, n)} choices={[
+            { label: t('printBefore'), run: then(() => { setTab('standings'); setPrinting(true); }) },
+            { label: t('pairAnyway'), run: then(() => { putOut(); void pairNow(); }) },
+            { label: t('cancel'), run: then() },
+          ]} />;
+        }
+        const round = 'adjourned' in gate ? gate.adjourned.round : gate.round;
+        const body = 'adjourned' in gate ? t('cannotPairAdjourned', round + 1, gate.adjourned.board + 1, n + 1) : t('cannotPairMissing', round + 1, gate.missing, n + 1);
+        return <Ask title={t('nextPairing', n + 1)} body={body}
+          choices={[{ label: t('goEnter'), run: then(() => enterResults({ round, missing: 'missing' in gate })) }, close]} />;
+      })()}
       {busy && <Working t={t} />}
     </div>
   );

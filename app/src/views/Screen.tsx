@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { call, invoke, points, SHOWN, type Tournament } from '../lib/api';
+import { call, invoke, points, shownResult, type Tournament } from '../lib/api';
 import { LANGUAGES, screenLanguage, translator } from '../lib/i18n';
 import { loadPromo } from '../lib/promo';
 
@@ -47,7 +47,7 @@ export function Screen({ index }: { index: number }) {
   const pagesOf = (length: number) => Math.ceil(length / size);
   // Players with a bye get a row too, so that everyone finds their name.
   const seats = round ? [
-    ...round.boards.map((b, i) => [String(i + 1), name(b.white), b.result ? SHOWN[b.result] : '–', name(b.black)]),
+    ...round.boards.map((b, i) => [String(i + 1), name(b.white), b.result ? shownResult(b.result, t('adjournedMark')) : '–', name(b.black)]),
     ...round.byes.map((b) => ['—', name(b.player), t(b.kind === 'pairing' ? 'bye' : b.kind === 'half' ? 'byeHalf' : b.kind === 'full' ? 'byeFull' : 'byeZero'), '']),
   ] : [];
   const pairingPages = pagesOf(seats.length);

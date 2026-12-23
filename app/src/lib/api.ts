@@ -1,7 +1,8 @@
 import { invoke } from '@tauri-apps/api/core';
 
 export type System = 'swiss' | 'roundRobin';
-export type GameResult = 'whiteWins' | 'draw' | 'blackWins' | 'whiteForfeitWin' | 'blackForfeitWin' | 'doubleForfeit';
+export type GameResult = 'whiteWins' | 'draw' | 'blackWins' | 'whiteForfeitWin' | 'blackForfeitWin' | 'doubleForfeit'
+  | 'whiteWinUnrated' | 'drawUnrated' | 'blackWinUnrated' | 'adjourned';
 export type ByeType = 'pairing' | 'full' | 'half' | 'zero';
 export const TIE_BREAKS = [
   'buchholz', 'buchholzCut1', 'sonnebornBerger', 'directEncounter', 'wins', 'gamesWon', 'gamesWithBlack',
@@ -30,6 +31,8 @@ export interface Tournament {
   tieBreaks: TieBreak[]; tieBreakList: TieBreak[];
   players: Player[]; rounds: Round[]; standings: Standing[]; cancelled: boolean;
   registrations: Player[];
+  /** Per player, the points of each finished round. */
+  roundPoints: number[][];
   form: Form;
   card: CardStyle;
 }
@@ -37,8 +40,12 @@ export interface Tournament {
 export const call = (command: string, args?: Record<string, unknown>) => invoke<Tournament[]>(command, args);
 export { invoke };
 
-export const SHOWN: Record<GameResult, string> = {
+/** Adjourned has a word of its own in each language: use `shownResult`. */
+export const SHOWN: Record<Exclude<GameResult, 'adjourned'>, string> = {
   whiteWins: '1 - 0', draw: '½ - ½', blackWins: '0 - 1',
   whiteForfeitWin: '+ - -', blackForfeitWin: '- - +', doubleForfeit: '- - -',
+  whiteWinUnrated: '1 - 0 ⁿ', drawUnrated: '½ - ½ ⁿ', blackWinUnrated: '0 - 1 ⁿ',
 };
+export const RESULTS = [...Object.keys(SHOWN), 'adjourned'] as GameResult[];
+export const shownResult = (result: GameResult, adjourned: string) => (result === 'adjourned' ? adjourned : SHOWN[result]);
 export const points = (value: number) => (Number.isInteger(value) ? String(value) : value.toFixed(2).replace(/0$/, ''));

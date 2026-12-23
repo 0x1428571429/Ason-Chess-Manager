@@ -5,6 +5,7 @@ export interface Cell { opponent: number | null; color: 'w' | 'b' | ''; score: s
 const SCORES = {
   whiteWins: ['1', '0'], draw: ['½', '½'], blackWins: ['0', '1'],
   whiteForfeitWin: ['+', '−'], blackForfeitWin: ['−', '+'], doubleForfeit: ['−', '−'],
+  whiteWinUnrated: ['1', '0'], drawUnrated: ['½', '½'], blackWinUnrated: ['0', '1'], adjourned: ['*', '*'],
 } as const;
 const BYES = { pairing: '1', full: '1', half: '½', zero: '0' } as const;
 

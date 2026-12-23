@@ -18,6 +18,7 @@ const en = {
   bye: "Bye",
   gone: "Sharing has stopped",
   absent: "Absent",
+  adjourned: "adj.",
 };
 
 export type Strings = typeof en;
@@ -39,6 +40,7 @@ export const STRINGS: Record<Language, Strings> = {
     bye: "轮空",
     gone: "分享已关闭",
     absent: "缺席",
+    adjourned: "续",
   },
   "zh-Hant": {
     prizes: "獎金與獎項",
@@ -55,6 +57,7 @@ export const STRINGS: Record<Language, Strings> = {
     bye: "輪空",
     gone: "分享已關閉",
     absent: "缺席",
+    adjourned: "續",
   },
   es: {
     prizes: "Premios",
@@ -71,6 +74,7 @@ export const STRINGS: Record<Language, Strings> = {
     bye: "Descanso",
     gone: "Se ha dejado de compartir",
     absent: "Ausente",
+    adjourned: "apl.",
   },
   ru: {
     prizes: "Призы",
@@ -87,6 +91,7 @@ export const STRINGS: Record<Language, Strings> = {
     bye: "Пропуск",
     gone: "Трансляция остановлена",
     absent: "Отсутствует",
+    adjourned: "отл.",
   },
   de: {
     prizes: "Preise",
@@ -103,6 +108,7 @@ export const STRINGS: Record<Language, Strings> = {
     bye: "Spielfrei",
     gone: "Freigabe beendet",
     absent: "Abwesend",
+    adjourned: "vert.",
   },
   fr: {
     prizes: "Prix",
@@ -119,6 +125,7 @@ export const STRINGS: Record<Language, Strings> = {
     bye: "Exempt",
     gone: "Partage arrêté",
     absent: "Absent",
+    adjourned: "ajour.",
   },
   ar: {
     prizes: "الجوائز",
@@ -135,6 +142,7 @@ export const STRINGS: Record<Language, Strings> = {
     bye: "إعفاء",
     gone: "توقّفت المشاركة",
     absent: "غائب",
+    adjourned: "مؤجلة",
   },
   hi: {
     prizes: "पुरस्कार",
@@ -151,5 +159,6 @@ export const STRINGS: Record<Language, Strings> = {
     bye: "बाई",
     gone: "साझा करना बंद है",
     absent: "अनुपस्थित",
+    adjourned: "स्थ.",
   },
 };

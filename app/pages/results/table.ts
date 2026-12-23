@@ -11,7 +11,7 @@ export type Published = {
 };
 export type Tab = 'p' | 's';
 
-const SHOWN: Record<string, string> = { whiteWins: '1 - 0', draw: '½ - ½', blackWins: '0 - 1', whiteForfeitWin: '+ - -', blackForfeitWin: '- - +', doubleForfeit: '- - -' };
+const SHOWN: Record<string, string> = { whiteWins: '1 - 0', draw: '½ - ½', blackWins: '0 - 1', whiteForfeitWin: '+ - -', blackForfeitWin: '- - +', doubleForfeit: '- - -', whiteWinUnrated: '1 - 0 ⁿ', drawUnrated: '½ - ½ ⁿ', blackWinUnrated: '0 - 1 ⁿ' };
 const BYE: Record<string, string> = { half: ' (½)', full: ' (1)' };
 
 /** The standings, or the boards of the latest round. */
@@ -21,7 +21,7 @@ export function rows(data: Published, tab: Tab, T: Strings): (string | number)[]
   const round = data.rounds.at(-1);
   if (!round) return [];
   return [
-    ...round.boards.map((b, i) => [i + 1, name(b.white), b.result ? SHOWN[b.result] : '–', name(b.black)]),
+    ...round.boards.map((b, i) => [i + 1, name(b.white), b.result === 'adjourned' ? T.adjourned : b.result ? SHOWN[b.result] : '–', name(b.black)]),
     ...round.byes.map((b) => ['—', name(b.player), b.kind === 'zero' ? T.absent : T.bye + (BYE[b.kind] ?? ''), '']),
   ];
 }

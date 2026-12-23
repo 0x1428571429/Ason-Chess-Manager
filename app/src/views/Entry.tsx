@@ -1,0 +1,350 @@
+import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from 'react';
+import { call, invoke, points, RESULTS, shownResult, type ByeType, type GameResult, type Tournament } from '../lib/api';
+import { changed, jump, listed, nextMissing, readKey, tally, type Results } from '../lib/entry';
+import type { Translate } from '../lib/i18n';
+import { Ask } from '../components/Ask';
+import { Btn } from '../components/ui';
+
+const ROW = 40;
+const BYES: Record<ByeType, 'bye' | 'byeFull' | 'byeHalf' | 'byeZero'> = { pairing: 'bye', full: 'byeFull', half: 'byeHalf', zero: 'byeZero' };
+const UNRATED = new Set<GameResult>(['whiteWinUnrated', 'drawUnrated', 'blackWinUnrated']);
+
+type Write = { round: number; board: number; value: GameResult | null };
+type Model = {
+  round: number; focus: number; missing: boolean;
+  /** Written here and not yet on disk, by "round:board". */
+  pending: Record<string, GameResult | null>;
+};
+
+const resultsOf = (t: Tournament, round: number, pending: Model['pending']): Results =>
+  t.rounds[round].boards.map((board, i) => {
+    const key = `${round}:${i}`;
+    return key in pending ? pending[key] : board.result;
+  });
+
+/** The first game still to enter, or else the first board. */
+function opening(t: Tournament, round: number, missing: boolean, pending: Model['pending']) {
+  const first = nextMissing(resultsOf(t, round, pending), -1);
+  return first >= 0 ? first : missing || !t.rounds[round].boards.length ? -1 : 0;
+}
+
+type Props = {
+  t: Translate; index: number; tournament: Tournament; start?: { round: number; missing: boolean };
+  onData: (all: Tournament[]) => void; onClose: (next?: 'standings' | 'pair') => void;
+};
+
+export function Entry({ t, index, tournament, start, onData, onClose }: Props) {
+  const [model, setModel] = useState<Model>(() => {
+    const round = start?.round ?? tournament.rounds.length - 1;
+    const missing = start?.missing ?? false;
+    return { round, missing, pending: {}, focus: opening(tournament, round, missing, {}) };
+  });
+  const [ask, setAsk] = useState<{ round: number; run: () => void } | null>(null);
+  const [failed, setFailed] = useState('');
+  const [find, setFind] = useState<{ text: string; matches: number[]; at: number; problem: string } | null>(null);
+  const [menu, setMenu] = useState(-1);
+  const [undone, setUndone] = useState<(Write & { was: GameResult | null }) | null>(null);
+  const [scroll, setScroll] = useState({ top: 0, height: 600 });
+  const confirmed = useRef(new Set<number>());
+  const queue = useRef(Promise.resolve());
+  const refresh = useRef(0);
+  const latest = useRef(tournament);
+  const scroller = useRef<HTMLDivElement>(null);
+  const toggle = useRef<HTMLSpanElement>(null);
+  const window_ = useRef<HTMLDivElement>(null);
+  // Keys, and an input method, leave whatever they were in: underneath, or a closed box.
+  const finding = !!find;
+  useEffect(() => { if (!finding) window_.current?.focus(); }, [finding]);
+
+  // Undo elsewhere can take rounds away.
+  const round = Math.min(model.round, tournament.rounds.length - 1);
+  const current = tournament.rounds[round];
+  const results = current ? resultsOf(tournament, round, model.pending) : [];
+  const rows = listed(results, model.missing, model.focus);
+  const { entered, adjourned, total, complete } = tally(results);
+  const last = round === tournament.rounds.length - 1;
+  const names = tournament.players.map((p) => p.name);
+  const name = (n: number) => names[n - 1];
+  const before = (n: number) => points((tournament.roundPoints[n - 1] ?? []).slice(0, round).reduce((sum, p) => sum + p, 0));
+  const shown = (result: GameResult | null) => (result ? shownResult(result, t('adjournedMark')) : '');
+
+  useEffect(() => { if (!current) onClose(); }, [current, onClose]);
+
+  const fetchAll = async (command = 'list') => {
+    const all = await call(command);
+    latest.current = all[index];
+    onData(all);
+    // What the file now says need not be remembered here.
+    setModel((m) => ({
+      ...m,
+      pending: Object.fromEntries(Object.entries(m.pending).filter(([key, value]) => {
+        const [r, board] = key.split(':').map(Number);
+        return all[index]?.rounds[r]?.boards[board] && all[index].rounds[r].boards[board].result !== value;
+      })),
+    }));
+    return all;
+  };
+  /** After everything written so far; a failure shows in the banner. */
+  const then = (run: () => Promise<unknown>) => {
+    queue.current = queue.current.then(run).then(() => {}, (reason) => setFailed(String(reason)));
+    return queue.current;
+  };
+  // Writes go one after another, so that the last key pressed is what stays.
+  // The tables are worked out once the typing pauses.
+  const write = ({ round, board, value }: Write) => {
+    setModel((m) => ({ ...m, pending: { ...m.pending, [`${round}:${board}`]: value } }));
+    clearTimeout(refresh.current);
+    void then(async () => {
+      await invoke('record_result', { index, round, board, result: value });
+      setFailed('');
+      clearTimeout(refresh.current);
+      refresh.current = window.setTimeout(() => void then(fetchAll), 300);
+    });
+  };
+  /** Closes once the tables are up to date; `next` is what to do afterwards. */
+  const leave = (next?: 'standings' | 'pair') => {
+    // A result that is not on disk would be lost with the window.
+    if (failed) return;
+    clearTimeout(refresh.current);
+    void then(async () => { await fetchAll(); onClose(next); });
+  };
+
+  /** Writes a result and moves on; asks first about a round already left behind. */
+  const enter = (board: number, value: GameResult | null, move: boolean) => {
+    const apply = () => {
+      const after = results.slice();
+      after[board] = value;
+      if (results[board] !== value) write({ round, board, value });
+      const next = move ? nextMissing(after, board) : -1;
+      setModel((m) => ({ ...m, focus: next >= 0 ? next : board }));
+      setUndone(null);
+    };
+    if (!last && results[board] !== value && !confirmed.current.has(round)) {
+      setAsk({ round, run: () => { confirmed.current.add(round); apply(); } });
+    } else apply();
+  };
+
+  const focusRow = (focus: number) => { setModel((m) => ({ ...m, focus })); setMenu(-1); };
+
+  const move = (step: number) => {
+    const at = rows.indexOf(model.focus);
+    if (at < 0) { if (rows.length) focusRow(rows[step > 0 ? 0 : rows.length - 1]); return; }
+    const to = rows[at + step];
+    // Leaving the only entered game in the missing view lets it go.
+    if (to !== undefined) focusRow(to);
+    else if (model.missing && results[model.focus] && rows.length === 1) focusRow(-1);
+  };
+
+  const showRound = (to: number) => {
+    const next = Math.max(0, Math.min(tournament.rounds.length - 1, to));
+    if (next === round) return;
+    setModel((m) => ({ ...m, round: next, focus: opening(tournament, next, m.missing, m.pending) }));
+    setMenu(-1);
+  };
+
+  const flip = () => {
+    const missing = !model.missing;
+    const keep = model.focus >= 0 && (!missing || !results[model.focus]);
+    const focus = keep ? model.focus : missing ? nextMissing(results, model.focus) : opening(tournament, round, false, model.pending);
+    setModel((m) => ({ ...m, missing, focus }));
+    if (missing && focus < 0) toggle.current?.querySelector('button')?.focus();
+  };
+
+  const jumpTo = (board: number) => {
+    setModel((m) => ({ ...m, focus: board, missing: m.missing && !results[board] }));
+    setFind(null);
+  };
+  const search = () => {
+    if (!find) return;
+    if (find.matches.length) { jumpTo(find.matches[find.at]); return; }
+    const found = jump(find.text, current, names);
+    if (!found) return;
+    if ('board' in found) jumpTo(found.board);
+    else if ('matches' in found) setFind({ ...find, matches: found.matches, at: 0, problem: '' });
+    else {
+      const problem = found.error === 'noSuchBoard' ? t('noSuchBoard', round + 1, found.value) : t(found.error, found.value);
+      setFind({ ...find, problem });
+    }
+  };
+
+  const step = (redo: boolean) => {
+    clearTimeout(refresh.current);
+    void then(async () => {
+      await fetchAll();
+      const rounds = latest.current.rounds;
+      const all = await fetchAll(redo ? 'redo' : 'undo');
+      const at = all[index] && changed(rounds, all[index].rounds);
+      if (!at) return;
+      setModel((m) => ({ ...m, round: at.round, focus: at.board, missing: m.missing && !all[index].rounds[at.round].boards[at.board].result }));
+      const was = rounds[at.round].boards[at.board].result;
+      setUndone({ ...at, was, value: all[index].rounds[at.round].boards[at.board].result });
+    });
+  };
+
+  const onKey = useEffectEvent((event: KeyboardEvent) => {
+    if (ask || !current) return;
+    const command = event.ctrlKey || event.metaKey;
+    const letter = event.key.toLowerCase();
+    if (command && letter === 's') {
+      for (const [key, value] of Object.entries(model.pending)) {
+        const [r, board] = key.split(':').map(Number);
+        write({ round: r, board, value });
+      }
+    } else if (find) {
+      if (event.isComposing) return;
+      if (event.key === 'Escape') setFind(null);
+      else if (event.key === 'Enter') search();
+      else if (event.key === 'ArrowDown') setFind({ ...find, at: Math.min(find.matches.length - 1, find.at + 1) });
+      else if (event.key === 'ArrowUp') setFind({ ...find, at: Math.max(0, find.at - 1) });
+      else return;
+    } else if (command && (letter === 'z' || letter === 'y')) step(letter === 'y' || event.shiftKey);
+    else if (event.key === '/' || (command && letter === 'f')) setFind({ text: '', matches: [], at: 0, problem: '' });
+    else if (event.key === 'Escape') {
+      if (menu >= 0) setMenu(-1);
+      else leave();
+    } else if (event.key === 'F5') leave('standings');
+    else if (event.key === 'F6') leave('pair');
+    else if (event.key === 'F7') { /* already here */ }
+    else if (command || event.altKey) return;
+    else if (event.key === 'ArrowUp') move(-1);
+    else if (event.key === 'ArrowDown') move(1);
+    else if (event.key === 'Home') { if (rows.length) focusRow(rows[0]); }
+    else if (event.key === 'End') { if (rows.length) focusRow(rows[rows.length - 1]); }
+    else if (event.key === 'PageUp') showRound(round - 1);
+    else if (event.key === 'PageDown') showRound(round + 1);
+    // By the letter, so that AZERTY works; by the key's place only while an input method hides the letter.
+    else if (letter === 'm' || (event.key === 'Process' && event.code === 'KeyM')) flip();
+    // Neither does anything in the table, and neither may reach a button.
+    else if (event.key === 'Enter' || event.key === ' ') { /* nothing */ }
+    else {
+      const press = readKey(event);
+      if (!press || model.focus < 0) return;
+      setMenu(-1);
+      if (press === 'skip') move(1);
+      else enter(model.focus, press.result, press.result !== null);
+    }
+    event.preventDefault();
+  });
+
+  useEffect(() => {
+    const listen = (event: KeyboardEvent) => onKey(event);
+    window.addEventListener('keydown', listen);
+    return () => window.removeEventListener('keydown', listen);
+  }, []);
+
+  // The focused game stays in sight; one that was far away lands third.
+  const at = rows.indexOf(model.focus);
+  useLayoutEffect(() => {
+    const box = scroller.current;
+    if (!box) return;
+    const head = ROW;
+    const top = at * ROW;
+    if (at >= 0 && (top < box.scrollTop || top + ROW > box.scrollTop + box.clientHeight - head)) {
+      box.scrollTop = Math.max(0, (at - 2) * ROW);
+    }
+    setScroll((s) => (s.top === box.scrollTop && s.height === box.clientHeight ? s : { top: box.scrollTop, height: box.clientHeight }));
+  }, [at, round, model.missing]);
+
+  if (!current) return null;
+  // Only the rows in view are drawn: a round can have thousands.
+  const first = Math.max(0, Math.floor(scroll.top / ROW) - 10);
+  const end = Math.min(rows.length, Math.ceil((scroll.top + scroll.height) / ROW) + 10);
+  return (
+    <div className="entry" ref={window_} tabIndex={-1} role="dialog" aria-modal="true" aria-label={t('enterResults')}>
+      <header>
+        <Btn variant="ghost" label={t('round', Math.max(1, round))} disabled={round === 0} onClick={() => showRound(round - 1)}>‹</Btn>
+        <h2>{t('round', round + 1)}</h2>
+        <Btn variant="ghost" label={t('round', round + 2)} disabled={last} onClick={() => showRound(round + 1)}>›</Btn>
+        <output>
+          {t('progress', entered, total)}
+          {adjourned > 0 && ` · ${t('adjournedCount', adjourned)}`}
+        </output>
+        <span className="spacer" />
+        <Btn selected={!model.missing} onClick={() => model.missing && flip()}>{t('viewAll')}</Btn>
+        <span ref={toggle}><Btn selected={model.missing} onClick={() => !model.missing && flip()}>{t('viewMissing')}</Btn></span>
+        <Btn onClick={() => setFind({ text: '', matches: [], at: 0, problem: '' })}>{t('jumpButton')}</Btn>
+        <span title={t('publishLater')}><Btn disabled>{t('publishRound')}</Btn></span>
+        <Btn onClick={() => leave()}>{t('close')}</Btn>
+      </header>
+      {failed && <p className="banner error" role="alert">{t('notSaved', failed)}</p>}
+      {complete && (
+        <div className="banner" role="status">
+          <b>{t('roundDone', round + 1)}</b>
+          <span className="spacer" />
+          <Btn variant="primary" onClick={() => leave('standings')}>{t('seeStandings')}</Btn>
+          {last && tournament.rounds.length < tournament.roundsPlanned && (
+            <Btn onClick={() => leave('pair')}>{t('nextPairing', round + 2)}</Btn>
+          )}
+        </div>
+      )}
+      {!complete && adjourned > 0 && <p className="banner hint">{t('adjournedPending', adjourned)}</p>}
+      {find && (
+        <div className="jump">
+          <input type="text" autoFocus aria-label={t('jumpButton')} placeholder={t('jumpHint')} value={find.text}
+            onChange={(e) => setFind({ text: e.target.value, matches: [], at: 0, problem: '' })} />
+          {find.problem && <p className="error">{find.problem}</p>}
+          {find.matches.length > 0 && (
+            <ul>
+              {find.matches.map((board, i) => (
+                <li key={board}>
+                  <Btn variant="ghost" className={i === find.at ? 'row current' : 'row'} onClick={() => jumpTo(board)}>
+                    {board + 1} · {name(current.boards[board].white)} · {name(current.boards[board].black)}
+                  </Btn>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      )}
+      <div className="games" ref={scroller} onScroll={(e) => setScroll({ top: e.currentTarget.scrollTop, height: e.currentTarget.clientHeight })}>
+        <div className="game head">
+          <span>{t('board')}</span><span>#</span><span>{t('white')}</span><span>{t('points')}</span>
+          <span>{t('result')}</span><span>{t('points')}</span><span>{t('black')}</span><span>#</span>
+        </div>
+        {model.missing && !rows.length && <p className="hint empty">{t('noneMissing')}</p>}
+        <div style={{ height: first * ROW }} />
+        {rows.slice(first, end).map((i) => {
+          const board = current.boards[i];
+          const result = results[i];
+          return (
+            <div key={i} className={i === model.focus ? 'game current' : 'game'} aria-current={i === model.focus} onClick={() => { focusRow(i); setFind(null); }}>
+              <span>{i + 1}</span><span>{board.white}</span><span className="clip">{name(board.white)}</span><span>{before(board.white)}</span>
+              <span className="result">
+                <button type="button" tabIndex={-1} aria-label={t('result')} title={result && UNRATED.has(result) ? t('unratedHint') : undefined}
+                  onClick={(e) => { e.stopPropagation(); focusRow(i); setMenu(menu === i ? -1 : i); }}>
+                  {shown(result) || '–'}
+                </button>
+                {menu === i && (
+                  <ul>
+                    {RESULTS.map((value) => (
+                      <li key={value}><button type="button" onClick={(e) => { e.stopPropagation(); setMenu(-1); enter(i, value, true); }}>{shown(value)}</button></li>
+                    ))}
+                    <li><button type="button" onClick={(e) => { e.stopPropagation(); setMenu(-1); enter(i, null, false); }}>{t('clearResult')}</button></li>
+                  </ul>
+                )}
+              </span>
+              <span>{before(board.black)}</span><span className="clip">{name(board.black)}</span><span>{board.black}</span>
+            </div>
+          );
+        })}
+        <div style={{ height: (rows.length - end) * ROW }} />
+        {current.byes.length > 0 && (
+          <>
+            <h3>{t('byesAndAbsent')}</h3>
+            {current.byes.map((bye) => (
+              <div key={bye.player} className="game bye">
+                <span /><span>{bye.player}</span><span className="clip">{name(bye.player)}</span><span />
+                <span>{t(BYES[bye.kind])}</span><span>{points(tournament.roundPoints[bye.player - 1]?.[round] ?? 0)}</span><span /><span />
+              </div>
+            ))}
+          </>
+        )}
+      </div>
+      <footer className="hint">{undone && <b>↶ {t('round', undone.round + 1)} · {t('board')} {undone.board + 1}: {shown(undone.was) || '–'} → {shown(undone.value) || '–'} </b>}{t('keys')}</footer>
+      {ask && (
+        <Ask title={t('changePast', ask.round + 1)} body={t('changePastBody', ask.round + 1, tournament.rounds.length)}
+          choices={[{ label: t('change'), run: () => { setAsk(null); ask.run(); } }, { label: t('cancel'), run: () => setAsk(null) }]} />
+      )}
+    </div>
+  );
+}

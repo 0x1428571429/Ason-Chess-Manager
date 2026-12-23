@@ -43,13 +43,26 @@ impl Store {
         &self,
         apply: impl FnOnce(&mut Vec<Tournament>) -> Result<(), Error>,
     ) -> Result<Vec<View>, String> {
+        self.change_then(apply, views)
+    }
+
+    /// A change whose caller does not want every table worked out again.
+    pub fn record(&self, index: usize, apply: impl FnOnce(&mut Tournament) -> Result<(), Error>) -> Result<(), String> {
+        self.change_then(|all| apply(all.get_mut(index).ok_or(Error::NoSuchEntry)?), |_| ())
+    }
+
+    fn change_then<T>(
+        &self,
+        apply: impl FnOnce(&mut Vec<Tournament>) -> Result<(), Error>,
+        reply: impl FnOnce(&[Tournament]) -> T,
+    ) -> Result<T, String> {
         let mut all = self.all.lock().map_err(|e| e.to_string())?;
         let mut next = all.clone();
         apply(&mut next).map_err(Error::code)?;
         self.save(&next).map_err(|e| e.to_string())?;
         let before = std::mem::replace(&mut *all, next);
         self.history.lock().map_err(|e| e.to_string())?.record(before, &all);
-        Ok(views(&all))
+        Ok(reply(&all))
     }
 
     /// Goes one step back, or forward again.

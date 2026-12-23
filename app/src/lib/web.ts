@@ -51,6 +51,7 @@ export async function invoke<T>(command: string, args: Record<string, unknown> =
     const { name, text } = value as { name: string; text: string };
     return download(new Blob([text]), name) as T;
   }
-  sessionStorage.setItem(KEY, JSON.stringify(call({ save: {} })));
+  // A recorded result is stored with the `list` that follows it shortly.
+  if (command !== 'record_result') sessionStorage.setItem(KEY, JSON.stringify(call({ save: {} })));
   return value as T;
 }
