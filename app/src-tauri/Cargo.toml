@@ -1,0 +1,17 @@
+[package]
+name = "open-pairing"
+version = "0.1.0"
+edition = "2021"
+license = "AGPL-3.0-or-later"
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = ["macos-private-api"] }
+op-core = { path = "../../crates/core" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+qrcode = { version = "0.14", default-features = false, features = ["svg"] }
+tauri-plugin-dialog = "2"
+zip = { version = "9.10.1", default-features = false, features = ["deflate"] }

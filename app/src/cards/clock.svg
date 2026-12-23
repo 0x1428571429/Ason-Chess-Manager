@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="750" height="1000" viewBox="0 0 750 1000" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, Noto Sans, sans-serif">
+  <rect width="750" height="1000" fill="#0d1017"/>
+  <g fill="none" stroke="#f5f2ea">
+    <circle cx="205" cy="250" r="150" stroke-width="2" opacity=".5"/>
+    <circle cx="545" cy="250" r="150" stroke="{{accent}}" stroke-width="10"/>
+    <circle cx="205" cy="250" r="138" stroke-width="12" stroke-dasharray="2 70.26" opacity=".6"/>
+    <circle cx="545" cy="250" r="134" stroke-width="12" stroke-dasharray="2 68.15" opacity=".6"/>
+    <path d="M205 250V145M205 250l62 36" stroke-width="7" stroke-linecap="round" opacity=".6"/>
+    <path d="M545 250l-5-108M545 250l74-30" stroke-width="7" stroke-linecap="round"/>
+  </g>
+  <path d="M545 250l58 82" stroke="{{accent}}" stroke-width="4" stroke-linecap="round"/>
+  <circle cx="205" cy="250" r="10" fill="#f5f2ea"/><circle cx="545" cy="250" r="10" fill="{{accent}}"/>
+  <text x="56" y="490" font-size="24" font-weight="700" letter-spacing="3" fill="{{accent}}">{{headline}}</text>
+  <g font-size="66" font-weight="800" letter-spacing="-1.5" fill="#f5f2ea">
+    <text x="54" y="568">{{title1}}</text><text x="54" y="642">{{title2}}</text><text x="54" y="716">{{title3}}</text>
+  </g>
+  <g font-size="28" fill="#f5f2ea">
+    <text x="56" y="802" font-weight="700">{{date}}</text>
+    <text x="56" y="842" opacity=".75">{{city}}</text>
+    <text x="56" y="882" opacity=".75">{{time}}</text>
+  </g>
+  <g font-size="21" fill="#f5f2ea" opacity=".55"><text x="56" y="930">{{note1}}</text><text x="56" y="958">{{note2}}</text></g>
+  {{qr:534,800,160}}
+</svg>

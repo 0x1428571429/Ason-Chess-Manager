@@ -1,0 +1,7 @@
+{
+  "//": "Apart from the app's: the 3D library widens the JSX types its components rely on.",
+  "extends": "../tsconfig.json",
+  "compilerOptions": { "skipLibCheck": true },
+  "include": ["."],
+  "exclude": ["**/__tests__"]
+}

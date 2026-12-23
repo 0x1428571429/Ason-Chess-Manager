@@ -1,0 +1,169 @@
+import { useDeferredValue, useState } from 'react';
+import { Cell } from '../components/Cell';
+import { move, numberOf, typed, type At, type Field } from '../lib/edit';
+import { arrange, type SortKey } from '../lib/arrange';
+import type { ByeType, Player, Tournament } from '../lib/api';
+import { PlayerForm } from './PlayerForm';
+import { RatingList } from './RatingList';
+import type { Translate } from '../lib/i18n';
+import { usePage } from '../components/Pager';
+import { Btn } from '../components/ui';
+import { Registrations } from './Registrations';
+
+export interface ViewProps {
+  t: Translate;
+  index: number;
+  tournament: Tournament;
+  run: (command: string, args?: Record<string, unknown>) => Promise<Tournament[] | undefined>;
+  exportFile: (kind: string) => void;
+  /** Shows a command's error code, or clears it. */
+  fail: (message: string) => void;
+}
+
+export function Players({ t, index, tournament, run, exportFile, fail }: ViewProps) {
+  const [text, setText] = useState('');
+  const [editing, setEditing] = useState<number | null>(null);
+  const started = tournament.rounds.length > 0;
+  const canAdd = !started || tournament.system === 'swiss';
+  const next = String(tournament.rounds.length + 1);
+  const [find, setFind] = useState('');
+  const [sort, setSort] = useState<SortKey>('number');
+  const [at, setAt] = useState<At | null>(null);
+  // Typing stays quick while a long list is filtered behind it.
+  const { shown, pager } = usePage(arrange(tournament.players, useDeferredValue(find), sort, document.documentElement.lang || 'en'));
+  const has = (key: 'fideId' | 'federation' | 'reference') => tournament.players.some((p) => p[key]);
+  const [fide, federation, reference] = [has('fideId'), has('federation'), has('reference')];
+  const head = (key: SortKey, label: string) => (
+    <th aria-sort={sort === key ? 'other' : undefined}>
+      <button type="button" className="sort" onClick={() => setSort(key)}>{label}{sort === key && ' ▾'}</button>
+    </th>
+  );
+  const cell = (player: Player, number: number, field: Field, label: string) => (
+    <Cell key={`${field}-${player.name}-${player.rating}-${player.club}`} value={String(player[field] ?? '')} label={`${label} ${player.name}`} numeric={field === 'rating'}
+      open={at?.number === number && at.field === field} onOpen={() => setAt({ number, field })}
+      onDone={(text, to) => {
+        const changed = text === null ? null : typed(player, field, text);
+        const target = to ? move(shown.map((row) => row.number), { number, field }, to) : null;
+        if (!changed) { setAt(target); return; }
+        setAt(null);
+        const who = target && (target.number === number ? changed : tournament.players[target.number - 1]);
+        void run('update_player', { index, number, player: changed }).then((all) => {
+          const moved = all && who ? numberOf(all[index].players, who) : 0;
+          if (target && moved) setAt({ ...target, number: moved });
+        });
+      }} />
+  );
+  const [statement, setStatement] = useState('');
+  const [split, setSplit] = useState<{ by: 'rating' | 'birth'; size: number } | null>(null);
+  const add = async (value: string) => {
+    if (value.trim() && (await run('add_players', { index, text: value }))) setText('');
+  };
+  return (
+    <section>
+      {canAdd && (
+        <div className="paste">
+          <textarea rows={4} value={text} placeholder={t('pasteHint')} onChange={(e) => setText(e.target.value)} />
+          <div className="actions">
+            <label className="file button button--sm button--secondary">{t('importCsv')}
+              <input type="file" accept=".csv,.txt" onChange={(e) => {
+                const file = e.target.files?.[0];
+                if (file) void file.text().then(add);
+                e.target.value = '';
+              }} />
+            </label>
+            <Btn variant="primary" onClick={() => void add(text)}>{t('add')}</Btn>
+          </div>
+        </div>
+      )}
+      <Registrations {...{ t, index, tournament, run }} />
+      {[...tournament.players, ...tournament.registrations].some((p) => p.reference && !p.paid) && (
+        <details className="match">
+          <summary>{t('matchPayments')}</summary>
+          <p className="hint">{t('matchHint')}</p>
+          <textarea rows={4} value={statement} onChange={(e) => setStatement(e.target.value)} />
+          <Btn onClick={() => void run('mark_paid', { index, text: statement }).then((ok) => { if (ok) setStatement(''); })}>{t('matchPayments')}</Btn>
+        </details>
+      )}
+      {canAdd && <RatingList {...{ t, index, tournament, run, fail }} />}
+      <div className="toolbar">
+        <strong>{t('playerCount', tournament.players.length)}</strong>
+        <input type="search" aria-label={t('findPlayer')} placeholder={t('findPlayer')} value={find} onChange={(e) => setFind(e.target.value)} />
+        <span className="spacer" />
+        {!tournament.rounds.length && tournament.players.some((p) => p.present) && (
+          <Btn onClick={() => void run('bench_absent', { index })}>{t('benchAbsent')}</Btn>
+        )}
+        {!tournament.rounds.length && tournament.players.length >= 4 && (
+          <Btn selected={split !== null} onClick={() => setSplit(split ? null : { by: 'rating', size: 2 })}>{t('splitGroups')}</Btn>
+        )}
+        <Btn onClick={() => exportFile('cards')}>{t('nameCards')}</Btn>
+        <Btn onClick={() => exportFile('players')}>{t('exportCsv')}</Btn>
+      </div>
+      {split && !tournament.rounds.length && (
+        <form className="toolbar" onSubmit={(e) => { e.preventDefault(); void run('split_tournament', { index, ...split }).then((ok) => { if (ok) setSplit(null); }); }}>
+          <select aria-label={t('splitGroups')} value={split.by} onChange={(e) => setSplit(e.target.value === 'birth' ? { by: 'birth', size: 2 } : { by: 'rating', size: 2 })}>
+            <option value="rating">{t('splitByRating')}</option>
+            <option value="birth">{t('splitByBirth')}</option>
+          </select>
+          <label>{t(split.by === 'rating' ? 'splitCount' : 'splitYears')} <input type="number" className="number" min={split.by === 'rating' ? 2 : 1} max={26} value={split.size} onChange={(e) => setSplit({ ...split, size: Number(e.target.value) })} /></label>
+          <button type="submit">{t('splitGroups')}</button>
+          <span className="hint">{t('splitNote')}</span>
+        </form>
+      )}
+      {editing !== null && tournament.players[editing - 1] && (
+        <PlayerForm key={editing} t={t} number={editing} tournament={tournament} onClose={() => setEditing(null)}
+          onSave={(player) => void run('update_player', { index, number: editing, player }).then((ok) => { if (ok) setEditing(null); })} />
+      )}
+      <div className="scroll">
+      <table className="players">
+        <thead>
+          <tr>
+            {head('number', '#')}{head('name', t('name'))}{head('rating', t('rating'))}{fide && <th>FIDE ID</th>}{federation && <th>{t('federation')}</th>}
+            {head('club', t('club'))}{reference && <th>{t('reference')}</th>}<th>{t('paid')}</th><th>{t('present')}</th><th>{t('nextRound')}</th><th />
+          </tr>
+        </thead>
+        <tbody>
+          {shown.map(({ player, number }) => {
+            const state = player.withdrawn ? 'withdrawn' : (player.requested[next] ?? 'plays');
+            const change = (value: string) => {
+              const requested = { ...player.requested };
+              delete requested[next];
+              if (value === 'half' || value === 'zero') requested[next] = value as ByeType;
+              void run('update_player', { index, number, player: { ...player, requested, withdrawn: value === 'withdrawn' } });
+            };
+            return (
+              <tr key={number} className={player.withdrawn ? 'out' : ''}>
+                <td>{number}</td>
+                <td><b className="title">{player.title}</b>{cell(player, number, 'name', t('name'))}</td>
+                <td>{cell(player, number, 'rating', t('rating'))}</td>
+                {fide && <td>{player.fideId ?? '—'}</td>}
+                {federation && <td>{player.federation}</td>}
+                <td>{cell(player, number, 'club', t('club'))}</td>
+                {reference && <td><code>{player.reference}</code></td>}
+                {(['paid', 'present'] as const).map((mark) => (
+                  <td key={mark}>
+                    <input type="checkbox" aria-label={`${t(mark)} ${player.name}`} checked={player[mark]}
+                      onChange={(e) => void run('update_player', { index, number, player: { ...player, [mark]: e.target.checked } })} />
+                  </td>
+                ))}
+                <td>
+                  <select aria-label={t('nextRound')} value={state} onChange={(e) => change(e.target.value)}>
+                    <option value="plays">{t('plays')}</option>
+                    <option value="half">{t('byeHalf')}</option>
+                    <option value="zero">{t('byeZero')}</option>
+                    <option value="withdrawn">{t('withdrawn')}</option>
+                  </select>
+                </td>
+                <td>
+                  <Btn onClick={() => setEditing(number)}>{t('edit')}</Btn>
+                  {!started && <Btn onClick={() => { setEditing(null); setAt(null); void run('remove_player', { index, number }); }}>{t('remove')}</Btn>}
+                </td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+      </div>
+      {pager}
+    </section>
+  );
+}

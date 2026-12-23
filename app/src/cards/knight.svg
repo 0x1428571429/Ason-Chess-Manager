@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="750" height="1000" viewBox="0 0 750 1000" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, Noto Sans, sans-serif">
+  <rect width="750" height="1000" fill="{{accent}}"/>
+  <text x="470" y="610" font-size="760" text-anchor="middle" fill="#000" opacity=".22">&#9822;&#65038;</text>
+  <g fill="#fff">
+    <text x="56" y="86" font-size="24" font-weight="700" letter-spacing="3">{{headline}}</text>
+    <g font-size="72" font-weight="900" letter-spacing="-2">
+      <text x="54" y="558">{{title1}}</text><text x="54" y="638">{{title2}}</text><text x="54" y="718">{{title3}}</text>
+    </g>
+    <rect x="56" y="752" width="88" height="8"/>
+    <g font-size="28">
+      <text x="56" y="812" font-weight="700">{{date}}</text>
+      <text x="56" y="852">{{city}}</text>
+      <text x="56" y="892">{{time}}</text>
+    </g>
+    <g font-size="21" opacity=".8"><text x="56" y="936">{{note1}}</text><text x="56" y="964">{{note2}}</text></g>
+  </g>
+  {{qr:534,800,160}}
+</svg>

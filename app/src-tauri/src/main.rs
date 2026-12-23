@@ -1,0 +1,337 @@
+#![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
+
+mod qr;
+mod share;
+mod ratings;
+mod store;
+
+use std::{fs, path::Path};
+
+use op_core::{Card, Form, View, ByeType, Check, Error, GameResult, Info, Player, System, TieBreak, Tournament};
+use store::Store;
+use tauri::{Manager, State, WebviewUrl, WebviewWindowBuilder};
+
+type Reply = Result<Vec<View>, String>;
+
+// Every command is async so that pairing a large field never freezes a window.
+
+#[tauri::command(async)]
+fn list(store: State<Store>) -> Reply {
+    store.views()
+}
+
+#[tauri::command(async)]
+fn undo(app: tauri::AppHandle, store: State<Store>) -> Reply {
+    step(app, store, false)
+}
+
+#[tauri::command(async)]
+fn redo(app: tauri::AppHandle, store: State<Store>) -> Reply {
+    step(app, store, true)
+}
+
+/// A step can bring back or take away a tournament, so what points at one by
+/// its place is closed, as on deletion.
+fn step(app: tauri::AppHandle, store: State<Store>, redo: bool) -> Reply {
+    let before = store.views()?.len();
+    let after = store.step(redo)?;
+    if after.len() != before {
+        set_sharing(app.clone(), None, false)?;
+        if let Some(window) = app.get_webview_window("screen") {
+            window.close().map_err(|e| e.to_string())?;
+        }
+    }
+    Ok(after)
+}
+
+#[tauri::command(async)]
+fn create(store: State<Store>, name: String, system: System, rounds: u32) -> Reply {
+    store.change(|all| {
+        if name.trim().is_empty() {
+            return Err(Error::EmptyName);
+        }
+        all.push(Tournament::new(&name, system, rounds));
+        Ok(())
+    })
+}
+
+/// Opens a TRF report or a file this program saved.
+#[tauri::command(async)]
+fn import_tournament(store: State<Store>, text: String) -> Reply {
+    store.change(|all| {
+        let json = text.trim_start_matches('\u{feff}').trim_start().starts_with('{');
+        all.push(if json { Tournament::from_json(&text)? } else { Tournament::from_trf(&text)? });
+        Ok(())
+    })
+}
+
+#[tauri::command(async)]
+fn rename_tournament(store: State<Store>, index: usize, name: String) -> Reply {
+    store.edit(index, |t| t.rename(&name))
+}
+
+#[tauri::command(async)]
+fn set_cancelled(store: State<Store>, index: usize, cancelled: bool) -> Reply {
+    store.edit(index, |t| {
+        t.cancelled = cancelled;
+        Ok(())
+    })
+}
+
+/// The others move up a place, so whatever points at one by its place is closed.
+#[tauri::command(async)]
+fn delete_tournament(app: tauri::AppHandle, store: State<Store>, index: usize) -> Reply {
+    set_sharing(app.clone(), None, false)?;
+    if let Some(window) = app.get_webview_window("screen") {
+        window.close().map_err(|e| e.to_string())?;
+    }
+    store.change(|all| {
+        if index >= all.len() {
+            return Err(Error::NoSuchEntry);
+        }
+        all.remove(index);
+        Ok(())
+    })
+}
+
+#[tauri::command(async)]
+fn split_tournament(app: tauri::AppHandle, store: State<Store>, index: usize, by: op_core::SplitBy, size: u32) -> Reply {
+    // The places in the list move, as they do on a delete.
+    set_sharing(app.clone(), None, false)?;
+    if let Some(window) = app.get_webview_window("screen") {
+        window.close().map_err(|e| e.to_string())?;
+    }
+    store.change(|all| op_core::split(all, index, by, size))
+}
+
+#[tauri::command(async)]
+fn add_players(store: State<Store>, index: usize, text: String) -> Reply {
+    store.edit(index, |t| t.add_text(&text))
+}
+
+#[tauri::command(async)]
+fn update_player(store: State<Store>, index: usize, number: u32, player: Player) -> Reply {
+    store.edit(index, |t| t.update_player(number, player))
+}
+
+#[tauri::command(async)]
+fn remove_player(store: State<Store>, index: usize, number: u32) -> Reply {
+    store.edit(index, |t| t.remove_player(number))
+}
+
+#[tauri::command(async)]
+fn set_options(
+    store: State<Store>,
+    index: usize,
+    info: Info,
+    rounds: u32,
+    cycles: u32,
+    protect_club: bool,
+    accelerated: bool,
+    tie_breaks: Vec<TieBreak>,
+) -> Reply {
+    store.edit(index, |t| {
+        t.set_options(info, rounds, cycles, protect_club, accelerated, tie_breaks);
+        Ok(())
+    })
+}
+
+// Not async: saves must land in the order they were made.
+#[tauri::command]
+fn set_form(store: State<Store>, index: usize, form: Form, card: Card) -> Reply {
+    store.edit(index, |t| {
+        t.set_form(form, card);
+        Ok(())
+    })
+}
+
+#[tauri::command(async)]
+fn mark_paid(store: State<Store>, index: usize, text: String) -> Reply {
+    store.edit(index, |t| {
+        t.mark_paid(&text);
+        Ok(())
+    })
+}
+
+#[tauri::command(async)]
+fn pair(store: State<Store>, index: usize) -> Reply {
+    store.edit(index, |t| t.pair_next_round())
+}
+
+#[tauri::command(async)]
+fn pair_by_hand(store: State<Store>, index: usize, boards: Vec<(u32, u32)>, byes: Vec<(u32, ByeType)>) -> Reply {
+    store.edit(index, |t| t.pair_by_hand(&boards, &byes))
+}
+
+#[tauri::command(async)]
+fn delete_last_round(store: State<Store>, index: usize) -> Reply {
+    store.edit(index, |t| {
+        t.delete_last_round();
+        Ok(())
+    })
+}
+
+#[tauri::command(async)]
+fn set_result(store: State<Store>, index: usize, round: usize, board: usize, result: Option<GameResult>) -> Reply {
+    store.edit(index, |t| t.set_result(round, board, result))
+}
+
+#[tauri::command(async)]
+fn swap_colors(store: State<Store>, index: usize, round: usize, board: usize) -> Reply {
+    store.edit(index, |t| t.swap_colors(round, board))
+}
+
+#[tauri::command(async)]
+fn swap_players(store: State<Store>, index: usize, a: u32, b: u32) -> Reply {
+    store.edit(index, |t| t.swap_players(a, b))
+}
+
+/// Writes into the Downloads folder without replacing anything, and says where.
+#[tauri::command(async)]
+fn export(app: tauri::AppHandle, store: State<Store>, index: usize, kind: String) -> Result<String, String> {
+    let (name, text, extension) = store.read(index, |t| {
+        let (text, extension) = t.export(&kind);
+        (t.name.clone(), text, extension)
+    })?;
+    download(&app, &name, extension, text.as_bytes())
+}
+
+/// An invitation card as a picture, a card template to work on, or a
+/// tournament template to pass on.
+#[tauri::command(async)]
+fn save_card(app: tauri::AppHandle, name: String, extension: String, bytes: Vec<u8>) -> Result<String, String> {
+    let extension = match extension.as_str() {
+        "png" => "card.png",
+        "svg" => "card.svg",
+        _ => "template.json",
+    };
+    download(&app, &name, extension, &bytes)
+}
+
+fn download(app: &tauri::AppHandle, name: &str, extension: &str, bytes: &[u8]) -> Result<String, String> {
+    let safe: String = name.chars().map(|c| if c.is_alphanumeric() || " -_".contains(c) { c } else { '_' }).collect();
+    let dir = app.path().download_dir().map_err(|e| e.to_string())?;
+    let path = (1..1000)
+        .map(|n| dir.join(if n == 1 { format!("{safe}.{extension}") } else { format!("{safe} {n}.{extension}") }))
+        .find(|p| !Path::exists(p))
+        .ok_or_else(|| "file".to_owned())?;
+    fs::write(&path, bytes).map_err(|e| e.to_string())?;
+    Ok(path.display().to_string())
+}
+
+#[tauri::command(async)]
+fn bench_absent(store: State<Store>, index: usize) -> Reply {
+    store.edit(index, |t| t.bench_absent())
+}
+
+#[tauri::command(async)]
+fn checklist(store: State<Store>, index: usize) -> Result<Vec<Check>, String> {
+    store.read(index, |t| t.checklist())
+}
+
+/// Switches sharing on the local network on for one tournament, or off.
+/// Returns the address while it is on.
+#[tauri::command(async)]
+fn set_sharing(app: tauri::AppHandle, index: Option<usize>, registration: bool) -> Result<Option<String>, String> {
+    let sharing = app.state::<share::Sharing>();
+    let mut server = sharing.0.lock().map_err(|e| e.to_string())?;
+    *server = None;
+    if let Some(index) = index {
+        let handle = app.clone();
+        let source = move || handle.state::<Store>().read(index, |t| t.published().to_string()).ok();
+        let registration = registration.then(|| {
+            let handle = app.clone();
+            let take = move |player| handle.state::<Store>().register(index, player);
+            let handle = app.clone();
+            let form = move || handle.state::<Store>().read(index, |t| share::form(t).to_string()).ok();
+            share::Registration { take: Box::new(take), form: Box::new(form) }
+        });
+        let started = share::Server::start(std::sync::Arc::new(source), registration.map(std::sync::Arc::new)).map_err(|e| e.to_string())?;
+        *server = Some((index, started));
+    }
+    Ok(server.as_ref().map(|(_, s)| s.url.clone()))
+}
+
+#[tauri::command(async)]
+fn decide_registration(store: State<Store>, index: usize, place: usize, accept: bool) -> Reply {
+    store.edit(index, |t| t.decide_registration(place, accept))
+}
+
+/// The address a tournament is shared at, if it is.
+#[tauri::command(async)]
+fn sharing(app: tauri::AppHandle, index: usize) -> Result<Option<String>, String> {
+    let sharing = app.state::<share::Sharing>();
+    let server = sharing.0.lock().map_err(|e| e.to_string())?;
+    Ok(server.as_ref().filter(|(shared, _)| *shared == index).map(|(_, s)| s.url.clone()))
+}
+
+#[tauri::command(async)]
+fn qr_code(text: String) -> Result<String, String> {
+    qr::svg(&text)
+}
+
+/// The big screen is its own window, to be dragged onto a projector while the
+/// arbiter keeps working in the main one.
+#[tauri::command(async)]
+fn open_screen(app: tauri::AppHandle, index: usize) -> Result<(), String> {
+    if let Some(window) = app.get_webview_window("screen") {
+        window.close().map_err(|e| e.to_string())?;
+    }
+    WebviewWindowBuilder::new(&app, "screen", WebviewUrl::App("index.html".into()))
+        .title("Open Pairing")
+        .inner_size(1280.0, 720.0)
+        .initialization_script(format!("window.__SCREEN__ = {index};"))
+        .build()
+        .map(|_| ())
+        .map_err(|e| e.to_string())
+}
+
+fn main() {
+    tauri::Builder::default()
+        .plugin(tauri_plugin_dialog::init())
+        .setup(|app| {
+            let dir = app.path().app_data_dir()?;
+            app.manage(share::Sharing::default());
+            app.manage(Store::open(dir.join("tournaments.json"))?);
+            Ok(())
+        })
+        .invoke_handler(tauri::generate_handler![
+            list,
+            undo,
+            redo,
+            set_form,
+            save_card,
+            bench_absent,
+            create,
+            import_tournament,
+            add_players,
+            mark_paid,
+            update_player,
+            remove_player,
+            set_options,
+            pair,
+            pair_by_hand,
+            delete_last_round,
+            rename_tournament,
+            set_cancelled,
+            delete_tournament,
+            split_tournament,
+            set_result,
+            swap_colors,
+            swap_players,
+            export,
+            checklist,
+            ratings::import_rating_list,
+            ratings::search_ratings,
+            ratings::add_rated,
+            ratings::preview_ratings,
+            ratings::apply_ratings,
+            qr_code,
+            open_screen,
+            set_sharing,
+            decide_registration,
+            sharing
+        ])
+        .run(tauri::generate_context!())
+        .expect("failed to start");
+}

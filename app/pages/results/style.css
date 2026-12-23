@@ -1,0 +1,16 @@
+:root { color-scheme: light dark; --bg: #f2f2f7; --card: #fff; --ink: #000; --soft: #6c6c70; --line: #3c3c4329; --fill: #7676801f; --seg: #fff; }
+@media (prefers-color-scheme: dark) { :root { --bg: #000; --card: #1c1c1e; --ink: #fff; --soft: #98989f; --line: #54545899; --fill: #7676803d; --seg: #636366; } }
+body { font: 17px/1.35 -apple-system, BlinkMacSystemFont, system-ui, "PingFang SC", sans-serif; background: var(--bg); color: var(--ink); margin: 0 auto; max-width: 40rem; padding: 1.25rem 1rem; }
+h1 { font-size: 2rem; line-height: 1.15; letter-spacing: -.02em; margin: 0 0 1rem; }
+nav { display: flex; background: var(--fill); border-radius: 10px; padding: 2px; margin-bottom: .75rem; }
+button { flex: 1; font: inherit; font-size: .875rem; min-height: 40px; border: 0; border-radius: 8px; background: none; color: inherit; }
+button.on { background: var(--seg); font-weight: 600; box-shadow: 0 2px 6px #0000001f; }
+input { font: inherit; width: 100%; box-sizing: border-box; border: 0; border-radius: 10px; background: var(--fill); color: inherit; padding: .6rem .75rem; margin-bottom: .75rem; }
+table { border-collapse: separate; border-spacing: 0; width: 100%; background: var(--card); border-radius: 12px; overflow: hidden; font-variant-numeric: tabular-nums; }
+td, th { text-align: start; padding: .7rem .6rem; border-bottom: 1px solid var(--line); }
+tbody tr:last-child td { border-bottom: 0; }
+th { font-size: .75rem; color: var(--soft); }
+td:first-child { color: var(--soft); width: 2.25rem; }
+table:not(:has(td)) { display: none; }
+.cancelled { color: #ff453a; font-weight: 600; text-align: center; }
+.prizes { white-space: pre-line; }

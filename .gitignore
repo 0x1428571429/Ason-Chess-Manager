@@ -1,0 +1,11 @@
+/target
+.DS_Store
+node_modules/
+dist/
+app/src-tauri/gen/
+# The website, built by the Pages workflow.
+/docs/index.html
+/docs/assets/
+/docs/demo/
+# The Rust core for the web demo and the scenario tests, built from source.
+/app/src/demo/op_web.wasm

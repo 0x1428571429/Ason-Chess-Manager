@@ -1,0 +1,1 @@
+{ "identifier": "default", "windows": ["main", "screen"], "permissions": ["core:default", "core:window:allow-start-dragging", "core:webview:allow-print"] }

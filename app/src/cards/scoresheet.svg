@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="750" height="1000" viewBox="0 0 750 1000" font-family="Iowan Old Style, Palatino, Georgia, Songti SC, Noto Serif, serif">
+  <rect width="750" height="1000" fill="#fdfbf4"/>
+  <path d="M96 0v1000" stroke="#d8695c" stroke-width="2"/>
+  <g stroke="#9db5c9" stroke-width="1.5" opacity=".55">
+    <path d="M0 130h750"/>
+    <path d="M0 186h750"/>
+    <path d="M0 242h750"/>
+    <path d="M0 298h750"/>
+    <path d="M0 354h750"/>
+    <path d="M0 410h750"/>
+    <path d="M0 466h750"/>
+    <path d="M0 522h750"/>
+    <path d="M0 578h750"/>
+    <path d="M0 634h750"/>
+    <path d="M0 690h750"/>
+    <path d="M0 746h750"/>
+    <path d="M0 802h750"/>
+    <path d="M0 858h750"/>
+    <path d="M0 914h750"/>
+    <path d="M0 970h750"/>
+  </g>
+  <g font-size="20" fill="#8a8577" text-anchor="end">
+    <text x="80" y="176">1.</text>
+    <text x="80" y="232">2.</text>
+    <text x="80" y="288">3.</text>
+    <text x="80" y="344">4.</text>
+    <text x="80" y="400">5.</text>
+    <text x="80" y="456">6.</text>
+    <text x="80" y="512">7.</text>
+    <text x="80" y="568">8.</text>
+    <text x="80" y="624">9.</text>
+    <text x="80" y="680">10.</text>
+    <text x="80" y="736">11.</text>
+    <text x="80" y="792">12.</text>
+    <text x="80" y="848">13.</text>
+    <text x="80" y="904">14.</text>
+    <text x="80" y="960">15.</text>
+  </g>
+  <g font-family="Bradley Hand, Segoe Print, Comic Neue, cursive" font-size="34" fill="#23407a">
+    <text x="132" y="178">e4</text><text x="300" y="178">c5</text><text x="132" y="234">Nf3</text><text x="300" y="234">d6</text><text x="132" y="290">d4</text><text x="300" y="290">cxd4</text><text x="132" y="346">Nxd4</text><text x="300" y="346">Nf6!</text>
+  </g>
+  <ellipse cx="338" cy="334" rx="72" ry="34" fill="none" stroke="{{accent}}" stroke-width="5" transform="rotate(-7 338 334)"/>
+  <text x="132" y="96" font-size="28" font-style="italic" fill="{{accent}}">{{headline}}</text>
+  <rect x="97" y="406" width="653" height="290" fill="#fdfbf4"/>
+  <g font-size="64" font-weight="700" fill="#1f1d19">
+    <text x="130" y="492">{{title1}}</text><text x="130" y="570">{{title2}}</text><text x="130" y="648">{{title3}}</text>
+  </g>
+  <rect x="97" y="738" width="653" height="262" fill="#fdfbf4"/>
+  <g font-size="28" fill="#1f1d19">
+    <text x="132" y="790" font-weight="700">{{date}}</text>
+    <text x="132" y="832">{{city}}</text>
+    <text x="132" y="874">{{time}}</text>
+  </g>
+  <g font-size="21" font-style="italic" fill="#6d675d"><text x="132" y="926">{{note1}}</text><text x="132" y="954">{{note2}}</text></g>
+  {{qr:548,782,160}}
+</svg>

@@ -1,0 +1,721 @@
+//! The tournament itself: players, rounds, results. No UI and no file access,
+//! so all of it is testable.
+
+use std::collections::BTreeMap;
+
+use op_pairing::{Color, Constraints, Float, Outcome, Round as Played, Strength};
+use serde::{Deserialize, Serialize};
+
+pub mod exchange;
+mod form;
+mod history;
+mod split;
+mod publish;
+pub mod ratings;
+pub mod standings;
+mod view;
+pub use publish::RESULTS_PAGE;
+pub use history::History;
+pub use split::{split, SplitBy};
+pub use form::{Card, Form, Need, Question, FIELDS};
+
+pub use op_pairing::ByeKind;
+pub use standings::{Standing, TieBreak};
+pub use view::{views, View};
+
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum System {
+    #[default]
+    Swiss,
+    RoundRobin,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum GameResult {
+    WhiteWins,
+    Draw,
+    BlackWins,
+    /// 1F:0F, black did not play.
+    WhiteForfeitWin,
+    /// 0F:1F, white did not play.
+    BlackForfeitWin,
+    DoubleForfeit,
+}
+
+impl GameResult {
+    pub fn forfeit(self) -> bool {
+        matches!(self, Self::WhiteForfeitWin | Self::BlackForfeitWin | Self::DoubleForfeit)
+    }
+
+    fn outcome(self, white: bool) -> Outcome {
+        match self {
+            Self::Draw => Outcome::Draw,
+            Self::DoubleForfeit => Outcome::Loss,
+            Self::WhiteWins | Self::WhiteForfeitWin if white => Outcome::Win,
+            Self::BlackWins | Self::BlackForfeitWin if !white => Outcome::Win,
+            _ => Outcome::Loss,
+        }
+    }
+}
+
+/// A bye a player is given in a round without sitting at a board.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum ByeType {
+    Pairing,
+    Full,
+    Half,
+    Zero,
+}
+
+impl ByeType {
+    fn kind(self) -> ByeKind {
+        match self {
+            Self::Pairing => ByeKind::Pairing,
+            Self::Full => ByeKind::Full,
+            Self::Half => ByeKind::Half,
+            Self::Zero => ByeKind::Zero,
+        }
+    }
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default, rename_all = "camelCase")]
+pub struct Player {
+    pub name: String,
+    pub rating: Option<u32>,
+    pub fide_id: Option<u64>,
+    pub title: String,
+    /// Three-letter federation code.
+    pub federation: String,
+    pub birth: String,
+    pub sex: String,
+    pub club: String,
+    /// Phone or e-mail from a registration. Never published.
+    pub contact: String,
+    /// Left the tournament: sits out every round still to be paired.
+    pub withdrawn: bool,
+    /// Rounds (from 1) the player asked to miss, and the bye they get.
+    pub requested: BTreeMap<u32, ByeType>,
+    /// Answers to the organizer's own questions on the form. Never published.
+    pub answers: BTreeMap<String, String>,
+    /// The entry fee has been received. A note for the organizer only.
+    pub paid: bool,
+    /// Checked in at the venue.
+    pub present: bool,
+    /// The code the player was asked to put on the payment.
+    pub reference: String,
+}
+
+impl Player {
+    pub fn named(name: &str, rating: Option<u32>) -> Self {
+        Player { name: name.to_owned(), rating, ..Player::default() }
+    }
+
+    /// Place of the title in FIDE C.04.2 article 2.2.2, the lowest first.
+    /// Arena and national titles count as none. The one- and two-letter codes
+    /// are those of TRF reports.
+    fn title_place(title: &str) -> u8 {
+        match title.trim().to_ascii_uppercase().as_str() {
+            "GM" | "G" => 0,
+            "IM" | "M" => 1,
+            "WGM" | "WG" => 2,
+            "FM" | "F" => 3,
+            "WIM" | "WM" => 4,
+            "CM" | "C" => 5,
+            "WFM" | "WF" => 6,
+            "WCM" | "WC" => 7,
+            _ => 8,
+        }
+    }
+}
+
+/// Players are referred to by their starting number, counted from 1.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct Board {
+    pub white: u32,
+    pub black: u32,
+    pub result: Option<GameResult>,
+    /// Set or changed by the arbiter rather than the pairing engine.
+    #[serde(default)]
+    pub manual: bool,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct Bye {
+    pub player: u32,
+    pub kind: ByeType,
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+pub struct Round {
+    pub boards: Vec<Board>,
+    pub byes: Vec<Bye>,
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default, rename_all = "camelCase")]
+pub struct Info {
+    pub organizer: String,
+    pub arbiter: String,
+    pub city: String,
+    pub federation: String,
+    pub start_date: String,
+    pub end_date: String,
+    pub time_control: String,
+    /// What can be won, in the organizer’s own words.
+    pub prizes: String,
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default, rename_all = "camelCase")]
+pub struct Tournament {
+    pub name: String,
+    pub info: Info,
+    pub system: System,
+    /// Swiss: chosen by the organizer. Round robin: set by the first pairing.
+    pub rounds_planned: u32,
+    /// Round robin only: how many times everyone meets.
+    pub cycles: u32,
+    /// Swiss: players of one club are not paired together.
+    pub protect_club: bool,
+    /// Swiss: Baku accelerated pairings (C.04.7).
+    pub accelerated: bool,
+    /// Size of the accelerated group, fixed when the first round is paired.
+    pub accelerated_group: u32,
+    /// Initial colour drawn by lot: Black instead of White.
+    pub black_first: bool,
+    /// Empty means the defaults of the system.
+    pub tie_breaks: Vec<TieBreak>,
+    pub players: Vec<Player>,
+    pub rounds: Vec<Round>,
+    /// Sent in by players, waiting for the arbiter to accept them.
+    pub registrations: Vec<Player>,
+    /// What players are asked when they register.
+    pub form: Form,
+    pub card: Card,
+    /// Called off: kept and readable, but nothing new is paired or registered.
+    pub cancelled: bool,
+}
+
+/// One line of the arbiter's pairing checklist.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct Check {
+    /// "white", "black" or empty.
+    pub preference: &'static str,
+    /// "absolute", "strong", "mild" or empty.
+    pub strength: &'static str,
+    /// "up", "down" or empty: the last round, then the one before.
+    pub floats: [&'static str; 2],
+}
+
+#[derive(Debug, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub enum Error {
+    TooFewPlayers,
+    AlreadyStarted,
+    MissingResults,
+    AllRoundsPaired,
+    NoValidPairing,
+    Engine,
+    NoSuchEntry,
+    EmptyName,
+    HasResult,
+    BadFile,
+    /// A hand-made round seats someone twice or leaves an active player out.
+    BadRound,
+    /// This FIDE ID is already entered.
+    Duplicate,
+    /// A registration leaves out something the form requires.
+    MissingField,
+    /// No more places.
+    Full,
+    /// The tournament was called off.
+    Cancelled,
+    /// One group is larger than the engine can pair.
+    TooManyPlayers,
+    /// The list does not cut into two or more groups of at least two.
+    CannotSplit,
+    /// Registrations have to be decided before the list is cut up.
+    PendingRegistrations,
+}
+
+impl Tournament {
+    pub fn new(name: &str, system: System, rounds_planned: u32) -> Self {
+        Tournament {
+            name: name.trim().to_owned(),
+            system,
+            rounds_planned,
+            cycles: 1,
+            ..Tournament::default()
+        }
+    }
+
+    pub fn rename(&mut self, name: &str) -> Result<(), Error> {
+        if name.trim().is_empty() {
+            return Err(Error::EmptyName);
+        }
+        self.name = name.trim().to_owned();
+        Ok(())
+    }
+
+    fn started(&self) -> bool {
+        !self.rounds.is_empty()
+    }
+
+    /// Before the first round the starting list is sorted by rating, title, name.
+    /// A late entry (Swiss only) goes to the end, so that numbers stay put, and
+    /// gets a zero-point bye for each round missed.
+    pub fn add_player(&mut self, player: Player) -> Result<(), Error> {
+        self.add_players(vec![player])
+    }
+
+    /// Adds a whole list, all or nothing, sorting once.
+    /// The settings form. Cycles are fixed once a round has been paired.
+    #[allow(clippy::too_many_arguments)]
+    pub fn set_options(
+        &mut self,
+        info: Info,
+        rounds: u32,
+        cycles: u32,
+        protect_club: bool,
+        accelerated: bool,
+        tie_breaks: Vec<TieBreak>,
+    ) {
+        self.info = info;
+        self.rounds_planned = rounds.max(self.rounds.len() as u32);
+        if self.rounds.is_empty() {
+            self.cycles = cycles.clamp(1, 4);
+        }
+        self.protect_club = protect_club;
+        self.accelerated = accelerated;
+        self.tie_breaks = tie_breaks;
+    }
+
+    /// Accepts or turns down the registration at this place in the list.
+    pub fn decide_registration(&mut self, place: usize, accept: bool) -> Result<(), Error> {
+        let player = self.registrations.get(place).ok_or(Error::NoSuchEntry)?.clone();
+        if accept {
+            self.add_players(vec![player])?;
+        }
+        self.registrations.remove(place);
+        Ok(())
+    }
+
+    /// Takes pasted text: a player list is entered as it is, while what the
+    /// registration page wrote is checked and queued for the arbiter.
+    pub fn add_text(&mut self, text: &str) -> Result<(), Error> {
+        let players = exchange::parse_players(text);
+        if !exchange::is_registration(text) {
+            return self.add_players(players);
+        }
+        let mut refused = None;
+        let mut taken = false;
+        for player in players {
+            match self.register(player) {
+                Ok(()) => taken = true,
+                Err(error) => refused = refused.or(Some(error)),
+            }
+        }
+        match refused {
+            Some(error) if !taken => Err(error),
+            _ => Ok(()),
+        }
+    }
+
+    pub fn add_players(&mut self, mut players: Vec<Player>) -> Result<(), Error> {
+        for player in &mut players {
+            player.name = player.name.trim().to_owned();
+            if player.name.is_empty() {
+                return Err(Error::EmptyName);
+            }
+        }
+        if self.started() && self.system == System::RoundRobin {
+            return Err(Error::AlreadyStarted);
+        }
+        let first = self.players.len() as u32 + 1;
+        self.players.append(&mut players);
+        if self.started() {
+            for number in first..=self.players.len() as u32 {
+                for round in &mut self.rounds {
+                    round.byes.push(Bye { player: number, kind: ByeType::Zero });
+                }
+            }
+        } else {
+            self.rank_players();
+        }
+        Ok(())
+    }
+
+    /// Starting numbers (C.04.2 article 2.2). Only before the first pairing:
+    /// afterwards the rounds refer to the numbers.
+    fn rank_players(&mut self) {
+        self.players.sort_by(|a, b| {
+            b.rating
+                .cmp(&a.rating)
+                .then_with(|| Player::title_place(&a.title).cmp(&Player::title_place(&b.title)))
+                .then_with(|| a.name.cmp(&b.name))
+        });
+    }
+
+    /// Changes a player's details. Before the first round the list is sorted
+    /// again; afterwards the starting number stays.
+    pub fn update_player(&mut self, number: u32, mut player: Player) -> Result<(), Error> {
+        player.name = player.name.trim().to_owned();
+        if player.name.is_empty() {
+            return Err(Error::EmptyName);
+        }
+        *self.player_mut(number)? = player;
+        if !self.started() {
+            self.rank_players();
+        }
+        Ok(())
+    }
+
+    fn player_mut(&mut self, number: u32) -> Result<&mut Player, Error> {
+        (number as usize)
+            .checked_sub(1)
+            .and_then(|i| self.players.get_mut(i))
+            .ok_or(Error::NoSuchEntry)
+    }
+
+    pub fn remove_player(&mut self, number: u32) -> Result<(), Error> {
+        if self.started() {
+            return Err(Error::AlreadyStarted);
+        }
+        self.player_mut(number)?;
+        self.players.remove(number as usize - 1);
+        Ok(())
+    }
+
+    pub fn round_robin_length(&self) -> u32 {
+        let players = self.players.len() as u32;
+        (players.saturating_sub(1) + players % 2) * self.cycles.max(1)
+    }
+
+    fn unfinished(&self) -> bool {
+        self.rounds.iter().flat_map(|r| &r.boards).any(|b| b.result.is_none())
+    }
+
+    pub fn pair_next_round(&mut self) -> Result<(), Error> {
+        if self.cancelled {
+            return Err(Error::Cancelled);
+        }
+        if self.players.len() < 2 {
+            return Err(Error::TooFewPlayers);
+        }
+        if self.unfinished() {
+            return Err(Error::MissingResults);
+        }
+        if self.system == System::RoundRobin {
+            self.rounds_planned = self.round_robin_length();
+        }
+        if self.rounds.len() as u32 >= self.rounds_planned {
+            return Err(Error::AllRoundsPaired);
+        }
+        if self.rounds.is_empty() {
+            self.accelerated_group = self.players.len().div_ceil(4) as u32 * 2;
+        }
+        let round = match self.system {
+            System::RoundRobin => self.round_robin_round(),
+            System::Swiss => self.swiss_round()?,
+        };
+        self.rounds.push(round);
+        Ok(())
+    }
+
+    /// The arbiter's own round, used when the engine finds no pairing or the
+    /// regulations call for something else. Every player still in the event
+    /// sits at exactly one board or has exactly one bye.
+    pub fn pair_by_hand(&mut self, boards: &[(u32, u32)], byes: &[(u32, ByeType)]) -> Result<(), Error> {
+        if self.cancelled {
+            return Err(Error::Cancelled);
+        }
+        if self.unfinished() {
+            return Err(Error::MissingResults);
+        }
+        if self.system == System::RoundRobin || self.rounds.len() as u32 >= self.rounds_planned {
+            return Err(Error::AllRoundsPaired);
+        }
+        let mut seats = vec![0u32; self.players.len()];
+        for &number in boards.iter().flat_map(|(w, b)| [w, b]).chain(byes.iter().map(|(n, _)| n)) {
+            *(number as usize).checked_sub(1).and_then(|i| seats.get_mut(i)).ok_or(Error::BadRound)? += 1;
+        }
+        let mut round = Round::default();
+        for (number, &seated) in (1..).zip(&seats) {
+            match (seated, self.absence(number)) {
+                (1, _) => {}
+                (0, Some(kind)) => round.byes.push(Bye { player: number, kind }),
+                _ => return Err(Error::BadRound),
+            }
+        }
+        round.boards = boards.iter().map(|&(white, black)| Board { white, black, result: None, manual: true }).collect();
+        round.byes.extend(byes.iter().map(|&(player, kind)| Bye { player, kind }));
+        self.rounds.push(round);
+        Ok(())
+    }
+
+    /// Removes the last round so it can be paired again.
+    pub fn delete_last_round(&mut self) {
+        self.rounds.pop();
+    }
+
+    /// The bye a player takes in the round about to be paired, if any.
+    fn absence(&self, number: u32) -> Option<ByeType> {
+        let player = &self.players[number as usize - 1];
+        if player.withdrawn {
+            return Some(ByeType::Zero);
+        }
+        player.requested.get(&(self.rounds.len() as u32 + 1)).copied()
+    }
+
+    fn round_robin_round(&self) -> Round {
+        let players = self.players.len() as u32;
+        let cycle_length = players - 1 + players % 2;
+        let index = self.rounds.len() as u32;
+        let (cycle, step) = (index / cycle_length, index % cycle_length);
+        let mut round = Round::default();
+        for (white, black) in berger_round(players, step) {
+            let Some(black) = black else {
+                round.byes.push(Bye { player: white, kind: ByeType::Pairing });
+                continue;
+            };
+            // Every second cycle swaps the colours.
+            let (white, black) = if cycle % 2 == 0 { (white, black) } else { (black, white) };
+            let gone = |n: u32| self.absence(n).is_some();
+            let result = match (gone(white), gone(black)) {
+                (false, false) => None,
+                (false, true) => Some(GameResult::WhiteForfeitWin),
+                (true, false) => Some(GameResult::BlackForfeitWin),
+                (true, true) => Some(GameResult::DoubleForfeit),
+            };
+            round.boards.push(Board { white, black, result, manual: false });
+        }
+        round
+    }
+
+    /// Virtual points in halves for rounds 1 to `through` (C.04.7): the first
+    /// half of the rounds is accelerated; the top group gets one point in the
+    /// first half of those and half a point in the rest.
+    pub(crate) fn acceleration(&self, through: u32) -> Vec<Vec<u32>> {
+        if !self.accelerated || self.system != System::Swiss {
+            return Vec::new();
+        }
+        let accelerated = self.rounds_planned.div_ceil(2);
+        let points: Vec<u32> = (1..=through)
+            .map(|r| if r <= accelerated.div_ceil(2) { 2 } else if r <= accelerated { 1 } else { 0 })
+            .collect();
+        let group = self.accelerated_group as usize;
+        (0..self.players.len()).map(|i| if i < group { points.clone() } else { Vec::new() }).collect()
+    }
+
+    fn swiss_round(&self) -> Result<Round, Error> {
+        let numbers = 1..=self.players.len() as u32;
+        let absent: Vec<(u32, ByeType)> = numbers
+            .clone()
+            .filter_map(|n| self.absence(n).map(|kind| (n, kind)))
+            .collect();
+        if self.players.len() - absent.len() < 2 {
+            return Err(Error::TooFewPlayers);
+        }
+        let mut clubs: BTreeMap<&str, Vec<u32>> = BTreeMap::new();
+        if self.protect_club {
+            for (player, number) in self.players.iter().zip(numbers.clone()) {
+                if !player.club.is_empty() {
+                    clubs.entry(player.club.as_str()).or_default().push(number);
+                }
+            }
+        }
+        let constraints = Constraints {
+            absent: absent.iter().map(|(n, kind)| (*n, kind.kind())).collect(),
+            forbidden: clubs.into_values().collect(),
+            acceleration: self.acceleration(self.rounds.len() as u32 + 1),
+        };
+        let history = self.histories();
+        let first = if self.black_first { Color::Black } else { Color::White };
+        let pairs = op_pairing::pair_next(&history, &constraints, self.rounds_planned, first)
+            .map_err(|error| match error {
+                op_pairing::Error::NoValidPairing(_) => Error::NoValidPairing,
+                // The engine refuses a field this large rather than run out of memory.
+                op_pairing::Error::Engine(_) if self.players.len() > 4000 => Error::TooManyPlayers,
+                op_pairing::Error::Engine(_) => Error::Engine,
+            })?;
+        let mut round = Round::default();
+        for pair in pairs {
+            match pair.black {
+                Some(black) => round.boards.push(Board { white: pair.white, black, result: None, manual: false }),
+                None => round.byes.push(Bye { player: pair.white, kind: ByeType::Pairing }),
+            }
+        }
+        round.byes.extend(absent.into_iter().map(|(player, kind)| Bye { player, kind }));
+        Ok(round)
+    }
+
+    /// Colour preferences and floats as the engine saw them when it paired the
+    /// round in play, or as it will see them for the next one. In starting order.
+    pub fn checklist(&self) -> Vec<Check> {
+        let open = |r: &Round| r.boards.iter().any(|b| b.result.is_none());
+        let finished = self.rounds.iter().take_while(|r| !open(r)).count();
+        let mut before = self.clone();
+        before.rounds.truncate(finished);
+        op_pairing::player_states(&before.histories(), self.rounds_planned, self.acceleration(self.rounds.len() as u32 + 1))
+            .into_iter()
+            .map(|s| Check {
+                preference: match s.preference {
+                    Some(Color::White) => "white",
+                    Some(Color::Black) => "black",
+                    None => "",
+                },
+                strength: match s.strength {
+                    Strength::Absolute => "absolute",
+                    Strength::Strong => "strong",
+                    Strength::Mild => "mild",
+                    Strength::None => "",
+                },
+                floats: s.floats.map(|f| match f {
+                    Some(Float::Up) => "up",
+                    Some(Float::Down) => "down",
+                    None => "",
+                }),
+            })
+            .collect()
+    }
+
+    /// A player's finished rounds, as the engine sees them.
+    pub fn history(&self, number: u32) -> Vec<Played> {
+        self.histories().swap_remove(number as usize - 1)
+    }
+
+    /// Every player's finished rounds, in one pass over the games. A board still
+    /// without a result ends that player's history.
+    pub fn histories(&self) -> Vec<Vec<Played>> {
+        let count = self.players.len();
+        let mut histories: Vec<Vec<Played>> = vec![Vec::with_capacity(self.rounds.len()); count];
+        let mut open = vec![false; count];
+        for (index, round) in self.rounds.iter().enumerate() {
+            for bye in &round.byes {
+                let i = bye.player as usize - 1;
+                // In a round robin the free round is not worth a point.
+                let kind = if self.system == System::RoundRobin { ByeKind::Zero } else { bye.kind.kind() };
+                if !open[i] {
+                    histories[i].push(Played::Bye(kind));
+                }
+            }
+            for board in &round.boards {
+                for (number, other, white) in [(board.white, board.black, true), (board.black, board.white, false)] {
+                    let i = number as usize - 1;
+                    let Some(result) = board.result else {
+                        open[i] = true;
+                        continue;
+                    };
+                    if !open[i] {
+                        histories[i].push(Played::Game {
+                            opponent: other,
+                            color: if white { Color::White } else { Color::Black },
+                            outcome: result.outcome(white),
+                            forfeit: result.forfeit(),
+                        });
+                    }
+                }
+            }
+            for (history, open) in histories.iter_mut().zip(&open) {
+                if !open && history.len() == index {
+                    history.push(Played::Bye(ByeKind::Zero));
+                }
+            }
+        }
+        histories
+    }
+
+    fn board_mut(&mut self, round: usize, board: usize) -> Result<&mut Board, Error> {
+        self.rounds
+            .get_mut(round)
+            .and_then(|r| r.boards.get_mut(board))
+            .ok_or(Error::NoSuchEntry)
+    }
+
+    pub fn set_result(&mut self, round: usize, board: usize, result: Option<GameResult>) -> Result<(), Error> {
+        self.board_mut(round, board)?.result = result;
+        Ok(())
+    }
+
+    pub fn swap_colors(&mut self, round: usize, board: usize) -> Result<(), Error> {
+        let board = self.board_mut(round, board)?;
+        if board.result.is_some() {
+            return Err(Error::HasResult);
+        }
+        std::mem::swap(&mut board.white, &mut board.black);
+        board.manual = true;
+        Ok(())
+    }
+
+    /// Manual pairing: two players of the last round trade places, whether each
+    /// sits at a board or has a bye.
+    pub fn swap_players(&mut self, a: u32, b: u32) -> Result<(), Error> {
+        let round = self.rounds.last_mut().ok_or(Error::NoSuchEntry)?;
+        let seated = |n: u32| {
+            round.boards.iter().any(|x| x.white == n || x.black == n) || round.byes.iter().any(|x| x.player == n)
+        };
+        if a == b || !seated(a) || !seated(b) {
+            return Err(Error::NoSuchEntry);
+        }
+        let played = |x: &Board| x.result.is_some() && [x.white, x.black].iter().any(|n| *n == a || *n == b);
+        if round.boards.iter().any(played) {
+            return Err(Error::HasResult);
+        }
+        let swap = |n: &mut u32| {
+            let changed = *n == a || *n == b;
+            if *n == a {
+                *n = b;
+            } else if *n == b {
+                *n = a;
+            }
+            changed
+        };
+        for board in &mut round.boards {
+            let white = swap(&mut board.white);
+            let black = swap(&mut board.black);
+            board.manual |= white || black;
+        }
+        for bye in &mut round.byes {
+            swap(&mut bye.player);
+        }
+        Ok(())
+    }
+
+    /// Whether these two already played each other before `round`.
+    pub fn met_before(&self, round: usize, a: u32, b: u32) -> bool {
+        self.rounds.iter().take(round).flat_map(|r| &r.boards).any(|x| {
+            ((x.white == a && x.black == b) || (x.white == b && x.black == a))
+                && !x.result.is_some_and(GameResult::forfeit)
+        })
+    }
+}
+
+/// One round of the Berger table as (white, black); `None` is the free round.
+fn berger_round(players: u32, round: u32) -> Vec<(u32, Option<u32>)> {
+    let size = players + players % 2;
+    let cycle = size - 1;
+    // The player paired with the fixed last number moves by half a cycle each round.
+    let pivot = (round * (size / 2)) % cycle;
+    let mut pairs = Vec::with_capacity(size as usize / 2);
+    pairs.push(if round % 2 == 0 { (pivot, cycle) } else { (cycle, pivot) });
+    for step in 1..size / 2 {
+        pairs.push(((pivot + step) % cycle, (pivot + cycle - step) % cycle));
+    }
+    pairs
+        .into_iter()
+        .map(|(white, black)| {
+            let (white, black) = (white + 1, black + 1);
+            if white > players {
+                (black, None)
+            } else if black > players {
+                (white, None)
+            } else {
+                (white, Some(black))
+            }
+        })
+        .collect()
+}

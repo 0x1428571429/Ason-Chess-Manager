@@ -1,0 +1,166 @@
+//! The desktop commands for a web page: one JSON call in, one JSON reply out.
+//! Tournaments live in memory; nothing leaves the page.
+
+#[path = "../../../app/src-tauri/src/qr.rs"]
+mod qr;
+
+use std::sync::Mutex;
+
+use op_core::{split, SplitBy, views, ByeType, Card, Form, Error, GameResult, History, Info, Player, System, TieBreak, Tournament};
+use serde::Deserialize;
+use serde_json::{json, Value};
+
+static ALL: Mutex<Vec<Tournament>> = Mutex::new(Vec::new());
+static HISTORY: Mutex<History> = Mutex::new(History::new());
+
+#[derive(Deserialize)]
+// Externally tagged: an internally tagged enum cannot read the number keys of
+// `Player::requested`.
+#[serde(rename_all = "snake_case", rename_all_fields = "camelCase")]
+enum Call {
+    List {},
+    Undo {},
+    Redo {},
+    Load { all: Vec<Tournament> },
+    Save {},
+    Create { name: String, system: System, rounds: u32 },
+    ImportTournament { text: String },
+    AddPlayers { index: usize, text: String },
+    UpdatePlayer { index: usize, number: u32, player: Player },
+    RemovePlayer { index: usize, number: u32 },
+    SetOptions { index: usize, info: Info, rounds: u32, cycles: u32, protect_club: bool, accelerated: bool, tie_breaks: Vec<TieBreak> },
+    QrCode { text: String },
+    BenchAbsent { index: usize },
+    SetForm { index: usize, form: Form, card: Card },
+    Pair { index: usize },
+    MarkPaid { index: usize, text: String },
+    PairByHand { index: usize, boards: Vec<(u32, u32)>, byes: Vec<(u32, ByeType)> },
+    DeleteLastRound { index: usize },
+    RenameTournament { index: usize, name: String },
+    SetCancelled { index: usize, cancelled: bool },
+    SplitTournament { index: usize, by: SplitBy, size: u32 },
+    DeleteTournament { index: usize },
+    SetResult { index: usize, round: usize, board: usize, result: Option<GameResult> },
+    SwapColors { index: usize, round: usize, board: usize },
+    SwapPlayers { index: usize, a: u32, b: u32 },
+    DecideRegistration { index: usize, place: usize, accept: bool },
+    Checklist { index: usize },
+    Export { index: usize, kind: String },
+}
+
+fn run(call: Call, all: &mut Vec<Tournament>) -> Result<Value, Error> {
+    fn at(all: &mut [Tournament], index: usize) -> Result<&mut Tournament, Error> {
+        all.get_mut(index).ok_or(Error::NoSuchEntry)
+    }
+    match call {
+        // Undo and redo are done by `reply`, which holds the history.
+        Call::List {} | Call::Undo {} | Call::Redo {} => {}
+        Call::Load { all: saved } => {
+            if !saved.iter().all(Tournament::consistent) {
+                return Err(Error::NoSuchEntry);
+            }
+            *all = saved;
+        }
+        Call::Save {} => return Ok(json!(all)),
+        Call::Create { name, system, rounds } => {
+            if name.trim().is_empty() {
+                return Err(Error::EmptyName);
+            }
+            all.push(Tournament::new(&name, system, rounds));
+        }
+        Call::ImportTournament { text } => {
+            let is_json = text.trim_start_matches('\u{feff}').trim_start().starts_with('{');
+            all.push(if is_json { Tournament::from_json(&text)? } else { Tournament::from_trf(&text)? });
+        }
+        Call::AddPlayers { index, text } => at(all, index)?.add_text(&text)?,
+        Call::UpdatePlayer { index, number, player } => at(all, index)?.update_player(number, player)?,
+        Call::RemovePlayer { index, number } => at(all, index)?.remove_player(number)?,
+        Call::SetOptions { index, info, rounds, cycles, protect_club, accelerated, tie_breaks } => {
+            at(all, index)?.set_options(info, rounds, cycles, protect_club, accelerated, tie_breaks)
+        }
+        Call::QrCode { text } => return Ok(json!(qr::svg(&text).map_err(|_| Error::BadFile)?)),
+        Call::BenchAbsent { index } => at(all, index)?.bench_absent()?,
+        Call::SetForm { index, form, card } => at(all, index)?.set_form(form, card),
+        Call::MarkPaid { index, text } => {
+            at(all, index)?.mark_paid(&text);
+        }
+        Call::Pair { index } => at(all, index)?.pair_next_round()?,
+        Call::PairByHand { index, boards, byes } => at(all, index)?.pair_by_hand(&boards, &byes)?,
+        Call::RenameTournament { index, name } => at(all, index)?.rename(&name)?,
+        Call::SetCancelled { index, cancelled } => at(all, index)?.cancelled = cancelled,
+        Call::DeleteTournament { index } => {
+            at(all, index)?;
+            all.remove(index);
+        }
+        Call::SplitTournament { index, by, size } => split(all, index, by, size)?,
+        Call::DeleteLastRound { index } => {
+            at(all, index)?.delete_last_round();
+        }
+        Call::SetResult { index, round, board, result } => at(all, index)?.set_result(round, board, result)?,
+        Call::SwapColors { index, round, board } => at(all, index)?.swap_colors(round, board)?,
+        Call::SwapPlayers { index, a, b } => at(all, index)?.swap_players(a, b)?,
+        Call::DecideRegistration { index, place, accept } => at(all, index)?.decide_registration(place, accept)?,
+        Call::Checklist { index } => return Ok(json!(at(all, index)?.checklist())),
+        Call::Export { index, kind } => {
+            let t = at(all, index)?;
+            let (text, extension) = t.export(&kind);
+            return Ok(json!({ "name": format!("{}.{extension}", t.name), "text": text }));
+        }
+    }
+    Ok(json!(views(all)))
+}
+
+fn reply(input: &[u8]) -> Value {
+    let Ok(call) = serde_json::from_slice::<Call>(input) else { return json!({ "error": "engine" }) };
+    let Ok(mut all) = ALL.lock() else { return json!({ "error": "engine" }) };
+    let Ok(mut history) = HISTORY.lock() else { return json!({ "error": "engine" }) };
+    match call {
+        Call::Undo {} => {
+            history.undo(&mut all);
+        }
+        Call::Redo {} => {
+            history.redo(&mut all);
+        }
+        Call::Load { .. } => history.clear(),
+        _ => {}
+    }
+    let loading = matches!(call, Call::Load { .. } | Call::Undo {} | Call::Redo {});
+    // Kept only if the change succeeds, as on the desktop.
+    let mut next = all.clone();
+    match run(call, &mut next) {
+        Ok(value) => {
+            let before = std::mem::replace(&mut *all, next);
+            if !loading {
+                history.record(before, &all);
+            }
+            json!({ "ok": value })
+        }
+        Err(error) => json!({ "error": error.code() }),
+    }
+}
+
+/// Room for the caller to write a request into. `handle` takes it back.
+#[no_mangle]
+pub extern "C" fn alloc(length: usize) -> *mut u8 {
+    Box::into_raw(vec![0u8; length].into_boxed_slice()).cast()
+}
+
+/// Takes a request and returns where the reply is: address in the high half,
+/// length in the low. The caller frees it with `free`.
+///
+/// # Safety
+/// `pointer` and `length` must be what `alloc` returned and was asked for.
+#[no_mangle]
+pub unsafe extern "C" fn handle(pointer: *mut u8, length: usize) -> u64 {
+    let input = Box::from_raw(std::ptr::slice_from_raw_parts_mut(pointer, length));
+    let out = reply(&input).to_string().into_bytes().into_boxed_slice();
+    let length = out.len() as u64;
+    ((Box::into_raw(out).cast::<u8>() as u64) << 32) | length
+}
+
+/// # Safety
+/// `pointer` and `length` must come from `handle`.
+#[no_mangle]
+pub unsafe extern "C" fn free(pointer: *mut u8, length: usize) {
+    drop(Box::from_raw(std::ptr::slice_from_raw_parts_mut(pointer, length)));
+}

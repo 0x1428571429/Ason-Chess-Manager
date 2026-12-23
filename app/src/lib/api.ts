@@ -1,0 +1,44 @@
+import { invoke } from '@tauri-apps/api/core';
+
+export type System = 'swiss' | 'roundRobin';
+export type GameResult = 'whiteWins' | 'draw' | 'blackWins' | 'whiteForfeitWin' | 'blackForfeitWin' | 'doubleForfeit';
+export type ByeType = 'pairing' | 'full' | 'half' | 'zero';
+export const TIE_BREAKS = [
+  'buchholz', 'buchholzCut1', 'sonnebornBerger', 'directEncounter', 'wins', 'gamesWon', 'gamesWithBlack',
+  'winsWithBlack', 'progressive', 'koya', 'averageOpponentRating', 'performance',
+] as const;
+export type TieBreak = (typeof TIE_BREAKS)[number];
+export interface Player {
+  name: string; rating: number | null; fideId: number | null; title: string; federation: string;
+  birth: string; sex: string; club: string; contact: string; withdrawn: boolean; requested: Record<string, ByeType>; answers: Record<string, string>; paid: boolean; present: boolean; reference: string;
+}
+export type Need = 'hidden' | 'optional' | 'required';
+/** The same names and defaults as `op_core::FIELDS`. */
+export const FIELDS = { birth: 'required', sex: 'required', federation: 'required', club: 'optional', fideId: 'optional', rating: 'optional', title: 'optional', contact: 'required' } as const;
+export interface Question { label: string; options: string[]; required: boolean }
+export interface Form { fields: Partial<Record<keyof typeof FIELDS, Need>>; questions: Question[]; cap: number; fee: string; deadline: string; payLink: string; payNote: string; venue: string; mapLink: string }
+export interface CardStyle { template: string; headline: string; note: string; accent: string; custom: string; language?: string; svg: string }
+export interface Board { white: number; black: number; result: GameResult | null; manual: boolean }
+export interface Round { boards: Board[]; byes: { player: number; kind: ByeType }[] }
+export interface Info {
+  organizer: string; arbiter: string; city: string; federation: string;
+  startDate: string; endDate: string; timeControl: string; prizes: string;
+}
+export interface Standing { rank: number; number: number; points: number; values: number[] }
+export interface Tournament {
+  name: string; info: Info; system: System; roundsPlanned: number; cycles: number; protectClub: boolean; accelerated: boolean;
+  tieBreaks: TieBreak[]; tieBreakList: TieBreak[];
+  players: Player[]; rounds: Round[]; standings: Standing[]; cancelled: boolean;
+  registrations: Player[];
+  form: Form;
+  card: CardStyle;
+}
+
+export const call = (command: string, args?: Record<string, unknown>) => invoke<Tournament[]>(command, args);
+export { invoke };
+
+export const SHOWN: Record<GameResult, string> = {
+  whiteWins: '1 - 0', draw: '½ - ½', blackWins: '0 - 1',
+  whiteForfeitWin: '+ - -', blackForfeitWin: '- - +', doubleForfeit: '- - -',
+};
+export const points = (value: number) => (Number.isInteger(value) ? String(value) : value.toFixed(2).replace(/0$/, ''));
