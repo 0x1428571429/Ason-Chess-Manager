@@ -9,3 +9,5 @@ app/src-tauri/gen/
 /docs/demo/
 # The Rust core for the web demo and the scenario tests, built from source.
 /app/src/demo/op_web.wasm
+app/e2e/dist
+app/test-results

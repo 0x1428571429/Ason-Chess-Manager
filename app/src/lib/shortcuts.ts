@@ -25,9 +25,10 @@ export const DEFAULTS: Bindings = {
 export const PRESETS = {
   'Swiss-Manager': {},
   Vega: { draw: ['5'], blackWins: ['0'], whiteForfeitWin: ['3'], blackForfeitWin: ['4'], doubleForfeit: ['2'], skip: ['Enter'] },
+  // As Tornelo's own announcement lists them: letters under the right hand, or 1 = 0.
   Tornelo: {
-    whiteWins: ['j'], draw: ['k'], blackWins: ['l'], whiteForfeitWin: ['u'], blackForfeitWin: ['i'], doubleForfeit: ['o'],
-    skip: ['Space'],
+    whiteWins: ['j', '1'], draw: ['k', '='], blackWins: ['l', '0'], whiteForfeitWin: ['u'], doubleForfeit: ['i'],
+    blackForfeitWin: ['o'], skip: ['Space'],
   },
 } satisfies Record<string, Partial<Bindings>>;
 export type Preset = keyof typeof PRESETS;
@@ -87,8 +88,12 @@ export function withPreset(bindings: Bindings, preset: Preset): Bindings {
   return next;
 }
 
+/** Whether 0 is free to skip or to clear; some presets type a result with it. */
+export const zeroFree = (bindings: Bindings) => ['skip', 'clear', undefined].includes(actionOf(bindings, '0'));
+
 /** The older Swiss-Manager habit: 0 clears the result instead of skipping the game. */
 export function zeroClears(bindings: Bindings, on: boolean): Bindings {
+  if (!zeroFree(bindings)) return bindings;
   const without = (chords: string[]) => chords.filter((c) => c !== '0');
   return on
     ? { ...bindings, skip: without(bindings.skip), clear: [...without(bindings.clear), '0'] }

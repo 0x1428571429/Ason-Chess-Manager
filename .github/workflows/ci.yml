@@ -19,3 +19,35 @@ jobs:
       - uses: Swatinem/rust-cache@v2
       - name: Tournament tests
         run: cargo test --release -p op-core
+  app:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: rustup target add wasm32-unknown-unknown
+      - uses: Swatinem/rust-cache@v2
+      - uses: oven-sh/setup-bun@v2
+      - run: bun install --frozen-lockfile
+        working-directory: app
+      - name: Rust core for the web build
+        run: |
+          cargo build --release -p op-web --target wasm32-unknown-unknown
+          cp target/wasm32-unknown-unknown/release/op_web.wasm app/src/demo/
+      - name: Types
+        run: bunx tsc --noEmit && bunx tsc -p pages --noEmit && bunx tsc -p e2e
+        working-directory: app
+      - name: Unit and component tests
+        run: bun test tests pages
+        working-directory: app
+      - name: Window tests (Chrome)
+        run: bunx playwright test --project=window
+        working-directory: app
+  desktop:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: Swatinem/rust-cache@v2
+      - uses: oven-sh/setup-bun@v2
+      - run: bun install --frozen-lockfile && bun run build
+        working-directory: app
+      - name: Storage tests
+        run: cargo test --release -p open-pairing

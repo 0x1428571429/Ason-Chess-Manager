@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test';
 import { readKey } from '../src/lib/entry';
 import {
-  actionOf, chordOf, DEFAULTS, presetOf, rebind, reserved, withPreset, zeroClears, type Press,
+  actionOf, chordOf, DEFAULTS, presetOf, rebind, reserved, withPreset, zeroClears, zeroFree, type Press,
 } from '../src/lib/shortcuts';
 
 const press = (key: string, code: string, held: Partial<Press> = {}): Press => ({ key, code, shiftKey: false, ...held });
@@ -61,4 +61,17 @@ test('0 can be made to clear, as it used to', () => {
   expect(readKey(press('0', 'Digit0'), old)).toEqual({ result: null });
   expect(presetOf(old)).toBe('Swiss-Manager');
   expect(readKey(press('0', 'Digit0'), zeroClears(old, false))).toBe('skip');
+});
+
+test('0 is left alone where a preset types a result with it', () => {
+  const vega = withPreset(DEFAULTS, 'Vega');
+  expect(zeroFree(vega)).toBe(false);
+  expect(zeroClears(vega, true)).toBe(vega);
+});
+
+test('Tornelo: I is the double forfeit, O the win by forfeit for Black', () => {
+  const tornelo = withPreset(DEFAULTS, 'Tornelo');
+  expect(readKey(press('i', 'KeyI'), tornelo)).toEqual({ result: 'doubleForfeit' });
+  expect(readKey(press('o', 'KeyO'), tornelo)).toEqual({ result: 'blackForfeitWin' });
+  expect(readKey(press('=', 'Equal'), tornelo)).toEqual({ result: 'draw' });
 });

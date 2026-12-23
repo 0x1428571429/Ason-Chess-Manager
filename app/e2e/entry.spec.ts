@@ -1,0 +1,203 @@
+// Result entry spec (S01), section 12: the [W] cases.
+import { expect, test } from '@playwright/test';
+import { entry, event, f7, focused, key, now, open, progress, result, row } from './event';
+
+test('T01–T14: a round entered from the keyboard', async ({ page }) => {
+  await open(page, await event());
+  const press = (name: string) => page.keyboard.press(name);
+
+  await test.step('T01 F7 opens the window on board 1', async () => {
+    await press('F7');
+    await expect(entry(page).getByRole('heading', { name: '第 1 轮' })).toBeVisible();
+    await expect(progress(page)).toHaveText('已录 0 / 5');
+    await expect(focused(page)).toHaveText('1');
+  });
+  await test.step('T02 1 enters a white win and moves down', async () => {
+    await press('1');
+    await now(page, 1, '1 - 0', 2);
+    await expect(progress(page)).toHaveText('已录 1 / 5');
+  });
+  await test.step('T03 2 with a Chinese input method on', async () => {
+    await page.evaluate(() => window.addEventListener('keydown', (e) => { (window as { kept?: boolean }).kept = !e.defaultPrevented; }));
+    await key(page, 'Digit2', 'Process', 229);
+    await now(page, 2, '½ - ½', 3);
+    // Taken before the input method could: nothing to compose, nowhere to type.
+    expect(await page.evaluate(() => (window as { kept?: boolean }).kept)).toBe(false);
+  });
+  await test.step('T04 3 on the number pad', async () => {
+    await key(page, 'Numpad3', '3', 99);
+    await now(page, 3, '0 - 1', 4);
+  });
+  await test.step('T05 0 skips', async () => {
+    await press('0');
+    await now(page, 4, '–', 5);
+  });
+  await test.step('T06 4 on the last board stays there', async () => {
+    await press('4');
+    await now(page, 5, '+ - -', 5);
+  });
+  await test.step('T07 6 completes the round', async () => {
+    await press('ArrowUp');
+    await press('6');
+    await now(page, 4, '- - -', 4);
+    await expect(entry(page).getByText('第 1 轮已全部录入。')).toBeVisible();
+  });
+  await test.step('T08 overwriting in the latest round asks nothing', async () => {
+    await press('ArrowUp');
+    await press('ArrowUp');
+    await press('3');
+    await expect(result(page, 2)).toHaveText('0 - 1');
+    await expect(page.getByRole('alertdialog')).toHaveCount(0);
+  });
+  await test.step('T09 undo goes back to the game', async () => {
+    await press('Control+z');
+    await now(page, 2, '½ - ½', 2);
+  });
+  await test.step('T10 the same result again is no new step', async () => {
+    await press('2');
+    await expect(result(page, 2)).toHaveText('½ - ½');
+    // A new step would have thrown away what redo still holds.
+    await press('Control+Shift+z');
+    await expect(result(page, 2)).toHaveText('0 - 1');
+    await press('Control+z');
+    await expect(result(page, 2)).toHaveText('½ - ½');
+  });
+  await test.step('T11 Delete clears', async () => {
+    await press('Delete');
+    await expect(result(page, 2)).toHaveText('–');
+    await expect(progress(page)).toHaveText('已录 4 / 5');
+    await expect(entry(page).getByText('第 1 轮已全部录入。')).toHaveCount(0);
+  });
+  await test.step('T12 the missing view', async () => {
+    await press('m');
+    await expect(entry(page).locator('.game:not(.head):not(.bye)')).toHaveCount(1);
+    await press('2');
+    await expect(result(page, 2)).toHaveText('½ - ½');
+    await press('ArrowDown');
+    await expect(entry(page).getByText('本轮没有未录入的对局')).toBeVisible();
+  });
+  await test.step('T13 jumping to a board', async () => {
+    await press('/');
+    await page.keyboard.type('4');
+    await press('Enter');
+    await expect(entry(page).locator('.game:not(.head):not(.bye)')).toHaveCount(5);
+    await expect(focused(page)).toHaveText('4');
+  });
+  await test.step('T14 a name nobody has', async () => {
+    await press('/');
+    await page.keyboard.type('zed');
+    await press('Enter');
+    await expect(entry(page).getByText('没有找到“zed”')).toBeVisible();
+    await expect(entry(page).locator('.jump input')).toBeVisible();
+  });
+});
+
+test('T06: with the option on, the last board goes back to the one left', async ({ page }) => {
+  const made = await event();
+  for (const board of [1, 2, 3]) made.set(1, board, 'draw');
+  await open(page, made, { jumpToMissing: '1' });
+  await f7(page);
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('4');
+  await now(page, 5, '+ - -', 4);
+});
+
+test('T15–T16: a past round asks once, and Esc leaves it alone', async ({ page }) => {
+  await open(page, await event(2));
+  await f7(page);
+  await page.keyboard.press('PageUp');
+  await page.keyboard.press('Home');
+  await page.keyboard.press('3');
+  await expect(page.getByRole('alertdialog')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('alertdialog')).toHaveCount(0);
+  await now(page, 1, '1 - 0', 1);
+  await page.keyboard.press('3');
+  await page.keyboard.press('Enter');
+  await expect(result(page, 1)).toHaveText('0 - 1');
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('3');
+  await expect(result(page, 2)).toHaveText('0 - 1');
+  await expect(page.getByRole('alertdialog')).toHaveCount(0);
+});
+
+test('T17, T24: an adjourned game lets the next round be paired, not the one after', async ({ page }) => {
+  await open(page, await event(2));
+  const pairAnyway = () => page.getByRole('alertdialog').getByRole('button', { name: '直接编排' }).click();
+  const fill = async () => {
+    for (let i = 0; i < 5; i++) await page.keyboard.press('1');
+  };
+  await f7(page);
+  for (const digit of ['1', '1', '7', '1', '1']) await page.keyboard.press(digit);
+  await page.keyboard.press('F6');
+  await pairAnyway();
+  await expect(page.getByRole('button', { name: '第 3 轮', exact: true })).toBeVisible();
+  await f7(page);
+  await fill();
+  await expect(progress(page)).toHaveText('已录 5 / 5');
+  await page.keyboard.press('F6');
+  await expect(page.getByRole('alertdialog')).toContainText('第 2 轮第 3 台还是续赛');
+  // T24: no report while the game is open, and it says which game.
+  await page.getByRole('alertdialog').getByRole('button', { name: '关闭' }).click();
+  await page.getByRole('tab', { name: '设置' }).click();
+  await page.getByRole('button', { name: 'TRF (FIDE)' }).click();
+  await expect(page.getByRole('alert')).toHaveText('第 2 轮第 3 台还是续赛，请先录入最终结果再导出。');
+});
+
+test('T18: a game without a result holds the pairing back and leads to it', async ({ page }) => {
+  const made = await event(2);
+  for (const board of [1, 2, 4, 5]) made.set(2, board, 'draw');
+  await open(page, made);
+  await page.keyboard.press('F6');
+  await page.getByRole('alertdialog').getByRole('button', { name: '去录入' }).click();
+  await expect(entry(page).getByRole('heading', { name: '第 2 轮' })).toBeVisible();
+  await expect(entry(page).locator('.game:not(.head):not(.bye)')).toHaveCount(1);
+  await expect(focused(page)).toHaveText('3');
+});
+
+test('T21: Shift+2 is a draw that is not rated', async ({ page }) => {
+  await open(page, await event());
+  await f7(page);
+  await page.keyboard.press('Shift+Digit2');
+  await now(page, 1, '½ - ½ ⁿ', 2);
+});
+
+test('T25: AZERTY, by the place of the key', async ({ page }) => {
+  await open(page, await event());
+  await f7(page);
+  await key(page, 'Digit1', '&', 49);
+  await now(page, 1, '1 - 0', 2);
+  await key(page, 'Digit2', '2', 50, true);
+  await now(page, 2, '½ - ½ ⁿ', 3);
+});
+
+test('T26: 8 then 1 is ½-0', async ({ page }) => {
+  await open(page, await event());
+  await f7(page);
+  await page.keyboard.press('8');
+  await page.keyboard.press('1');
+  await now(page, 1, '½ - 0', 2);
+});
+
+test('T27: the button opens the round on screen, F7 the latest', async ({ page }) => {
+  await open(page, await event(5));
+  await page.getByRole('button', { name: '第 3 轮', exact: true }).click();
+  await page.getByRole('button', { name: '录成绩' }).click();
+  await expect(entry(page).getByRole('heading', { name: '第 3 轮', exact: true })).toBeVisible();
+  await page.keyboard.press('Escape');
+  // The window writes the tables out before it closes.
+  await expect(entry(page)).toHaveCount(0);
+  await f7(page);
+  await expect(entry(page).getByRole('heading', { name: '第 5 轮' })).toBeVisible();
+});
+
+test('T28: by default the next row, even one already entered', async ({ page }) => {
+  const made = await event();
+  made.set(1, 2, 'draw');
+  await open(page, made);
+  await f7(page);
+  await page.keyboard.press('Home');
+  await page.keyboard.press('1');
+  await expect(focused(page)).toHaveText('2');
+  await expect(row(page, 2).locator('.result > button')).toHaveText('½ - ½');
+});

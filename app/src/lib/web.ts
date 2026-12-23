@@ -1,6 +1,6 @@
 // Stands in for @tauri-apps/api/core in the web demo: the same commands, run by
 // the real Rust core compiled to WebAssembly. Nothing leaves the page.
-import { loadCore } from './core';
+import type { FromCore, ToCore } from './web.worker';
 import { samples } from './samples';
 import { resolveLanguage } from './i18n';
 import url from '../demo/op_web.wasm?url';
@@ -12,14 +12,32 @@ if (asked) localStorage.setItem('language', asked);
 const chinese = resolveLanguage(asked ?? navigator.language).startsWith('zh');
 const KEY = `open-pairing-demo-${chinese ? 'zh' : 'en'}`;
 
-const core = (async () => {
-  const call = await loadCore(await (await fetch(url)).arrayBuffer());
-  // A reload, or the big screen in its own tab, carries on where this left off.
-  const saved = sessionStorage.getItem(KEY);
-  const seed = samples(chinese ? 'zh' : 'en');
-  call({ load: { all: saved ? JSON.parse(saved) : seed } });
-  return call;
-})();
+const worker = new Worker(new URL('./web.worker.ts', import.meta.url), { type: 'module' });
+const waiting = new Map<number, (reply: FromCore) => void>();
+worker.onmessage = ({ data }: MessageEvent<FromCore>) => {
+  waiting.get(data.id)?.(data);
+  waiting.delete(data.id);
+};
+// A reload, or the big screen in its own tab, carries on where this left off.
+const saved = sessionStorage.getItem(KEY);
+worker.postMessage({ start: {
+  wasm: new URL(url, location.href).href,
+  all: saved ? JSON.parse(saved) : samples(chinese ? 'zh' : 'en'),
+} } satisfies ToCore);
+
+let asks = 0;
+/** One command to the core; `save` also keeps what the core holds afterwards. */
+function ask<T>(request: object, save = false): Promise<T> {
+  const id = ++asks;
+  return new Promise((done, failed) => {
+    waiting.set(id, (reply) => {
+      if (reply.error !== undefined) return failed(reply.error);
+      if (reply.saved) sessionStorage.setItem(KEY, JSON.stringify(reply.saved));
+      done(reply.value as T);
+    });
+    worker.postMessage({ id, request, save } satisfies ToCore);
+  });
+}
 
 const screen = query.get('screen');
 if (screen !== null) Object.assign(window, { __SCREEN__: Number(screen) });
@@ -44,14 +62,11 @@ export async function invoke<T>(command: string, args: Record<string, unknown> =
       window.open(`?screen=${args.index}`);
       return undefined as T;
   }
-  const call = await core;
-  if (command === 'qr_code') return call<T>({ qr_code: args });
-  const value = call<unknown>({ [command]: args });
+  if (command === 'qr_code') return ask<T>({ qr_code: args });
   if (command === 'export') {
-    const { name, text } = value as { name: string; text: string };
+    const { name, text } = await ask<{ name: string; text: string }>({ export: args });
     return download(new Blob([text]), name) as T;
   }
   // A recorded result is stored with the `list` that follows it shortly.
-  if (command !== 'record_result') sessionStorage.setItem(KEY, JSON.stringify(call({ save: {} })));
-  return value as T;
+  return ask<T>({ [command]: args }, command !== 'record_result');
 }

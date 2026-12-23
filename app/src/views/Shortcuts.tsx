@@ -4,7 +4,7 @@ import { shownResult } from '../lib/api';
 import { preference, setPreference, type Translate } from '../lib/i18n';
 import {
   chordLabel, chordOf, DEFAULTS, ENTRY_ACTIONS, loadBindings, OTHER_ACTIONS, presetOf, PRESETS, rebind, reserved,
-  saveBindings, withPreset, zeroClears, type Action, type Bindings, type Preset,
+  saveBindings, withPreset, zeroClears, zeroFree, type Action, type Bindings, type Preset,
 } from '../lib/shortcuts';
 
 /** These actions are named after the result they enter, and shown by its signs. */
@@ -75,7 +75,7 @@ export function Shortcuts({ t }: { t: Translate }) {
           </select>
         </label>
         <label className="check">
-          <input type="checkbox" checked={bindings.clear.includes('0')} onChange={(e) => keep(zeroClears(bindings, e.target.checked))} />
+          <input type="checkbox" checked={bindings.clear.includes('0')} disabled={!zeroFree(bindings)} onChange={(e) => keep(zeroClears(bindings, e.target.checked))} />
           {t('zeroClears')}
         </label>
         <label className="check">

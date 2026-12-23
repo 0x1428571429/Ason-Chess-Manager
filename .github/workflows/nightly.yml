@@ -1,0 +1,35 @@
+name: Performance
+# The specs' [P] cases: timed, so they run on their own rather than on every push.
+on:
+  schedule:
+    - cron: '0 22 * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  storage:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: Swatinem/rust-cache@v2
+      - uses: oven-sh/setup-bun@v2
+      - run: bun install --frozen-lockfile && bun run build
+        working-directory: app
+      - name: S01 T22
+        run: cargo test --release -p open-pairing -- --ignored --nocapture
+  window:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: rustup target add wasm32-unknown-unknown
+      - uses: Swatinem/rust-cache@v2
+      - uses: oven-sh/setup-bun@v2
+      - run: bun install --frozen-lockfile
+        working-directory: app
+      - name: Rust core for the web build
+        run: |
+          cargo build --release -p op-web --target wasm32-unknown-unknown
+          cp target/wasm32-unknown-unknown/release/op_web.wasm app/src/demo/
+      - name: S01 T22, T29
+        run: bunx playwright test --project=perf
+        working-directory: app

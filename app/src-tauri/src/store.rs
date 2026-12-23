@@ -115,7 +115,7 @@ impl Store {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use op_core::System;
+    use op_core::{GameResult, System};
 
     fn scratch(name: &str) -> PathBuf {
         let path = std::env::temp_dir().join(format!("op-store-{}-{name}", std::process::id()));
@@ -152,5 +152,72 @@ mod tests {
         assert!(Store::open(path.clone()).is_err());
         assert_eq!(fs::read_to_string(&path).unwrap(), "[{\"name\":");
         fs::remove_file(path).unwrap();
+    }
+
+    fn big_event(path: &PathBuf, players: u32) -> Store {
+        let store = Store::open(path.clone()).unwrap();
+        store
+            .change(|all| {
+                let mut t = Tournament::new("Big", System::Swiss, 9);
+                t.add_players((0..players).map(|i| Player::named(&format!("P{i:05}"), Some(2800 - i / 2))).collect())?;
+                t.pair_next_round()?;
+                all.push(t);
+                Ok(())
+            })
+            .unwrap();
+        store
+    }
+
+    /// S01 T22: a key held down over 1000 boards. Nothing is lost, and each
+    /// result is on disk within 50 ms. Timed, so it runs on its own in release.
+    #[test]
+    #[ignore = "performance: run with --release -- --ignored"]
+    fn s01_t22_every_key_of_a_2000_player_round_is_saved_within_50_ms() {
+        let path = scratch("t22");
+        let store = big_event(&path, 2000);
+        let mut slowest = std::time::Duration::ZERO;
+        for board in 0..1000 {
+            let started = std::time::Instant::now();
+            store.record(0, |t| t.set_result(0, board, Some(GameResult::WhiteWins))).unwrap();
+            slowest = slowest.max(started.elapsed());
+        }
+        let reopened = Store::open(path.clone()).unwrap();
+        let kept = reopened.read(0, |t| t.rounds[0].boards.iter().filter(|b| b.result == Some(GameResult::WhiteWins)).count()).unwrap();
+        fs::remove_file(path).unwrap();
+        assert_eq!(kept, 1000);
+        println!("slowest save: {slowest:?}");
+        assert!(slowest.as_millis() <= 50, "{slowest:?}");
+    }
+
+    /// The process that S01 T23 kills; does nothing when run by itself.
+    #[test]
+    fn s01_t23_child_records_and_waits() {
+        let Some(path) = std::env::var_os("OP_KILLED_STORE") else { return };
+        let store = Store::open(path.into()).unwrap();
+        store.record(0, |t| t.set_result(0, 0, Some(GameResult::BlackWins))).unwrap();
+        println!("recorded");
+        std::thread::sleep(std::time::Duration::from_secs(600));
+    }
+
+    /// S01 T23: killed a second after a result, the program opens with it.
+    #[test]
+    fn s01_t23_a_result_survives_the_process_being_killed() {
+        use std::io::BufRead;
+        let path = scratch("t23");
+        drop(big_event(&path, 10));
+        let mut child = std::process::Command::new(std::env::current_exe().unwrap())
+            .args(["s01_t23_child_records_and_waits", "--nocapture", "--test-threads=1"])
+            .env("OP_KILLED_STORE", &path)
+            .stdout(std::process::Stdio::piped())
+            .spawn()
+            .unwrap();
+        let recorded = io::BufReader::new(child.stdout.take().unwrap()).lines().any(|line| line.unwrap().ends_with("recorded"));
+        std::thread::sleep(std::time::Duration::from_secs(1));
+        child.kill().unwrap();
+        child.wait().unwrap();
+        assert!(recorded);
+        let result = Store::open(path.clone()).unwrap().read(0, |t| t.rounds[0].boards[0].result).unwrap();
+        fs::remove_file(path).unwrap();
+        assert_eq!(result, Some(GameResult::BlackWins));
     }
 }

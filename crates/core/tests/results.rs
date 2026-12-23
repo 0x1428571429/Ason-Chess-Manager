@@ -1,5 +1,5 @@
 //! Entering results: unrated and adjourned games (result entry spec, cases
-//! T17, T18, T20, T21, T24).
+//! T17, T18, T19, T21, T24, T26; T20 moved to the scoring spec).
 
 use op_core::{Error, GameResult, Player, System, Tournament};
 
@@ -8,6 +8,12 @@ fn ten() -> Tournament {
     t.add_players((0..10).map(|i| Player::named(&format!("P{i:02}"), Some(2000 - i * 10))).collect()).unwrap();
     t.pair_next_round().unwrap();
     t
+}
+
+/// The result letter of a player's last game in the report.
+fn code(report: &str, player: u32) -> char {
+    let line = report.lines().filter(|l| l.starts_with("001")).nth(player as usize - 1).unwrap();
+    line.trim_end().chars().last().unwrap()
 }
 
 fn finish(t: &mut Tournament) {
@@ -20,7 +26,7 @@ fn finish(t: &mut Tournament) {
 }
 
 #[test]
-fn an_adjourned_game_is_a_draw_for_one_pairing_and_nothing_in_the_standings() {
+fn s01_t17_t24_an_adjourned_game_is_a_draw_for_one_pairing_and_nothing_in_the_standings() {
     let mut t = ten();
     finish(&mut t);
     t.pair_next_round().unwrap();
@@ -39,7 +45,7 @@ fn an_adjourned_game_is_a_draw_for_one_pairing_and_nothing_in_the_standings() {
 }
 
 #[test]
-fn a_missing_result_stops_the_next_pairing() {
+fn s01_t18_a_missing_result_stops_the_next_pairing() {
     let mut t = ten();
     finish(&mut t);
     t.set_result(0, 4, None).unwrap();
@@ -47,7 +53,7 @@ fn a_missing_result_stops_the_next_pairing() {
 }
 
 #[test]
-fn unrated_games_score_and_have_their_own_letters_in_the_report() {
+fn s01_t21_unrated_games_score_and_have_their_own_letters_in_the_report() {
     let mut t = ten();
     t.set_result(0, 0, Some(GameResult::DrawUnrated)).unwrap();
     t.set_result(0, 1, Some(GameResult::WhiteWinUnrated)).unwrap();
@@ -60,6 +66,8 @@ fn unrated_games_score_and_have_their_own_letters_in_the_report() {
     };
     assert_eq!((of(0), of(1), of(2)), ((0.5, 0.5), (1.0, 0.0), (0.0, 1.0)));
     let report = t.export("trf").unwrap().0;
+    let drawn = t.rounds[0].boards[0].clone();
+    assert_eq!((code(&report, drawn.white), code(&report, drawn.black)), ('D', 'D'));
     let codes: Vec<char> = report.lines().filter(|l| l.starts_with("001")).filter_map(|l| l.trim_end().chars().last()).collect();
     for code in ['D', 'W', 'L'] {
         assert!(codes.contains(&code), "{code} missing in {report}");
@@ -80,7 +88,7 @@ fn a_forfeit_is_written_as_unplayed() {
 }
 
 #[test]
-fn half_and_nothing_are_played_games_with_letters_that_read_back() {
+fn s01_t26_half_and_nothing_are_played_games_with_letters_that_read_back() {
     let mut t = ten();
     t.set_result(0, 0, Some(GameResult::HalfZero)).unwrap();
     t.set_result(0, 1, Some(GameResult::ZeroHalf)).unwrap();
@@ -103,5 +111,42 @@ fn half_and_nothing_are_played_games_with_letters_that_read_back() {
         }
         assert_eq!(back.export("trf").unwrap().0, report);
     }
+    // ½-0 is D for White and L for Black; 0-½ the other way round.
+    t.rate_special = false;
+    let report = t.export("trf").unwrap().0;
+    let board = t.rounds[0].boards[0].clone();
+    assert_eq!((code(&report, board.white), code(&report, board.black)), ('D', 'L'));
+    let met: Vec<(u32, u32)> = t.rounds[0].boards.iter().map(|b| (b.white, b.black)).collect();
     assert_eq!(t.pair_next_round(), Ok(()));
+    // Played: none of them meet again.
+    for b in &t.rounds[1].boards {
+        assert!(!met.contains(&(b.white, b.black)) && !met.contains(&(b.black, b.white)));
+    }
+}
+
+/// S01 T19: after a forfeit, round 2 is the one bbpPairings makes from the same
+/// report. The golden files are our TRF16 and bbpPairings' own answer to it
+/// (see tests/golden/README.md).
+#[test]
+fn s01_t19_a_forfeit_pairs_the_next_round_as_bbp_does() {
+    let mut t = ten();
+    t.set_result(0, 0, Some(GameResult::WhiteForfeitWin)).unwrap();
+    finish(&mut t);
+    let report = t.export("trf").unwrap().0;
+    let golden = concat!(env!("CARGO_MANIFEST_DIR"), "/../../tests/golden/");
+    if std::env::var_os("UPDATE_GOLDEN").is_some() {
+        std::fs::write(format!("{golden}s01-t19.trf"), &report).unwrap();
+    }
+    assert_eq!(report, std::fs::read_to_string(format!("{golden}s01-t19.trf")).unwrap().replace("\r\n", "\n"));
+    let answer = std::fs::read_to_string(format!("{golden}s01-t19.bbp.txt")).unwrap();
+    // The first line counts the boards; each of the others is "white black".
+    let theirs: Vec<(u32, u32)> = answer
+        .lines()
+        .skip(1)
+        .filter_map(|line| line.split_once(' '))
+        .map(|(white, black)| (white.trim().parse().unwrap(), black.trim().parse().unwrap()))
+        .collect();
+    t.pair_next_round().unwrap();
+    let ours: Vec<(u32, u32)> = t.rounds[1].boards.iter().map(|b| (b.white, b.black)).collect();
+    assert_eq!(ours, theirs);
 }

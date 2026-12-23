@@ -135,7 +135,9 @@ export function Entry({ t, index, tournament, start, onData, onClose }: Props) {
       after[board] = value;
       if (results[board] !== value) write({ round, board, value });
       // The next row, as in Swiss-Manager; or, by choice, the next game still to enter.
-      const next = !move ? board : jumps ? nextMissing(after, board) : rows[rows.indexOf(board) + 1];
+      // A round with every game in keeps the focus where it is.
+      const stays = !move || after.every((r) => r && r !== 'adjourned');
+      const next = stays ? board : jumps ? nextMissing(after, board) : rows[rows.indexOf(board) + 1];
       setModel((m) => ({ ...m, focus: next === undefined || next < 0 ? board : next }));
       setUndone(null);
     };
