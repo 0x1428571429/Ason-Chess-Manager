@@ -150,3 +150,23 @@ fn s01_t19_a_forfeit_pairs_the_next_round_as_bbp_does() {
     let ours: Vec<(u32, u32)> = t.rounds[1].boards.iter().map(|b| (b.white, b.black)).collect();
     assert_eq!(ours, theirs);
 }
+
+/// S01 T32: a result changed long after counts at once, and no pairing moves.
+#[test]
+fn s01_t32_a_late_change_moves_points_and_no_pairing() {
+    let mut t = Tournament::new("T", System::Swiss, 9);
+    t.add_players((0..16).map(|i| Player::named(&format!("P{i:02}"), Some(2000 - i * 10))).collect()).unwrap();
+    for _ in 0..8 {
+        t.pair_next_round().unwrap();
+        finish(&mut t);
+    }
+    let pairings = |t: &Tournament| -> Vec<Vec<(u32, u32)>> {
+        t.rounds.iter().map(|r| r.boards.iter().map(|b| (b.white, b.black)).collect()).collect()
+    };
+    let (before, points) = (pairings(&t), t.round_points());
+    t.set_result(2, 0, Some(GameResult::BlackWins)).unwrap();
+    assert_eq!(pairings(&t), before);
+    let board = t.rounds[2].boards[0].clone();
+    let black = board.black as usize - 1;
+    assert_eq!(t.round_points()[black][2], points[black][2] + 1.0);
+}

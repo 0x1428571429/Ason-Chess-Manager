@@ -1,5 +1,5 @@
 // Result entry spec (S01), section 12: the [W] cases.
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import { entry, event, f7, focused, key, now, open, progress, result, row } from './event';
 
 test('T01–T14: a round entered from the keyboard', async ({ page }) => {
@@ -199,3 +199,37 @@ test('T28: by default the next row, even one already entered', async ({ page }) 
   await expect(focused(page)).toHaveText('2');
   await expect(row(page, 2).locator('.result > button')).toHaveText('½ - ½');
 });
+
+/** Opens round `from` of `latest` and changes its first board. */
+async function changePast(page: Page, from: number, latest: number) {
+  await f7(page);
+  for (let i = latest; i > from; i--) await page.keyboard.press('PageUp');
+  await expect(entry(page).getByRole('heading', { name: `第 ${from} 轮`, exact: true })).toBeVisible();
+  await page.keyboard.press('Home');
+  await page.keyboard.press('3');
+}
+
+const WARNINGS = {
+  next: (n: number, l: number) => `第 ${n} 轮之后已编排第 ${l} 轮。修改会进入排名；第 ${l} 轮对阵不会自动重排，是否重排由你决定。确定修改吗？`,
+  feeds: (l: number) => `按 FIDE C.04.2 4.3，这个修改影响积分和排名，并用于第 ${l + 1} 轮编排；已编排的对阵不变。确定修改吗？`,
+  late: '按 FIDE C.04.2 4.3，这么晚发现的错误只在赛后为等级分上报修正。修改会改变当前积分和排名，已编排的对阵不变。确定修改吗？',
+};
+
+for (const [name, latest, from, begun, body] of [
+  ['T30: the next round not begun', 6, 5, false, WARNINGS.next(5, 6)],
+  ['T31: the next round begun', 6, 5, true, WARNINGS.feeds(6)],
+  ['T31: two rounds on, the latest not begun', 7, 5, false, WARNINGS.feeds(7)],
+  ['T32: long after', 8, 3, false, WARNINGS.late],
+] as const) {
+  test(name, async ({ page }) => {
+    const made = await event(latest, 16);
+    if (begun) made.set(latest, 1, 'draw');
+    await open(page, made);
+    await changePast(page, from, latest);
+    const ask = page.getByRole('alertdialog');
+    await expect(ask.getByRole('heading')).toHaveText(`修改第 ${from} 轮成绩`);
+    await expect(ask.locator('p')).toHaveText(body);
+    await page.keyboard.press('Enter');
+    await expect(result(page, 1)).toHaveText('0 - 1');
+  });
+}

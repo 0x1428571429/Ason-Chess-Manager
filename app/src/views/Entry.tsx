@@ -1,6 +1,6 @@
 import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from 'react';
 import { call, invoke, points, RESULTS, shownResult, type ByeType, type GameResult, type Tournament } from '../lib/api';
-import { changed, jump, listed, nextMissing, readKey, SPECIAL, tally, type Results } from '../lib/entry';
+import { changed, jump, listed, pastCase, nextMissing, readKey, SPECIAL, tally, type Results } from '../lib/entry';
 import { preference, type Translate } from '../lib/i18n';
 import { actionOf, chordOf, digitOf, keyOf, loadBindings, type Action } from '../lib/shortcuts';
 import { Ask } from '../components/Ask';
@@ -391,7 +391,11 @@ export function Entry({ t, index, tournament, start, onData, onClose }: Props) {
       )}
       <footer className="hint">{undone && <b>↶ {t('round', undone.round + 1)} · {t('board')} {undone.board + 1}: {shown(undone.was) || '–'} → {shown(undone.value) || '–'} </b>}{hint}</footer>
       {ask && (
-        <Ask title={t('changePast', ask.round + 1)} body={t('changePastBody', ask.round + 1, tournament.rounds.length)}
+        <Ask title={t('changePast', ask.round + 1)} body={(() => {
+          const which = pastCase(tournament.rounds, ask.round);
+          const latest = tournament.rounds.length;
+          return t(`changePast${which}`, ask.round + 1, which === 2 ? latest + 1 : latest);
+        })()}
           choices={[{ label: t('change'), run: () => { setAsk(null); ask.run(); } }, { label: t('cancel'), run: () => setAsk(null) }]} />
       )}
     </div>

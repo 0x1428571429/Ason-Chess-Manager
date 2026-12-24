@@ -96,6 +96,18 @@ export function pairingBlock(rounds: Round[]):
   return older ? { adjourned: older } : null;
 }
 
+/**
+ * Which of the three warnings a change to a past round gets (FIDE C.04.2 4.3):
+ * 1, the next round is paired and not begun; 2, the change still feeds a
+ * pairing; 3, found later than that. `round` counts from 0.
+ */
+export function pastCase(rounds: Round[], round: number): 1 | 2 | 3 {
+  const later = rounds.length - 1 - round;
+  const begun = rounds[rounds.length - 1].boards.some((b) => b.result);
+  if (later === 1) return begun ? 2 : 1;
+  return later === 2 && !begun ? 2 : 3;
+}
+
 export function firstAdjourned(rounds: Round[]) {
   for (let round = 0; round < rounds.length; round++) {
     const board = rounds[round].boards.findIndex((b) => b.result === 'adjourned');

@@ -10,7 +10,7 @@ export async function event(rounds = 1, players = 10) {
   const core = await loadCore(new Uint8Array(wasm).buffer);
   const send = <T = Tournament[]>(name: string, args: object = {}) => core<T>({ [name]: args });
   send('load', { all: [] });
-  send('create', { name: 'T', system: 'swiss', rounds: 5 });
+  send('create', { name: 'T', system: 'swiss', rounds: Math.max(5, rounds) });
   send('add_players', { index: 0, text: Array.from({ length: players }, (_, i) => `Player ${i + 1}, ${2400 - i}`).join('\n') });
   for (let round = 0; round < rounds; round++) {
     const all = send('pair', { index: 0 });
