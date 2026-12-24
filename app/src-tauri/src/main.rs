@@ -380,7 +380,7 @@ fn set_sharing(app: tauri::AppHandle, index: Option<usize>, registration: bool) 
     *server = None;
     if let Some(index) = index {
         let handle = app.clone();
-        let source = move || handle.state::<Store>().read(index, |t| t.published().to_string()).ok();
+        let source = move || handle.state::<Store>().read(index, |t| op_publish::record::shared(t).to_string()).ok();
         let registration = registration.then(|| {
             let handle = app.clone();
             let take = move |player| handle.state::<Store>().register(index, player);

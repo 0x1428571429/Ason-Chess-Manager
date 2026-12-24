@@ -706,6 +706,6 @@ export const fr: Record<Key, string> = {
   onlineScan: "Scannez avec l'application mobile",
   badUploadSettings: "Impossible de lire publish-upload.json sur cet ordinateur.",
   hideNames: "Masquer des noms de joueurs",
-  hideNamesHint: "Un joueur coché est envoyé à l’application mobile sans nom, classement ni identifiant FIDE. Les appariements et les points restent. Rien ne change dans ce logiciel ni sur papier. Ce qui a déjà été enregistré ou envoyé ne peut pas être repris. La page de résultats pour les navigateurs du réseau local affiche toujours tous les noms.",
+  hideNamesHint: "Un joueur coché est envoyé à l’application mobile sans nom, classement ni identifiant FIDE. Les appariements et les points restent. Rien ne change dans ce logiciel ni sur papier. Ce qui a déjà été enregistré ou envoyé ne peut pas être repris. La page de résultats du réseau local les masque aussi. Les fichiers exportés les affichent toujours.",
   hideNamesChanged: "La liste des joueurs a changé. Vérifiez-la, puis cochez.",
 };

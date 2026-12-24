@@ -67,6 +67,19 @@ pub fn hidden(t: &Tournament) -> Vec<bool> {
     now.iter().map(|k| record.hidden.contains(&k.id)).collect()
 }
 
+/// `Tournament::published`, for the results page on the local network, with
+/// nothing that says who a hidden player is.
+pub fn shared(t: &Tournament) -> serde_json::Value {
+    let mut data = t.published();
+    for (place, _) in hidden(t).into_iter().enumerate().filter(|(_, hidden)| *hidden) {
+        // Named one by one, like there: what is not copied here is not shown.
+        data["players"][place] = serde_json::json!({
+            "number": place + 1, "name": "—", "title": "", "rating": null, "federation": "", "fideId": null,
+        });
+    }
+    data
+}
+
 /// The record with the player at `place` hidden or shown again. Kept with the
 /// tournament, it applies to whatever is handed out from then on.
 pub fn hide(t: &Tournament, place: usize, hidden: bool) -> Result<Option<Published>, event::Error> {
@@ -497,5 +510,30 @@ mod tests {
         let start = std::time::Instant::now();
         assert_eq!(hidden(&all[0]).iter().filter(|h| **h).count(), 1);
         assert!(start.elapsed().as_secs() < 2, "{:?}", start.elapsed());
+    }
+
+    #[test]
+    fn the_local_results_page_hides_the_same_players_and_changes_nothing_else() {
+        let mut t = event("Junior", &["Other"]);
+        let mut child = rated("Zoe Secretname", 1234);
+        child.fide_id = Some(987_654_321);
+        child.title = "WCM".to_owned();
+        child.federation = "XQZ".to_owned();
+        t.add_players(vec![child]).unwrap();
+        t.pair_next_round().unwrap();
+        assert_eq!(shared(&t), t.published());
+        let place = t.players.iter().position(|p| p.name == "Zoe Secretname").unwrap();
+        secret(&mut t, place);
+        let (open, closed) = (t.published(), shared(&t));
+        let text = closed.to_string();
+        for leak in ["Secretname", "987654321", "1234", "WCM", "XQZ"] {
+            assert!(open.to_string().contains(leak), "{leak}");
+            assert!(!text.contains(leak), "{leak} leaked");
+        }
+        assert_eq!(closed["players"][1 - place], open["players"][1 - place]);
+        for key in ["rounds", "standings", "name", "info"] {
+            assert_eq!(closed[key], open[key], "{key}");
+        }
+        assert_eq!(closed["players"][place].as_object().unwrap().keys().collect::<Vec<_>>(), open["players"][place].as_object().unwrap().keys().collect::<Vec<_>>());
     }
 }

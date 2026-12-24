@@ -706,6 +706,6 @@ export const de: Record<Key, string> = {
   onlineScan: "Mit der Handy-App scannen",
   badUploadSettings: "publish-upload.json auf diesem Computer ist nicht lesbar.",
   hideNames: "Spielernamen verbergen",
-  hideNamesHint: "Ein angekreuzter Spieler geht ohne Namen, Wertungszahl und FIDE-ID an die Handy-App. Paarungen und Punkte bleiben. In diesem Programm und auf Papier ändert sich nichts. Bereits Gespeichertes oder Gesendetes lässt sich nicht zurückholen. Die Ergebnisseite für Browser im lokalen Netz zeigt weiterhin alle Namen.",
+  hideNamesHint: "Ein angekreuzter Spieler geht ohne Namen, Wertungszahl und FIDE-ID an die Handy-App. Paarungen und Punkte bleiben. In diesem Programm und auf Papier ändert sich nichts. Bereits Gespeichertes oder Gesendetes lässt sich nicht zurückholen. Die Ergebnisseite im lokalen Netz verbirgt sie ebenfalls. Exportierte Dateien zeigen sie weiterhin.",
   hideNamesChanged: "Die Spielerliste hat sich geändert. Bitte erneut prüfen und ankreuzen.",
 };

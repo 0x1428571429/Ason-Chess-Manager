@@ -209,7 +209,8 @@ to untick: one name too few is better than one given away.
 This changes only what is published from then on. Copies already saved or passed
 on keep the name. Free text such as the event's name or the prizes is published
 as written. The older way of sharing on the local network, its results page and
-`data.json`, shows the players as it always did. A tick belongs to one tournament.
+`data.json`, shows a ticked player as `—` with nothing else about them, and
+everyone else as before. Exported files and printouts keep every name. A tick belongs to one tournament.
 
 ## The public list
 
