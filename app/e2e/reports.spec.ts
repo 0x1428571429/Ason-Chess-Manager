@@ -78,11 +78,11 @@ test('Ctrl+P opens the list of the view on screen, and the keys walk the window 
     return at.closest('label')?.firstChild?.textContent?.trim() || at.closest('label')?.textContent?.trim() || at.textContent?.trim();
   });
   const walk: (string | undefined)[] = [];
-  for (let i = 0; i < 9; i++) {
+  for (let i = 0; i < 13; i++) {
     await page.keyboard.press('Tab');
     walk.push(await focused());
   }
-  expect(walk).toEqual(['轮次', '打印机', '纸张', '字号', '列：选择…', '页眉（赛事名、日期、标志）', '页脚（裁判长签名栏、页码）', '份数', '取消']);
+  expect(walk).toEqual(['轮次', '打印机', '纸张', '字号', '列：选择…', '页眉（赛事名、日期、标志）', '页脚（裁判长签名栏、页码）', '装订留边', '双面打印', '徽标用彩色', '张贴版（大字）', '份数', '取消']);
   await page.keyboard.press('Escape');
   await expect(center(page)).toHaveCount(0);
   await tab(page, '排名');
@@ -262,7 +262,10 @@ test('S13-T02 Chinese names come out in the printed pages', async ({ page }) => 
 });
 
 test('S13-T06 T-F13 the cross table and a ranking with five tie-breaks', async ({ page }) => {
-  await start(page, await ranked());
+  await start(page, await ranked((t) => {
+    const five = [['BH', 'C1'], ['BH', 'NONE'], ['SB', 'NONE'], ['WIN', 'NONE'], ['DE', 'NONE']];
+    Object.assign(t, { tieBreaks: five.map(([code, modifier]) => ({ code, modifier })) });
+  }));
   await tab(page, '排名');
   await menu(page, '交叉表');
   await print(page);
@@ -277,7 +280,7 @@ test('S13-T06 T-F13 the cross table and a ranking with five tie-breaks', async (
   await print(page);
   await paper(page);
   const heads = await page.evaluate(() => Array.from(document.getElementById('print-host')!.shadowRoot!.querySelectorAll('th'), (th) => th.textContent));
-  expect(heads.slice(heads.indexOf('积分') + 1).length).toBeGreaterThanOrEqual(5);
+  expect(heads.slice(heads.indexOf('积分') + 1)).toHaveLength(5);
   if (golden) {
     await page.emulateMedia({ media: 'print' });
     await expect(page).toHaveScreenshot('standings.png', { fullPage: true, ...EXACT });

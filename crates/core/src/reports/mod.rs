@@ -8,6 +8,7 @@ mod html;
 pub(crate) mod lists;
 mod prizes;
 
+pub(crate) use files::scoring;
 pub(crate) use lists::{age_in, birth_year};
 pub use lists::{age_group, columns, groups, notes, written, Reference, MISSING_COLUMNS};
 
@@ -80,15 +81,24 @@ pub struct Layout {
     /// 0 is as many as fit.
     pub rows_per_page: u32,
     pub group_per_page: bool,
+    /// Logos keep their colours; everything else is black and grey.
+    pub color: bool,
+    /// A wider left edge, for binding.
+    pub binding: bool,
+    /// Both sides of the leaf: mirrored edges, each report on a new leaf.
+    pub duplex: bool,
+    /// Big type and the few columns a wall needs.
+    pub poster: bool,
 }
 
 impl Default for Layout {
     fn default() -> Self {
         Layout {
-            paper: String::new(), orientation: String::new(), margin: 10.0, serif: false, size: 10.0,
+            paper: String::new(), orientation: String::new(), margin: 15.0, serif: false, size: 8.5,
             header: true, footer: true, header_text: String::new(), footer_text: String::new(),
             signature: true, page_numbers: true, generated_by: true,
             logo_left: String::new(), logo_right: String::new(), rows_per_page: 0, group_per_page: false,
+            color: false, binding: false, duplex: false, poster: false,
         }
     }
 }
@@ -137,6 +147,10 @@ pub struct Request {
     pub qr: String,
     /// A CSV file ends with the notes.
     pub comments: bool,
+    /// A CSV for programs: fixed English column names (S34 §5.2).
+    pub machine: bool,
+    /// The sign between a number and its fraction; "." when empty.
+    pub decimal: String,
     /// The preview draws only the first pages; 0 draws all.
     pub max_pages: u32,
 }
@@ -232,6 +246,37 @@ pub struct Output {
     /// Pages of the printed form.
     pub pages: u32,
     pub empty: Option<String>,
+    /// Names the printed form has no letters for; no page is made then.
+    pub unprintable: Vec<Unprintable>,
+}
+
+/// A name no font can show, and the line of its list, from 1.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct Unprintable {
+    pub name: String,
+    pub row: u32,
+}
+
+/// Private-use and non-characters: no font that comes with a program has them.
+fn no_glyph(c: char) -> bool {
+    matches!(c, '\u{e000}'..='\u{f8ff}' | '\u{f0000}'..='\u{10ffff}' | '\u{fdd0}'..='\u{fdef}') || c as u32 & 0xfffe == 0xfffe
+}
+
+fn unprintable(tables: &[Table]) -> Vec<Unprintable> {
+    let mut found: Vec<Unprintable> = Vec::new();
+    for table in tables {
+        for (row, cells) in table.rows.iter().enumerate() {
+            for (cell, column) in cells.iter().zip(&table.columns) {
+                let named = matches!(column.key.as_str(), "name" | "white" | "black" | "opponent");
+                if let Cell::Text(text) = cell {
+                    if named && text.chars().any(no_glyph) && !found.iter().any(|u| u.name == *text) {
+                        found.push(Unprintable { name: text.clone(), row: row as u32 + 1 });
+                    }
+                }
+            }
+        }
+    }
+    found
 }
 
 impl Tournament {
@@ -242,11 +287,16 @@ impl Tournament {
     pub fn report(&self, request: &Request, format: Format) -> Output {
         let tables: Vec<Table> = request.items.iter().map(|item| self.report_table(request, item)).collect();
         let empty = tables.iter().all(|t| t.empty.is_some()).then(|| tables.first().and_then(|t| t.empty.clone())).flatten();
-        let mut out = Output { extension: "html", text: String::new(), bytes: Vec::new(), pages: 0, empty };
+        let mut out = Output { extension: "html", text: String::new(), bytes: Vec::new(), pages: 0, empty, unprintable: Vec::new() };
         match format {
-            Format::Html => (out.text, out.pages) = html::document(self, request, &tables),
+            Format::Html => {
+                out.unprintable = unprintable(&tables);
+                if out.unprintable.is_empty() {
+                    (out.text, out.pages) = html::document(self, request, &tables);
+                }
+            }
             Format::Text => (out.text, out.extension) = (files::text(&tables), "txt"),
-            Format::Csv => (out.text, out.extension) = (files::csv(&tables, request.comments), "csv"),
+            Format::Csv => (out.text, out.extension) = (files::csv(&tables, request.comments, request.machine), "csv"),
             Format::Xlsx => (out.bytes, out.extension) = (files::xlsx(self, request, &tables), "xlsx"),
             Format::Catalog => (out.text, out.extension) = (catalog(self, request).to_string(), "json"),
             Format::Json => (out.text, out.extension) = (serde_json::json!(tables).to_string(), "json"),

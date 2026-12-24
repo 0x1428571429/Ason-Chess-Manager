@@ -1,0 +1,68 @@
+.osm-report{color:#000;background:#fff;line-height:1.3}
+.osm-report *{box-sizing:border-box;margin:0;padding:0}
+.osm-report .page{display:flex;flex-direction:column;overflow:hidden;break-after:page;background:#fff;letter-spacing:0;font-variant-numeric:tabular-nums}
+.osm-report .page:last-child{break-after:auto}
+.osm-report .page>header{display:flex;align-items:center;gap:3mm;padding-bottom:1mm;margin-bottom:1.5mm;border-bottom:.5pt solid #000;text-align:center}
+.osm-report .page>header img{max-height:12mm;max-width:30mm}
+.osm-report.grey .page img:not([src^="data:image/svg"]){filter:grayscale(1)}
+.osm-report .titles{flex:1;min-width:0}
+.osm-report .name{font-size:12pt;font-weight:600;line-height:1.2}
+.osm-report .where{font-size:7pt;line-height:1.2}
+.osm-report .report{text-align:center;margin-bottom:2mm}
+.osm-report .title{font-size:14pt;font-weight:600;line-height:1.2}
+.osm-report .about,.osm-report .own{font-size:8pt;line-height:1.25}
+.osm-report .own svg{width:16mm;height:16mm;vertical-align:middle}
+.osm-report .poster .title{font-size:24pt}
+.osm-report .poster .round{font-size:24pt;font-weight:700;line-height:1.2;text-align:start}
+.osm-report table{width:100%;border-collapse:collapse;font-size:1em;border-bottom:1pt solid #000}
+.osm-report th,.osm-report td{border:0;border-bottom:.25pt solid #bfbfbf;padding:0 3pt;text-align:start;white-space:nowrap;height:var(--line);font-size:1em;line-height:1.2}
+.osm-report .tight th,.osm-report .tight td{padding:0 1.5pt}
+.osm-report th{border-top:1pt solid #000;border-bottom:.5pt solid #000;font-weight:600}
+.osm-report td.n,.osm-report th.n{text-align:end}
+.osm-report td.c{text-align:center}
+.osm-report .wrap{display:inline-block;white-space:normal;overflow-wrap:anywhere;vertical-align:middle}
+.osm-report tr.group td{font-weight:700;border-bottom:.5pt solid #000}
+.osm-report .columns{display:flex;gap:2em;align-items:flex-start}
+.osm-report .columns>table{flex:1;min-width:0}
+.osm-report .columns.c2>table:only-child{flex:0 0 calc(50% - 1em)}
+.osm-report .empty{margin:auto;font-size:1.4em;color:#4d4d4d}
+/* A font's box is taller than its line: these keep it off the margins. */
+.osm-report .page>:first-child{padding-top:1mm}
+.osm-report .page>footer{margin-top:auto;padding-top:1mm;padding-bottom:.5mm}
+.osm-report .note{font-size:8pt}
+.osm-report .sign{display:flex;margin-top:1em;font-size:8.5pt}
+.osm-report .sign div{flex:1;white-space:nowrap}
+.osm-report .sign span{display:inline-block;width:45mm;max-width:75%;border-bottom:.5pt solid #000;margin-inline-start:2mm}
+.osm-report .meta{display:flex;justify-content:space-between;gap:4mm;font-size:7pt;line-height:1.2;color:#4d4d4d;margin-top:1mm}
+.osm-report .cards{flex:1;min-height:0;display:grid;gap:4mm}
+.osm-report .cards.per1{grid-template:100%/100%}
+.osm-report .cards.per2{grid-template:100%/1fr 1fr}
+.osm-report .cards.per8{grid-template-columns:1fr 1fr;grid-template-rows:repeat(4,1fr)}
+.osm-report .cards.per10{grid-template-rows:repeat(10,1fr)}
+.osm-report .cards article{min-height:0;overflow:hidden;display:flex;flex-direction:column;justify-content:space-between}
+.osm-report .game-card{border:.3mm dashed #4d4d4d;padding:3mm}
+.osm-report .game-card header,.osm-report .game-card footer,.osm-report .scoresheet header,.osm-report .scoresheet footer,.osm-report .certificate footer{display:flex;justify-content:space-between;gap:3mm}
+.osm-report .game-card footer span{flex:1;border-top:.3mm solid #000;font-size:.85em}
+.osm-report .side{display:flex;gap:2mm;align-items:baseline}
+.osm-report .side span{width:3.5em;flex:none}
+.osm-report .side strong{flex:1;font-size:1.15em}
+.osm-report .side i{width:14mm;height:6mm;border:.3mm solid #000;flex:none}
+.osm-report .game-card p{text-align:center;font-size:1.2em}
+.osm-report .slip-card{border-bottom:.3mm dashed #4d4d4d;justify-content:center!important;gap:1mm}
+.osm-report .slip-card div{display:flex;justify-content:space-between;gap:4mm}
+.osm-report .slip-card b{font-size:1.3em}
+.osm-report .moves-pair{display:flex;gap:3mm;flex:1;min-height:0;margin:2mm 0}
+.osm-report .moves-pair table{height:100%;font-size:.85em}
+.osm-report .moves th,.osm-report .moves td{border:.2mm solid #4d4d4d;height:auto;line-height:1}
+.osm-report .moves td:first-child,.osm-report .moves th:first-child{width:2.6em;text-align:center}
+.osm-report .scoresheet footer span{flex:1;border-top:.3mm solid #000;font-size:.85em;padding-top:4mm}
+.osm-report .tent .half{height:50%;display:flex;align-items:center;justify-content:center;gap:14mm}
+.osm-report .tent .over{transform:rotate(180deg);border-top:.3mm dashed #4d4d4d}
+.osm-report .tent b{font-size:72pt}
+.osm-report .tent p{font-size:30pt;font-weight:700}
+.osm-report .tent i{display:inline-block;width:.6em;height:.6em;border:.5mm solid #000;margin-inline-end:.4em}
+.osm-report .tent i.black{background:#000;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+.osm-report .certificate{border:1.2mm double #4d4d4d;padding:14mm;text-align:center;justify-content:space-around!important}
+.osm-report .certificate h2{font-size:36pt;letter-spacing:.1em}
+.osm-report .certificate p{font-size:18pt}
+.osm-report .certificate p.who{font-size:30pt;font-weight:700}
