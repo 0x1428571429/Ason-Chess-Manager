@@ -225,6 +225,7 @@ export function Arrange({ t, index, tournament, run, round, setRound, shown, res
       <div className="toolbar">
         {!preset && <RoundStateLabel {...{ t, tournament }} round={number} />}
         {byHand && <span className="round-state warn">{t('manualMode')}</span>}
+        {!preset && <RelaxedNote {...{ t, index, tournament }} round={number} />}
         <span className="spacer" />
         {preset && <Btn variant="primary" onClick={onPair}>{t('pairRoundN', number)}</Btn>}
         {!preset && tournament.system === 'swiss' && <>
@@ -239,7 +240,6 @@ export function Arrange({ t, index, tournament, run, round, setRound, shown, res
       </div>
       {arrangement.clubsOver && (preset || last) && <p className="hint">{t('clubsOver', desk.clubRounds ?? 2)}</p>}
       {preset && <p className="hint">{t('emptyRound')}</p>}
-      {!preset && <RelaxedNote {...{ t, index, tournament }} round={number} />}
       <div className="arrange-main">
         <div className="arrange-table">
           <table>

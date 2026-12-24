@@ -14,4 +14,4 @@
 /* S27: the candidates for a seat filled by hand. */
 .candidates { overflow: auto; margin-top: 12px; }
 .candidates tr.barred { color: var(--muted); }
-.hint.relaxed { display: flex; align-items: center; gap: 8px; }
+.hint.relaxed { display: inline-flex; align-items: center; gap: 8px; margin: 0; }
