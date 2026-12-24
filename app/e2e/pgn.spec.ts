@@ -69,6 +69,7 @@ test('T-C-157 and T04: the five diagnoses word for word, and no recorded result 
     '找不到对应的对局：白方 Wang Wei，黑方 Li Si。',
     '第 23 步白方 Nxe5 不合法。',
   ]) await expect(said.getByText(message, { exact: true })).toBeVisible();
+  await expect(said.getByText('第 23 步白方 Nxe5 不合法。')).toHaveClass(/error/);
   await expect(said.getByRole('status')).toHaveText('匹配 4 · 未匹配 1 · 结果不一致 1');
   await expect(said.getByRole('radio', { name: '保留录入' })).toBeChecked();
   // Only the game whose result differs goes in without the arbiter saying more.
@@ -107,6 +108,9 @@ test('T07: the viewer steps with the arrows, Home and End', async ({ page }) => 
   await shows('P', '', '');
   await page.keyboard.press('ArrowLeft');
   await shows('P', '', '');
+  // The page behind stays where it was: the app's own shortcuts wait.
+  await page.keyboard.press('F7');
+  await expect(page.getByRole('dialog', { name: '录成绩' })).toHaveCount(0);
   await viewer.getByRole('button', { name: '关闭' }).click();
   await expect(viewer).toBeHidden();
 });

@@ -149,8 +149,8 @@ export function App() {
   // The shortcuts arbiters know: F5 ranking, F6 pair, F7 results.
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      // The result window and the questions have their own keys.
-      if (entering || gate || absent) return;
+      // The result window, the questions and the PGN windows have their own keys.
+      if (entering || gate || absent || document.querySelector('.pgn-dialog[open]')) return;
       // The desktop's own shortcut for settings.
       const chord = chordOf(event);
       const action = actionOf(loadBindings(), chord);

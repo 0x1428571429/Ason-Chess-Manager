@@ -105,7 +105,7 @@ export function PgnImport({ t, index, tournament, run, round, onClose }: {
       })();
       return (
         <li key={p.kind}>
-          <span>{said}</span>
+          <span className={p.kind === 'illegal' || p.kind === 'broken' || p.kind === 'badFen' ? 'error' : undefined}>{said}</span>
           {p.kind === 'colours' && radios(i, 'useTable', t('pgnSkip'), t('pgnUseTable'))}
           {p.kind === 'result' && radios(i, 'takeResult', t('pgnKeep'), t('pgnTake'))}
           {(p.kind === 'variant' || (p.kind === 'round' && lenient)) && box(i, 'confirm', t('pgnConfirm'))}
