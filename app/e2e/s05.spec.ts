@@ -100,6 +100,7 @@ test('S05-E06: an engine that gives up is quoted, and round 6 is not paired', as
   await page.getByRole('button', { name: '直接编排' }).click();
   const failed = page.getByRole('alertdialog', { name: '引擎没能生成本轮配对' });
   await expect(failed.getByText('引擎没能生成本轮配对：no valid pairing。可以检查缺席名单后重试，或转入手工配对。', { exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: '第 6 轮', exact: true })).toHaveCount(0);
   await failed.getByRole('button', { name: '手工配对' }).click();
   await expect(failed).toHaveCount(0);
 });
