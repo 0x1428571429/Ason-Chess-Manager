@@ -298,7 +298,12 @@ export function Players({ t, index, tournament, run, exportFile, fail, onAbsence
       {blocked && <Translated t={t} asked={blocked} />}
       {menu && (
         <div className="context" onClick={() => setMenu(null)} onContextMenu={(e) => { e.preventDefault(); setMenu(null); }}>
-          <ul role="menu" style={{ left: menu.x, top: menu.y }}>
+          <ul role="menu" style={{ left: menu.x, top: menu.y }} ref={(list) => {
+            // Right-clicked near an edge, the menu stays inside the window.
+            if (!list) return;
+            list.style.left = `${Math.max(0, Math.min(menu.x, innerWidth - list.offsetWidth - 4))}px`;
+            list.style.top = `${Math.max(0, Math.min(menu.y, innerHeight - list.offsetHeight - 4))}px`;
+          }}>
             {(['absences', stateOf(tournament, tournament.players[menu.number - 1]) === 'withdrawn' ? 'reinstate' : 'withdrawMenu'] as const).map((key) => (
               <li key={key} role="menuitem" onClick={() => onAbsences(menu.number)}>{t(key)}</li>
             ))}

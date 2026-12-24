@@ -76,6 +76,8 @@ test('S08-E04 T-C-74: a very similar player is asked about, and may be left out 
     await page.locator('.paste').getByRole('button', { name: '添加' }).click();
     await expect(page.getByText('名单里已有一位很像的选手：Zhang San（2012，#1）。')).toBeVisible();
     await page.getByRole('button', { name: button }).click();
+    // The box empties once the answer has been acted on.
+    await expect(paste).toHaveValue('');
     await expect.poll(async () => (await saved(page)).players.length).toBe(count);
   }
 });
