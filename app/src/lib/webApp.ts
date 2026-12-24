@@ -73,7 +73,7 @@ async function ask<T>(command: string, args: Record<string, unknown>): Promise<T
   return new Promise((done, failed) => {
     waiting.set(id, (reply) => {
       // A read by the writing tab changes nothing the others would have to read.
-      if (!screen && !/^(list|save_status|shelf_read)$/.test(command)) void owner.then((mine) => { if (mine) others.postMessage('saved'); });
+      if (!screen && !/^(list|save_status|shelf_read|organize_read)$/.test(command)) void owner.then((mine) => { if (mine) others.postMessage('saved'); });
       if (reply.error !== undefined) return failed(reply.error);
       done(reply.value as T);
     });

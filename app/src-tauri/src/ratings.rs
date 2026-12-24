@@ -94,6 +94,11 @@ impl Lists {
         Ok(held)
     }
 
+    /// The lists as they are, for a look.
+    pub fn with<T>(&self, app: &AppHandle, f: impl FnOnce(&Library) -> T) -> Result<T, String> {
+        Ok(f(self.open(app)?.as_ref().ok_or("engine")?))
+    }
+
     /// Makes a change and keeps it only once it is on disk.
     pub fn change<T>(&self, app: &AppHandle, f: impl FnOnce(&mut Library) -> Result<T, &'static str>) -> Result<T, String> {
         let mut held = self.open(app)?;

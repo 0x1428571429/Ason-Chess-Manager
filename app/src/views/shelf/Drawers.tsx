@@ -1,5 +1,6 @@
 import type { Tournament } from '../../lib/api';
 import type { Translate } from '../../lib/i18n';
+import type { Organizing } from '../organize/Organizing';
 import { change } from '../../lib/shelf';
 import { Btn } from '../../components/ui';
 import { Bin } from './Bin';
@@ -11,13 +12,14 @@ export type Drawer = 'history' | 'files' | 'bin';
 interface Props {
   t: Translate; open?: Drawer; all: Tournament[]; index: number; tournament?: Tournament; readOnly: boolean;
   onData: (all: Tournament[]) => void; onOpened: (all: Tournament[]) => void; onClose: () => void;
+  onOrganize: (open: Organizing) => void;
 }
 
 /** The windows of S14 that lie over the page. */
-export function Drawers({ t, open, all, index, tournament, readOnly, onData, onOpened, onClose }: Props) {
+export function Drawers({ t, open, all, index, tournament, readOnly, onData, onOpened, onClose, onOrganize }: Props) {
   if (open === 'history' && tournament) return <History {...{ t, index, tournament, onData, onClose }} locked={readOnly || !!tournament.archived} />;
   if (open === 'files') {
-    return <Files {...{ t, index, tournament, onData, onClose }} locked={readOnly} onOpened={(next) => { onClose(); onOpened(next); }} />;
+    return <Files {...{ t, index, tournament, onData, onClose, onOrganize }} locked={readOnly} onOpened={(next) => { onClose(); onOpened(next); }} />;
   }
   if (open === 'bin') return <Bin {...{ t, all, onData, onClose }} locked={readOnly} />;
   return null;

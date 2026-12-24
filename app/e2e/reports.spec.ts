@@ -198,12 +198,14 @@ test('S13 T-C-83 optional columns, those not kept shown with the reason, and a t
   await menu(page, '排名表');
   await center(page).getByRole('button', { name: '列：选择…' }).click();
   for (const column of ['club', 'sex', 'bonus', 'opponentAverage', 'performance']) await center(page).locator(`li[data-column="${column}"] input`).check();
-  for (const column of ['nationalTitle', 'nationalRating', 'grade', 'ratingChange']) {
-    await expect(center(page).locator('li.off').filter({ hasText: { nationalTitle: '本国称号', nationalRating: '本国等级分', grade: '棋手级别', ratingChange: '等级分变化' }[column] })).toContainText('本版本还没有记录这一项');
+  for (const column of ['nationalTitle', 'grade', 'ratingChange']) {
+    await expect(center(page).locator('li.off').filter({ hasText: { nationalTitle: '本国称号', grade: '棋手级别', ratingChange: '等级分变化' }[column] })).toContainText('本版本还没有记录这一项');
   }
   for (const head of ['俱乐部', '性别', '附加分', '对手平均分', '表现分']) await expect(sheet(page).locator('th').filter({ hasText: head })).toHaveCount(1);
   await page.keyboard.press('Escape');
   await page.getByRole('button', { name: '存为模板' }).click();
+  await page.getByRole('dialog', { name: '另存为模板' }).getByRole('button', { name: '保存' }).click();
+  await expect(page.getByRole('dialog', { name: '另存为模板' })).toBeHidden();
   const carried = await page.evaluate(() => (JSON.parse(localStorage.getItem('templates')!) as { print: { columns: { standings: string[] } } }[])[0].print.columns.standings);
   expect(carried).toEqual(expect.arrayContaining(['club', 'sex', 'bonus', 'opponentAverage', 'performance']));
 });

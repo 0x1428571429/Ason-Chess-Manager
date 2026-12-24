@@ -99,6 +99,14 @@ export const keepLayout = (list: List, change: Partial<Layout>) => write(`layout
 export const columnsFor = (list: List) => read<string[] | null>(`columns.${list}`, null) ?? templateFor(list).columns[list] ?? [];
 export const keepColumns = (list: List, columns: string[]) => write(`columns.${list}`, columns);
 
+/** Lists about players, whose saved file may take any profile field (S11). */
+export const PLAYER_LISTS: readonly string[] = ['startingList', 'alphabetical', 'federations', 'clubs', 'signIn'];
+/** Contact details and dates of birth: never taken along unless asked for. */
+export const PRIVATE_COLUMNS: readonly string[] = ['birth', 'contact', 'answers', 'reference'];
+/** The fields chosen for each kind of file, apart from the printed columns. */
+export const fieldsFor = (format: string, list: List) => read<string[] | null>(`fields.${format}.${list}`, null) ?? [];
+export const keepFields = (format: string, list: List, fields: string[]) => write(`fields.${format}.${list}`, fields);
+
 export const presetColumns = (preset: 'sm' | 'compact' | 'full', all: string[], usual: string[]) => {
   if (preset === 'sm') return usual;
   if (preset === 'full') return all;
@@ -154,7 +162,7 @@ const COLUMNS: Record<string, Key> = {
   state: 'status', opponentPoints: 'opponentPoints',
   item: 'colItem', value: 'colValue', whiteColours: 'colWhiteColours', blackColours: 'colBlackColours',
   whiteDifference: 'colWhiteDifference', blackDifference: 'colBlackDifference', whiteFloats: 'colWhiteFloats',
-  blackFloats: 'colBlackFloats', rematch: 'colRematch', nationalTitle: 'colNationalTitle', nationalRating: 'colNationalRating',
+  blackFloats: 'colBlackFloats', rematch: 'colRematch', nationalTitle: 'colNationalTitle', nationalRating: 'colNationalRating', latinName: 'latinName', nationalId: 'fieldNationalId', contact: 'contact', answers: 'fieldAnswers', reference: 'reference',
   grade: 'colGrade', ratingChange: 'colRatingChange',
   prize: 'colPrize', amount: 'colAmount', note: 'colNote', derivation: 'colDerivation', rule: 'colRule',
   tiedWith: 'colTiedWith', received: 'colReceived', unawarded: 'colUnawarded',

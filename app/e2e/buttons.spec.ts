@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { zh } from '../src/locales/zh';
+import { zh as sheet } from '../src/locales/sheet/zh';
 import { event, open } from './event';
 
 /** A merge that keeps one side of a screen drops the other side's buttons without any other test noticing. */
@@ -19,6 +20,10 @@ test('every screen keeps its print, export and round buttons', async ({ page }) 
 test('a player list saved by Windows as Windows-1252 keeps its accents', async ({ page }) => {
   await open(page, await event(0));
   await page.getByRole('tab', { name: zh.players }).click();
-  await page.locator('input[type=file][accept=".csv,.txt"]').setInputFiles({ name: 'p.csv', mimeType: 'text/csv', buffer: Buffer.from('Jürgen Müller, 1900\r\n', 'latin1') });
+  await page.getByRole('button', { name: sheet.importOpen }).click();
+  const box = page.getByRole('dialog', { name: sheet.importTitle });
+  await box.locator('input[type=file]').setInputFiles({ name: 'p.csv', mimeType: 'text/csv', buffer: Buffer.from('Jürgen Müller, 1900\r\n', 'latin1') });
+  await box.getByRole('button', { name: sheet.importRun, exact: true }).click();
+  await expect(box).toBeHidden();
   await expect(page.getByText('Jürgen Müller')).toBeVisible();
 });

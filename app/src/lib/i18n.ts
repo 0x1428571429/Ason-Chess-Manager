@@ -17,15 +17,24 @@ import { de as shelf_de } from '../locales/shelf/de';
 import { fr as shelf_fr } from '../locales/shelf/fr';
 import { ar as shelf_ar } from '../locales/shelf/ar';
 import { hi as shelf_hi } from '../locales/shelf/hi';
+import { en as sheet_en } from '../locales/sheet/en';
+import { zh as sheet_zh } from '../locales/sheet/zh';
+import { zhHant as sheet_zhHant } from '../locales/sheet/zh-Hant';
+import { es as sheet_es } from '../locales/sheet/es';
+import { ru as sheet_ru } from '../locales/sheet/ru';
+import { de as sheet_de } from '../locales/sheet/de';
+import { fr as sheet_fr } from '../locales/sheet/fr';
+import { ar as sheet_ar } from '../locales/sheet/ar';
+import { hi as sheet_hi } from '../locales/sheet/hi';
 import { NAMES, isRtl, resolveLanguage, type Language } from './languages';
 
-export type Key = Base | keyof typeof shelf_en;
+export type Key = Base | keyof typeof shelf_en | keyof typeof sheet_en;
 export type { Language };
 export { resolveLanguage };
 
 const TEXT: Record<Language, Record<Key, string>> = {
-  en: { ...en, ...shelf_en }, zh: { ...zh, ...shelf_zh }, 'zh-Hant': { ...zhHant, ...shelf_zhHant }, es: { ...es, ...shelf_es },
-  ru: { ...ru, ...shelf_ru }, de: { ...de, ...shelf_de }, fr: { ...fr, ...shelf_fr }, ar: { ...ar, ...shelf_ar }, hi: { ...hi, ...shelf_hi },
+  en: { ...en, ...shelf_en, ...sheet_en }, zh: { ...zh, ...shelf_zh, ...sheet_zh }, 'zh-Hant': { ...zhHant, ...shelf_zhHant, ...sheet_zhHant }, es: { ...es, ...shelf_es, ...sheet_es },
+  ru: { ...ru, ...shelf_ru, ...sheet_ru }, de: { ...de, ...shelf_de, ...sheet_de }, fr: { ...fr, ...shelf_fr, ...sheet_fr }, ar: { ...ar, ...shelf_ar, ...sheet_ar }, hi: { ...hi, ...shelf_hi, ...sheet_hi },
 };
 
 export const LANGUAGES = Object.fromEntries(

@@ -2,7 +2,7 @@
 // desktop app does with its file.
 import { commit, read, readAt, readCopy, readLog, savedAt, write as put, type Out } from './browserStore';
 import { loadCore, type Core } from './core';
-import { rating } from './ratingWorker';
+import { load as loadLists, rating, wantsLists } from './ratingWorker';
 import { stamp, withCopy } from './shelfWorker';
 
 export type ToApp = { start: { wasm: string; readOnly: boolean } } | { id: number; command: string; args: object };
@@ -11,7 +11,7 @@ export type FromApp = { id: number; value?: unknown; error?: string };
 /** Commands that leave the data as it was. */
 const READS = new Set(['list', 'changes', 'qr_code', 'preview_trf', 'trf_check', 'engine_says', 'check_adjust',
   'verify_round', 'checks', 'checklist', 'pgn_preview', 'pgn_view', 'standings_after', 'explain', 'player_card',
-  'statistics', 'report', 'export', 'entered_names', 'number_changes', 'rating_query', 'shelf_read', 'category_view', 'pair_preview', 'pair_conflicts']);
+  'statistics', 'report', 'export', 'entered_names', 'number_changes', 'rating_query', 'shelf_read', 'organize_read', 'category_view', 'pair_preview', 'pair_conflicts']);
 /** How soon a write that failed is tried again. */
 const RETRY = 5000;
 
@@ -149,6 +149,7 @@ self.onmessage = async ({ data }: MessageEvent<ToApp>) => {
       } else {
         if (damaged !== null && !reads) throw 'badFile';
         if (command.startsWith('shelf')) args = await withCopy(args, async (copy) => pending.blobs.find(([of]) => of === copy)?.[1] ?? readCopy(copy));
+        if (wantsLists(command, args)) await loadLists(call, 'ratings');
         value = command.startsWith('rating_') ? await rating(call, command, args, 'ratings') : call<unknown>({ [command]: args });
         // The lists are stored apart from the events.
         if (!reads && command !== 'rating_manage' && command !== 'rating_import') {

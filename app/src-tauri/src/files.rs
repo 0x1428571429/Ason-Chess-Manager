@@ -40,6 +40,7 @@ pub fn save_card(app: tauri::AppHandle, name: String, extension: String, bytes: 
     let extension = match extension.as_str() {
         "png" => "card.png",
         "svg" => "card.svg",
+        "osmtpl" => "osmtpl",
         _ => "template.json",
     };
     download(&app, &name, extension, &bytes)

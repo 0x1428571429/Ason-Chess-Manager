@@ -4,9 +4,14 @@ use crate::reports::List;
 
 /// Columns that need data the program does not keep yet. They are offered
 /// nowhere; a template that names one is told so.
-pub const MISSING_COLUMNS: [&str; 4] = ["nationalTitle", "nationalRating", "grade", "ratingChange"];
+pub const MISSING_COLUMNS: [&str; 3] = ["nationalTitle", "grade", "ratingChange"];
 
-const PLAYER: [&str; 12] = ["number", "title", "name", "rating", "federation", "club", "fideId", "birth", "sex", "ageGroup", "type", "group"];
+/// A player's whole profile, for the export of every field (S11); the last
+/// three are what was typed into the entry form.
+const PLAYER: [&str; 18] = [
+    "number", "title", "name", "rating", "federation", "club", "fideId", "birth", "sex", "ageGroup", "type", "group",
+    "latinName", "nationalRating", "nationalId", "contact", "answers", "reference",
+];
 
 /// Every column a list can show, and those it shows unless told otherwise.
 pub fn columns(list: List) -> (Vec<&'static str>, Vec<&'static str>) {

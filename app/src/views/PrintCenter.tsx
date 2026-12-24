@@ -4,14 +4,14 @@ import type { Tournament } from '../lib/api';
 import { invoke } from '../lib/api';
 import type { Key, Language, Translate } from '../lib/i18n';
 import {
-  blurryLogo, catalog, CARDS, columnName, columnsFor, keepColumns, keepLayout, keepOptions, keepPack, layoutFor, LIST_NAMES, make,
+  blurryLogo, catalog, CARDS, columnName, columnsFor, fieldsFor, keepFields, PLAYER_LISTS, PRIVATE_COLUMNS, keepColumns, keepLayout, keepOptions, keepPack, layoutFor, LIST_NAMES, make,
   OF_A_RANKING, OF_A_ROUND, options, packFor, PACKS, presetColumns, printPages, save,
   type Catalog, type Item, type Layout, type List, type Made, type Output, type Pack,
 } from '../lib/print';
 import { Btn } from '../components/ui';
 
 /** What the window was opened for: one list of some, or a whole set. */
-export interface Ask { lists: readonly List[]; list: List; round?: number; pack?: Pack; group?: string }
+export interface Ask { lists: readonly List[]; list: List; round?: number; pack?: Pack; group?: string; output?: Output }
 
 const OUTPUTS: { value: Output; key: Key }[] = [
   { value: 'printer', key: 'outputPrinter' }, { value: 'pdf', key: 'outputPdf' }, { value: 'html', key: 'outputHtml' },
@@ -19,18 +19,21 @@ const OUTPUTS: { value: Output; key: Key }[] = [
 ];
 const PRESETS = [['sm', 'columnsSm'], ['compact', 'columnsCompact'], ['full', 'columnsFull']] as const;
 
-/** The columns of one list: which, and in which order. */
-function Columns({ t, list, known, onChange }: { t: Translate; list: List; known: Catalog; onChange: () => void }) {
+/** The columns of one list: which, and in which order. With a `format` they are
+ *  the fields of a saved file, `usual` being those the player table shows. */
+function Columns({ t, list, known, format, usual, onChange }: { t: Translate; list: List; known: Catalog; format?: string; usual?: string[]; onChange: () => void }) {
   const entry = known.lists.find((l) => l.list === list)!;
-  const kept = columnsFor(list).filter((c) => entry.all.includes(c));
-  const chosen = kept.length ? kept : entry.usual;
+  const kept = (format ? fieldsFor(format, list) : columnsFor(list)).filter((c) => entry.all.includes(c));
+  const chosen = kept.length ? kept : usual ?? entry.usual;
   const [order, setOrder] = useState(() => [...chosen, ...entry.all.filter((c) => !chosen.includes(c))]);
   const [on, setOn] = useState(() => new Set(chosen));
   const [dragged, setDragged] = useState<string>();
   const keep = (nextOrder: string[], nextOn: Set<string>) => {
     setOrder(nextOrder);
     setOn(nextOn);
-    keepColumns(list, nextOrder.filter((c) => nextOn.has(c)));
+    const picked = nextOrder.filter((c) => nextOn.has(c));
+    if (format) keepFields(format, list, picked);
+    else keepColumns(list, picked);
     onChange();
   };
   const move = (column: string, to: number) => {
@@ -40,14 +43,20 @@ function Columns({ t, list, known, onChange }: { t: Translate; list: List; known
     keep(next, on);
   };
   const preset = (name: 'sm' | 'compact' | 'full') => {
-    const next = presetColumns(name, entry.all, entry.usual);
+    // A preset never takes contact details along by itself.
+    const next = presetColumns(name, entry.all, entry.usual).filter((c) => !PRIVATE_COLUMNS.includes(c) || entry.usual.includes(c));
     keep([...next, ...entry.all.filter((c) => !next.includes(c))], new Set(next));
   };
   const missing = ['startingList', 'standings', 'crossTable'].includes(list) ? known.missing : [];
   return (
     <fieldset className="columns-pick">
-      <legend>{t('columns')}</legend>
-      <div className="row">{PRESETS.map(([name, key]) => <Btn key={name} onClick={() => preset(name)}>{t(key)}</Btn>)}</div>
+      <legend>{t(format ? 'exportFields' : 'columns')}</legend>
+      <div className="row">
+        {format
+          ? <Btn onClick={() => keep(order, new Set(entry.all))}>{t('exportAllFields')}</Btn>
+          : PRESETS.map(([name, key]) => <Btn key={name} onClick={() => preset(name)}>{t(key)}</Btn>)}
+      </div>
+      {PRIVATE_COLUMNS.some((c) => on.has(c)) && <p className="note" role="status">{t('exportPrivate')}</p>}
       <ul>
         {order.map((column, i) => (
           <li key={column} data-column={column} draggable onDragStart={() => setDragged(column)} onDragOver={(e) => e.preventDefault()}
@@ -107,7 +116,7 @@ export function PrintCenter({ t, language, index, tournament, ask, onClose, onOu
   const [round, setRound] = useState(ask.round ?? rounds);
   const [group, setGroup] = useState(ask.group ?? '');
   const [layout, setLayout] = useState(() => layoutFor(ask.list));
-  const [output, setOutput] = useState<Output>(() => options().output);
+  const [output, setOutput] = useState<Output>(() => ask.output ?? options().output);
   const [gbk, setGbk] = useState(() => options().gbk);
   const [comments, setComments] = useState(() => options().comments);
   const [copies, setCopies] = useState(1);
@@ -137,12 +146,19 @@ export function PrintCenter({ t, language, index, tournament, ask, onClose, onOu
   const ofRound = !ask.pack && (OF_A_ROUND.includes(list) || OF_A_RANKING.includes(list));
   const grouped = !ask.pack && !OF_A_ROUND.includes(list) && !['statistics', 'clubStandings', 'crossTable'].includes(list);
   const lists = ask.pack ? PACKS[ask.pack].offered.filter((l) => packed.includes(l)) : [list];
+  // A saved player list has fields of its own, not the printed columns.
+  const data = !ask.pack && (output === 'csv' || output === 'xlsx') && PLAYER_LISTS.includes(list) ? output : undefined;
+  const shownFields = ['number', 'title', 'name', 'rating', 'federation', 'club', ...(tournament.players.some((p) => p.fideId) ? ['fideId'] : [])];
+  const fields = () => {
+    const kept = fieldsFor(data!, list);
+    return kept.length ? kept : shownFields;
+  };
   // With a whole set each list keeps its own paper.
   const items = (): Item[] => lists.map((l) => ({
-    list: l, round, group: grouped ? group : '',
+    list: l, round, group: grouped ? group : '', ...(data && { columns: fields() }),
     layout: ask.pack ? { ...layoutFor(l), header: layout.header, footer: layout.footer } : layout,
   }));
-  const key = JSON.stringify([lists, round, group, layout, changed, language, tournament.rounds, tournament.players.length]);
+  const key = JSON.stringify([lists, round, group, layout, changed, data, language, tournament.rounds, tournament.players.length]);
 
   useEffect(() => {
     let current = true;
@@ -275,8 +291,9 @@ export function PrintCenter({ t, language, index, tournament, ask, onClose, onOu
                     {[8, 9, 10, 11, 12, 14].map((n) => <option key={n} value={n}>{n}</option>)}
                   </select>
                 </label>
-                {!CARDS.includes(list) && <Btn onClick={() => setChoosing(!choosing)}>{t('chooseColumns')}</Btn>}
-                {choosing && known && <Columns key={list} t={t} list={list} known={known} onChange={() => setChanged((n) => n + 1)} />}
+                {!data && !CARDS.includes(list) && <Btn onClick={() => setChoosing(!choosing)}>{t('chooseColumns')}</Btn>}
+                {!data && choosing && known && <Columns key={list} t={t} list={list} known={known} onChange={() => setChanged((n) => n + 1)} />}
+                {data && known && <Columns key={`${list}-${data}`} t={t} list={list} known={known} format={data} usual={shownFields} onChange={() => setChanged((n) => n + 1)} />}
               </>
             )}
             <label><input type="checkbox" checked={layout.header} onChange={(e) => change({ header: e.target.checked })} />{t('pageHeader')}</label>
