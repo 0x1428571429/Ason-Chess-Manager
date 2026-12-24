@@ -8,6 +8,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use op_core::adjust::{Consent, Difference, Op, TagRule, Verdict};
 use op_core::checks::{Finding, Known};
 use op_core::prizes::PrizeTable;
+use op_core::{Candidate, Explanation, WhyNot};
 use op_core::{ByeRules, ByeType, Check, GameResult, Repair};
 use tauri::State;
 
@@ -182,6 +183,42 @@ pub fn set_pairing_desk(store: State<Store>, index: usize, casual: bool, forbidd
 #[tauri::command(async)]
 pub fn publish_round(store: State<Store>, index: usize, round: u32) -> Reply {
     store.edit(index, |t| t.publish_round(round))
+}
+
+#[tauri::command(async)]
+pub fn pairing_explain(store: State<Store>, index: usize, round: u32, board: usize, recompute: bool) -> Result<Explanation, String> {
+    store.read(index, |t| t.explain_pairing(round, board, recompute))?.map_err(|e| e.code())
+}
+
+#[tauri::command(async)]
+pub fn pairing_why_not(store: State<Store>, index: usize, round: u32, player: u32, other: u32) -> Result<WhyNot, String> {
+    store.read(index, |t| t.why_not(round, player, other))?.map_err(|e| e.code())
+}
+
+#[tauri::command(async)]
+pub fn pairing_candidates(store: State<Store>, index: usize, round: u32, player: u32) -> Result<Vec<Candidate>, String> {
+    store.read(index, |t| t.candidates(round, player))?.map_err(|e| e.code())
+}
+
+#[tauri::command(async)]
+pub fn review_round(store: State<Store>, index: usize, round: u32) -> Reply {
+    store.edit(index, |t| t.review_round(round))
+}
+
+#[tauri::command(async)]
+pub fn mark_printed(store: State<Store>, index: usize, rounds: Vec<u32>) -> Reply {
+    store.edit(index, |t| {
+        t.mark_printed(&rounds);
+        Ok(())
+    })
+}
+
+#[tauri::command(async)]
+pub fn set_round_options(store: State<Store>, index: usize, review_before_publish: bool, public_explanations: bool) -> Reply {
+    store.edit(index, |t| {
+        t.set_round_options(review_before_publish, public_explanations);
+        Ok(())
+    })
 }
 #[tauri::command(async)]
 pub fn bench_absent(store: State<Store>, index: usize) -> Reply {

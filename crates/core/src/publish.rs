@@ -29,6 +29,14 @@ impl Tournament {
     /// Fields are listed one by one, so that a new field of a player (a birth
     /// date, a club, a payment) is never published by accident.
     pub fn published(&self) -> Value {
+        let mut rounds = self.published_rounds();
+        if self.desk.public_explanations {
+            for n in 1..=self.rounds.len() {
+                if let Some(why) = self.public_why(n as u32) {
+                    rounds[n - 1]["why"] = why;
+                }
+            }
+        }
         json!({
             "format": "open-pairing.share",
             "version": 2,
@@ -43,7 +51,7 @@ impl Tournament {
                 "number": i + 1, "name": p.name, "title": p.title, "rating": p.rating,
                 "federation": p.federation, "fideId": p.fide_id,
             })).collect::<Vec<_>>(),
-            "rounds": self.published_rounds(),
+            "rounds": rounds,
             "standings": self.standings(),
             "tieBreaks": self.tie_break_list().iter().map(|s| s.label()).collect::<Vec<_>>(),
         })

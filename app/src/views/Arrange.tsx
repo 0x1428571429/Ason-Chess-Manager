@@ -1,4 +1,8 @@
 /** The pairing table and what an arbiter does to it by hand (S04). */
+import { PublishButtons, RoundStateLabel } from './RoundStateLabel';
+import { Candidates } from './Candidates';
+import { ExplainWindow } from './ExplainWindow';
+import { RelaxedNote } from './RelaxedNote';
 import { type DragEvent, type KeyboardEvent, type ReactNode, useEffect, useRef, useState } from 'react';
 import { invoke, type Difference, type Mark, type Op, type Verdict } from '../lib/api';
 import { ACTIONS, markSign, markText, nameOf, REASONS, stamp } from '../lib/adjust';
@@ -45,7 +49,6 @@ export function Arrange({ t, index, tournament, run, round, setRound, shown, res
   const byes = preset ? (set?.byes ?? []).map((player) => ({ player, kind: 'pairing' as const })) : current.byes;
   const waiting = preset ? arrangement.nextWaiting : last ? arrangement.waiting : [];
   const open = (preset || last) && tournament.system === 'swiss';
-  const published = desk.published.includes(number);
 
   const [ask, setAsk] = useState<Ask | null>(null);
   const [picked, setPicked] = useState<number | null>(null);
@@ -63,13 +66,15 @@ export function Arrange({ t, index, tournament, run, round, setRound, shown, res
   const [refusal, setRefusal] = useState('');
   const [first, setFirst] = useState('');
   const [second, setSecond] = useState('');
+  /** The board whose pairing is being explained. */
+  const [why, setWhy] = useState<number | null>(null);
   const root = useRef<HTMLDivElement>(null);
   const focusNext = useRef<string | null>(null);
   // Leaving the round ends the hand mode and whatever was half done.
   const [seen, setSeen] = useState(round);
   if (seen !== round) {
     setSeen(round);
-    setByHand(false); setMarked(null); setPicked(null); setChecked([]); setAsk(null); setRefusal('');
+    setByHand(false); setMarked(null); setPicked(null); setChecked([]); setAsk(null); setRefusal(''); setWhy(null);
   }
   useEffect(() => {
     if (!focusNext.current) return;
@@ -138,6 +143,7 @@ export function Arrange({ t, index, tournament, run, round, setRound, shown, res
       if (shown[at] !== undefined) to(shown[at], side);
       else if (preset && boards[board + (e.key === 'ArrowDown' ? 1 : -1)]) to(board + (e.key === 'ArrowDown' ? 1 : -1), side);
     } else if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') to(board, side === 'w' ? 'b' : 'w');
+    else if (key === 'e' && !preset) setWhy(board);
     else if (!open) return;
     else if (key === 's' || (e.key === 'Enter' && marked !== null)) swapWith(player, e.shiftKey);
     else if (e.key === 'Escape') setMarked(null);
@@ -164,7 +170,7 @@ export function Arrange({ t, index, tournament, run, round, setRound, shown, res
         className={`seat${marked === player ? ' marked' : ''}${picked === player ? ' picked' : ''}`}
         onClick={(e) => { setPicked(player); if (marked !== null && marked !== player && e.shiftKey) swapWith(player, true); }}
         onKeyDown={(e) => seatKey(e, board, side, player)}
-        onContextMenu={(e) => { if (!open) return; e.preventDefault(); setMenu({ x: e.clientX, y: e.clientY, board, player }); }}
+        onContextMenu={(e) => { if (preset && !open) return; e.preventDefault(); setMenu({ x: e.clientX, y: e.clientY, board, player }); }}
         onDragStart={(e) => e.dataTransfer.setData('text/plain', `seat:${player}`)}
         onDragOver={(e) => e.preventDefault()} onDrop={(e) => drop(e, player)}>
         {name(player)}
@@ -217,8 +223,9 @@ export function Arrange({ t, index, tournament, run, round, setRound, shown, res
   return (
     <div ref={root} className="arrange" onKeyDown={(e) => { if (open && plain(e) && !e.altKey && e.key.toLowerCase() === 'r' && !e.defaultPrevented) resort(); }}>
       <div className="toolbar">
-        {!preset && <span className="round-state">{t(published ? 'published' : 'draft')}</span>}
+        {!preset && <RoundStateLabel {...{ t, tournament }} round={number} />}
         {byHand && <span className="round-state warn">{t('manualMode')}</span>}
+        {!preset && <RelaxedNote {...{ t, index, tournament }} round={number} />}
         <span className="spacer" />
         {preset && <Btn variant="primary" onClick={onPair}>{t('pairRoundN', number)}</Btn>}
         {!preset && tournament.system === 'swiss' && <>
@@ -227,7 +234,7 @@ export function Arrange({ t, index, tournament, run, round, setRound, shown, res
           <Btn selected={compare} onClick={() => setCompare(!compare)}>{t('compareEngine')}</Btn>
           <Btn onClick={verify}>{t('verifyRound')}</Btn>
         </>}
-        {!preset && <Btn disabled={published} onClick={() => void run('publish_round', { index, round: number })}>{t('publish')}</Btn>}
+        {!preset && <PublishButtons {...{ t, index, tournament, run }} round={number} />}
         {rounds.length > 1 && !preset && <Btn onClick={() => show({ kind: 'swapRounds' })}>{t('swapRounds')}</Btn>}
         {tournament.system === 'swiss' && <Btn onClick={onForbid}>{t('forbidMenu')}</Btn>}
       </div>
@@ -301,6 +308,10 @@ export function Arrange({ t, index, tournament, run, round, setRound, shown, res
                 {!preset && waiting.length > 1 && <Btn onClick={() => void act({ op: 'pairWaiting' })}>{t('pairLate')}</Btn>}
               </div>
               {!preset && waiting.length === 1 && !pab && <p className="hint">{t('lateLeft')}</p>}
+              {checked.length === 1 && (
+                <Candidates {...{ t, index, tournament }} round={number} player={checked[0]} among={waiting}
+                  pick={(other, barred) => void act({ op: 'pair', a: checked[0], b: other }, barred)} />
+              )}
             </>}
           </aside>
         )}
@@ -327,12 +338,15 @@ export function Arrange({ t, index, tournament, run, round, setRound, shown, res
         <div className="context" onClick={() => setMenu(null)} onContextMenu={(e) => { e.preventDefault(); setMenu(null); }}>
           <ul role="menu" style={{ left: menu.x, top: menu.y }}>
             {menu.board !== undefined ? <>
-              <li role="menuitem" onClick={(e) => void act({ op: 'flip', board: menu.board! }, e.shiftKey)}>{t('flip')}</li>
-              <li role="menuitem" onClick={(e) => void act({ op: 'unpair', board: menu.board! }, e.shiftKey)}>{t('unpair')}</li>
+              {open && <li role="menuitem" onClick={(e) => void act({ op: 'flip', board: menu.board! }, e.shiftKey)}>{t('flip')}</li>}
+              {open && <li role="menuitem" onClick={(e) => void act({ op: 'unpair', board: menu.board! }, e.shiftKey)}>{t('unpair')}</li>}
+              {!preset && <li role="menuitem" onClick={() => setWhy(menu.board!)}>{t('xpWhy')}</li>}
             </> : <li role="menuitem" onClick={(e) => bye(menu.player, e.shiftKey)}>{t('giveBye')}</li>}
           </ul>
         </div>
       )}
+
+      {why !== null && !preset && <ExplainWindow {...{ t, index, tournament }} round={number} board={why} onClose={() => setWhy(null)} />}
 
       {ask?.kind === 'refused' && (
         <Box title={t('refusedTitle')} cancel={t('gotIt')} onCancel={() => setAsk(null)} choices={[]}>

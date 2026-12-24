@@ -68,6 +68,9 @@ export interface Desk {
   casual: boolean; forbidden: [number, number][]; avoidTags: boolean; tagRules: TagRule[]; clubRounds: number | null; warned: boolean; forbiddenOff?: boolean;
   presets: Record<string, { boards: [number, number][]; byes: number[] }>;
   engine: Record<string, [number, number][]>; published: number[]; log: Change[];
+  publication?: Record<string, { at: number; how: 'button' | 'print' | 'results' | 'import' }>;
+  traces?: Record<string, unknown>;
+  reviewed?: number[]; reviewBeforePublish?: boolean; publicExplanations?: boolean;
 }
 export type Op =
   | { op: 'swap' | 'pair'; a: number; b: number }
@@ -115,6 +118,8 @@ export interface CategoryView {
   referenceDate: string; members: Placed[][]; types: string[]; missingBirth: number[];
   exampleBirth: string; exampleGroup: string; generated: Category[];
 }
+export type RoundState = 'notPaired' | 'draft' | 'reviewed' | 'published' | 'complete';
+
 export interface Tournament {
   categories?: Categories;
   /** What the shelf (S14) knows an event by and how it stands. */
@@ -122,6 +127,8 @@ export interface Tournament {
   ratingRules?: { kind: 'standard' | 'rapid' | 'blitz'; version: string; standardFallback: boolean };
   desk: Desk;
   arrangement: Arrangement;
+  roundStates?: RoundState[];
+  relaxedByRound?: number[];
   name: string; info: Info; system: System; roundsPlanned: number; colourDrawn?: boolean; blackFirst?: boolean; accelerationPoints?: number[][]; cycles: number; protectClub: boolean; accelerated: boolean; rateSpecial: boolean;
   tieBreaks: TieBreak[]; tieBreakList: TieBreak[]; droppedTieBreaks: TieBreak[];
   scoring: Scoring; ranking: Ranking; lots?: { at: number; groups: number[][] } | null;

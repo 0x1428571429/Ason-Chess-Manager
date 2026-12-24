@@ -119,7 +119,10 @@ impl Tournament {
         if !alone.is_empty() {
             say("forbidden_conflict", Level::Warn, last + 1, alone.len(), alone);
         }
-        if last > 0 && !known.printed && !self.desk.published.contains(&last) {
+        // Entering results publishes a round (S26) without saying its list was ever
+        // put out, which is what this line is about.
+        let put_out = self.desk.published.contains(&last) && self.desk.publication.get(&last).is_none_or(|p| p.how != crate::PublishedBy::Results);
+        if last > 0 && !known.printed && !put_out {
             say("unprinted_prev", Level::Info, last, 0, vec![]);
         }
         if let Some(minutes) = known.backup_minutes.filter(|&m| m > BACKUP_MINUTES) {

@@ -163,6 +163,9 @@ impl Tournament {
         self.exceptions.iter_mut().for_each(|e| new(&mut e.player));
         self.lots.iter_mut().flat_map(|l| l.groups.iter_mut().flatten()).for_each(new);
         self.desk.engine.values_mut().flatten().for_each(|p| { new(&mut p.0); new(&mut p.1); });
+        for trace in self.desk.traces.values_mut() {
+            trace.renumber(&new);
+        }
         for change in &mut self.desk.log {
             change.players.iter_mut().for_each(new);
             // What a renumbering says is the numbers themselves.

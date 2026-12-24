@@ -1,0 +1,17 @@
+/* S26: the step bar over the pairings, the status bar and the round labels. */
+.stepbar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; margin: 0 0 12px; }
+.stepbar ol { display: flex; flex-wrap: wrap; gap: 6px 14px; margin: 0; padding: 0; list-style: none; }
+.stepbar a { color: var(--foreground); text-decoration: none; white-space: nowrap; }
+.stepbar a.current { font-weight: 600; }
+.stepbar a.off { color: var(--muted); }
+.statusbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 6px 16px; border-top: 1px solid var(--separator); background: var(--surface); }
+.statusbar-link { border: 0; background: none; padding: 0; font: inherit; color: inherit; text-decoration: underline; cursor: pointer; }
+.round-state.draft { color: var(--muted); }
+.round-state.reviewed { color: #0066cc; }
+.round-state.published { color: #1a7f37; }
+@media print { .statusbar, .stepbar { display: none; } }
+
+/* S27: the candidates for a seat filled by hand. */
+.candidates { overflow: auto; margin-top: 12px; }
+.candidates tr.barred { color: var(--muted); }
+.hint.relaxed { display: inline-flex; align-items: center; gap: 8px; margin: 0; }

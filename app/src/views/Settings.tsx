@@ -1,4 +1,5 @@
 import { RoundsField } from './RoundsField';
+import { RoundSettings } from './RoundSettings';
 import { PgnImport } from './PgnImport';
 import { RatingRules } from './rating/Rules';
 import { points, type ByeRules, type Numbering, type Scoring, type Tournament } from '../lib/api';
@@ -233,6 +234,7 @@ export function Settings({ t, index, tournament, run, exportFile, onDelete, onIm
         {!isFide(scoring) && <p className="note">{t('notFideScoring')}</p>}
         <Btn variant="primary" type="submit">{t('save')}</Btn>
       </form>
+      <RoundSettings {...{ t, index, tournament, run }} />
       {sorting && <SortNumbers {...{ t, index, tournament, run }} onClose={() => setSorting(false)} />}
       {tournament.system === 'swiss' && <Forbid {...{ t, index, tournament, run }} />}
       {/* No checker ships with the app yet (S10, 6). */}

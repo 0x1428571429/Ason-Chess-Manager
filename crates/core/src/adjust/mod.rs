@@ -17,6 +17,17 @@ mod review;
 /// Same-club avoidance stops after this many rounds unless told otherwise.
 pub const CLUB_ROUNDS: u32 = 2;
 
+/// What the change in hand made public. It is no part of the event, so two
+/// events that differ only here are the same one.
+#[derive(Clone, Debug, Default)]
+pub(crate) struct Unstamped(pub(crate) Vec<u32>);
+
+impl PartialEq for Unstamped {
+    fn eq(&self, _: &Self) -> bool {
+        true
+    }
+}
+
 /// Everything S04 keeps beside the rounds. Keyed by round where it belongs to
 /// one, so that deleting and pairing again finds it (T-C-63).
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
@@ -54,6 +65,22 @@ pub struct Desk {
     /// What the engine answered, black 0 for a bye.
     pub engine: BTreeMap<u32, Vec<(u32, u32)>>,
     pub published: BTreeSet<u32>,
+    /// When and how each of those was made public (S26).
+    #[serde(skip_serializing_if = "BTreeMap::is_empty")]
+    pub publication: BTreeMap<u32, crate::Publication>,
+    #[serde(skip_serializing_if = "BTreeSet::is_empty")]
+    pub reviewed: BTreeSet<u32>,
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub review_before_publish: bool,
+    /// Players may read why they were paired as they were (S27 2.3).
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub public_explanations: bool,
+    /// Why each round was paired as it was (S27).
+    #[serde(skip_serializing_if = "BTreeMap::is_empty")]
+    pub traces: BTreeMap<u32, crate::PairingTrace>,
+    /// Rounds made public by the change in hand, still waiting for the time.
+    #[serde(skip)]
+    pub(crate) fresh_publications: Unstamped,
     /// Oldest first.
     pub log: Vec<Change>,
 }
@@ -224,7 +251,10 @@ impl Desk {
 
     pub(crate) fn forget_round(&mut self, round: u32) {
         self.engine.remove(&round);
+        self.traces.remove(&round);
         self.published.remove(&round);
+        self.publication.remove(&round);
+        self.reviewed.remove(&round);
     }
 
     pub fn club_rounds(&self) -> u32 {

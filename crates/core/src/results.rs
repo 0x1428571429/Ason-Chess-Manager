@@ -74,6 +74,9 @@ impl Tournament {
             board.verified = None;
         }
         board.result = result;
+        if result.is_some() {
+            self.note_entry(round as u32 + 1);
+        }
         Ok(())
     }
 
@@ -99,6 +102,7 @@ impl Tournament {
         let board = self.board_mut(round, board)?;
         board.result = Some(result);
         board.verified = Some(true);
+        self.note_entry(round as u32 + 1);
         Ok(())
     }
 

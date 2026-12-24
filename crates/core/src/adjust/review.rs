@@ -50,7 +50,7 @@ impl Tournament {
             Severity::Safe
         };
         let changes_games = before != after.iter().copied().collect();
-        Verdict { severity, marks, published: changes_games && self.desk.published.contains(&round) }
+        Verdict { severity, marks, published: changes_games && self.round_state(round) >= crate::RoundState::Published }
     }
 
     /// What `op` would mean, without doing it.
@@ -76,6 +76,10 @@ impl Tournament {
         }
         if verdict.published && reason.is_empty() {
             return Err(Error::NeedReason);
+        }
+        // A review holds for the games it saw.
+        if games_of(self, round) != games_of(&next, round) {
+            next.desk.reviewed.remove(&round);
         }
         next.desk.log.push(Change {
             round,
@@ -141,6 +145,7 @@ impl Tournament {
         }
         trade(&mut self.desk.presets, a, b);
         trade(&mut self.desk.engine, a, b);
+        trade(&mut self.desk.traces, a, b);
         let severity = if self.system == System::Swiss && !self.desk.casual { Severity::Deviation } else { Severity::Safe };
         self.desk.log.push(Change { round: b, at: at.to_owned(), action: Action::SwapRounds, players: Vec::new(), board: a, severity, ..Change::default() });
         Ok(())
@@ -175,4 +180,9 @@ impl Tournament {
         differences.extend(extra.into_iter().map(|(white, black)| Difference { white, black, engine_white: 0, engine_black: 0 }));
         Ok(differences)
     }
+}
+
+/// Who plays whom with which colour in one round.
+fn games_of(t: &Tournament, round: u32) -> Vec<(u32, u32)> {
+    t.rounds.get(round as usize - 1).map_or_else(Vec::new, |r| r.boards.iter().map(|b| (b.white, b.black)).collect())
 }

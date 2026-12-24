@@ -253,5 +253,6 @@ pub fn read(text: &str, told: Option<Points>) -> Result<Report, TrfError> {
     if !t.consistent() {
         return Err(bad(0));
     }
+    t.publish_imported();
     Ok(Report { tournament: t, version, warnings, scoring_unknown })
 }
