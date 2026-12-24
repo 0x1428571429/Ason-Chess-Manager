@@ -13,6 +13,7 @@ mod history;
 mod split;
 mod publish;
 pub mod ratings;
+pub mod reports;
 pub mod standings;
 mod view;
 pub use byes::{ByeRules, Entry, Exception, Repair, Score, Source};
