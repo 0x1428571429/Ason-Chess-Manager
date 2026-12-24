@@ -1,4 +1,4 @@
-# Open Pairing
+# Ason Chess Manager
 
 A free, open-source chess tournament manager that runs on your own computer:
 macOS, Windows and Linux. No account, no server, no fee.
@@ -7,7 +7,7 @@ macOS, Windows and Linux. No account, no server, no fee.
 [How it works](docs/whitepaper.md) ([中文](docs/whitepaper.zh.md)) ·
 [Building](BUILD.md) · [Releasing](RELEASE.md)
 
-![Pairings in Open Pairing](docs/img/en-pairings.png)
+![Pairings in Ason Chess Manager](docs/img/en-pairings.png)
 
 ## What it does
 

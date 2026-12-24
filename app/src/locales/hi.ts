@@ -283,7 +283,7 @@ export const hi: Record<Key, string> = {
   footerArbiter: "मुख्य निर्णायक",
   footerPrinted: "छापा गया",
   footerPage: "पृष्ठ {n}/{m}",
-  footerGenerated: "Open Pairing से बना",
+  footerGenerated: "Ason Chess Manager से बना",
   certificateTitle: "प्रमाणपत्र",
   certificateBody: "{name} ने {event} में {points} अंकों के साथ स्थान {rank} पाया।",
   stat_players: "खिलाड़ी",

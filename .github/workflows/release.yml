@@ -71,4 +71,4 @@ jobs:
         run: |
           files=$(find out -type f)
           (cd out && find . -type f -exec sha256sum {} +) > SHA256SUMS.txt
-          gh release create "$TAG" $files SHA256SUMS.txt --repo "$GITHUB_REPOSITORY" --draft --title "Open Pairing $TAG" --generate-notes
+          gh release create "$TAG" $files SHA256SUMS.txt --repo "$GITHUB_REPOSITORY" --draft --title "Ason Chess Manager $TAG" --generate-notes

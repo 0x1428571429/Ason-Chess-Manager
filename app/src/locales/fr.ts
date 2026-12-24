@@ -283,7 +283,7 @@ export const fr: Record<Key, string> = {
   footerArbiter: "Arbitre principal",
   footerPrinted: "Imprimé le",
   footerPage: "Page {n} sur {m}",
-  footerGenerated: "Créé avec Open Pairing",
+  footerGenerated: "Créé avec Ason Chess Manager",
   certificateTitle: "Diplôme",
   certificateBody: "{name} a pris la place {rank} à {event} avec {points} points.",
   stat_players: "Joueurs",
