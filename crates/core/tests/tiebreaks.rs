@@ -23,6 +23,7 @@ fn event(count: u32, rounds: u32, ties: &[TieBreakSpec]) -> Tournament {
 /// Adds a round as it was played: (white, black, result) and the byes.
 fn round(t: &mut Tournament, games: &[(u32, u32, GameResult)], byes: &[(u32, ByeType)]) {
     t.rounds.push(Round {
+        games: Default::default(),
         boards: games
             .iter()
             .map(|&(white, black, result)| Board { white, black, result: Some(result), manual: false, verified: None })

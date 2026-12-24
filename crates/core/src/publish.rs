@@ -34,7 +34,7 @@ impl Tournament {
                 "number": i + 1, "name": p.name, "title": p.title, "rating": p.rating,
                 "federation": p.federation, "fideId": p.fide_id,
             })).collect::<Vec<_>>(),
-            "rounds": self.rounds,
+            "rounds": self.published_rounds(),
             "standings": self.standings(),
             "tieBreaks": self.tie_break_list().iter().map(|s| s.label()).collect::<Vec<_>>(),
         })
@@ -81,6 +81,13 @@ impl Tournament {
         }
         Ok(match kind {
             "trf" => (self.trf(), "trf"),
+            // "pgn" or "pgn:3" for one round, then "+forfeits" and "+tags".
+            k if k == "pgn" || k.starts_with("pgn:") || k.starts_with("pgn+") => {
+                let mut parts = k.split('+');
+                let round = parts.next().and_then(|p| p.strip_prefix("pgn:")).and_then(|n| n.parse::<usize>().ok()).and_then(|n| n.checked_sub(1));
+                let flags: Vec<&str> = parts.collect();
+                (self.pgn(round, flags.contains(&"forfeits"), flags.contains(&"tags")), "pgn")
+            }
             "players" => (self.players_csv(), "players.csv"),
             "standings" => (self.standings_csv(), "standings.csv"),
             "page" => (self.results_page(), "results.html"),
