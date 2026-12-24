@@ -1,0 +1,38 @@
+// A small reader for published events (docs/event-format.md), with the
+// libraries the phone app uses. It is here to test the files, not used by the
+// manager itself.
+import { gcm } from '@noble/ciphers/aes';
+import { ed25519 } from '@noble/curves/ed25519';
+import { inflateSync } from 'fflate';
+
+const MAX_JSON = 16 * 1024 * 1024;
+
+export type Keys = { encryption: Record<number, Uint8Array>; signing: Record<number, Uint8Array> };
+export type Copy = { id: string; revision: number; updatedAt: string; status: string; [field: string]: unknown };
+
+export function open(file: Uint8Array, keys: Keys): Copy {
+  if (file.length < 100 || new TextDecoder().decode(file.subarray(0, 4)) !== 'ASEV') throw new Error('notSealed');
+  if (file[4] !== 1) throw new Error('newer');
+  const signed = file.subarray(0, -64);
+  const signer = keys.signing[file[6]!];
+  if (!signer) throw new Error('unknownKey');
+  if (!ed25519.verify(file.subarray(-64), signed, signer, { zip215: false })) throw new Error('badSignature');
+  if (file[7] !== 1) throw new Error('newer');
+  const key = keys.encryption[file[5]!];
+  if (!key) throw new Error('unknownKey');
+  const packed = gcm(key, file.subarray(8, 20), file.subarray(0, 20)).decrypt(signed.subarray(20));
+  // One byte more than allowed, so that a file that is too big shows.
+  const json = inflateSync(packed, { out: new Uint8Array(Math.min(MAX_JSON, packed.length * 1100) + 1) });
+  if (json.length > MAX_JSON) throw new Error('tooBig');
+  const event = JSON.parse(new TextDecoder().decode(json));
+  if (event.format !== 'open-pairing.share') throw new Error('notAnEvent');
+  if (event.version !== 3) throw new Error('newer');
+  return event;
+}
+
+/** Which copy to keep: the one already there, or the one that just came in. */
+export function newer(have: Copy | undefined, got: Copy, asked: string): Copy | undefined {
+  if (got.id !== asked) return have;
+  if (!have || got.revision > have.revision) return got;
+  return got.revision === have.revision && got.updatedAt > have.updatedAt ? got : have;
+}

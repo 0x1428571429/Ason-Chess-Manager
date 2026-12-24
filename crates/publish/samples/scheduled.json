@@ -1,0 +1,158 @@
+{
+  "format": "open-pairing.share",
+  "version": 3,
+  "id": "samp1e00000000000000000000",
+  "revision": 1,
+  "updatedAt": "2026-10-01T01:00:00Z",
+  "status": "scheduled",
+  "name": "示例公开赛",
+  "organizer": "示例棋院",
+  "city": "杭州",
+  "federation": "CHN",
+  "startDate": "2026-10-01",
+  "endDate": "2026-10-02",
+  "timeControl": "60+30",
+  "system": "swiss",
+  "roundsPlanned": 3,
+  "players": [
+    {
+      "id": 101,
+      "number": 1,
+      "name": "示例甲",
+      "latinName": "Shili, Jia",
+      "title": "FM",
+      "rating": 2100,
+      "federation": "CHN",
+      "fideId": 99000001
+    },
+    {
+      "id": 102,
+      "number": 2,
+      "name": "示例乙",
+      "rating": 1900,
+      "federation": "CHN",
+      "fideId": 99000002
+    },
+    {
+      "id": 103,
+      "number": 3,
+      "hidden": true
+    },
+    {
+      "id": 104,
+      "number": 4,
+      "name": "示例丁",
+      "rating": 1700,
+      "federation": "CHN",
+      "fideId": 99000004
+    },
+    {
+      "id": 105,
+      "number": 5,
+      "name": "示例戊",
+      "rating": 1600,
+      "federation": "CHN",
+      "fideId": 99000005
+    },
+    {
+      "id": 106,
+      "number": 6,
+      "name": "示例己",
+      "rating": 1500,
+      "federation": "CHN",
+      "fideId": 99000006
+    },
+    {
+      "id": 107,
+      "number": 7,
+      "name": "示例庚",
+      "federation": "CHN"
+    }
+  ],
+  "rounds": [],
+  "tieBreaks": [
+    "BH-C1",
+    "BH",
+    "SB",
+    "WIN"
+  ],
+  "standings": [
+    {
+      "rank": 1,
+      "player": 101,
+      "points": -0.0,
+      "values": [
+        -0.0,
+        -0.0,
+        -0.0,
+        -0.0
+      ]
+    },
+    {
+      "rank": 2,
+      "player": 102,
+      "points": -0.0,
+      "values": [
+        -0.0,
+        -0.0,
+        -0.0,
+        -0.0
+      ]
+    },
+    {
+      "rank": 3,
+      "player": 103,
+      "points": -0.0,
+      "values": [
+        -0.0,
+        -0.0,
+        -0.0,
+        -0.0
+      ]
+    },
+    {
+      "rank": 4,
+      "player": 104,
+      "points": -0.0,
+      "values": [
+        -0.0,
+        -0.0,
+        -0.0,
+        -0.0
+      ]
+    },
+    {
+      "rank": 5,
+      "player": 105,
+      "points": -0.0,
+      "values": [
+        -0.0,
+        -0.0,
+        -0.0,
+        -0.0
+      ]
+    },
+    {
+      "rank": 6,
+      "player": 106,
+      "points": -0.0,
+      "values": [
+        -0.0,
+        -0.0,
+        -0.0,
+        -0.0
+      ]
+    },
+    {
+      "rank": 7,
+      "player": 107,
+      "points": -0.0,
+      "values": [
+        -0.0,
+        -0.0,
+        -0.0,
+        -0.0
+      ]
+    }
+  ]
+}

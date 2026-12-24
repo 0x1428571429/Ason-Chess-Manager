@@ -1,0 +1,87 @@
+# Published events, version 3
+
+How Ason Chess Manager hands an event to the phone app. One event is one file.
+The same bytes are
+
+- put on the web, at `/v1/events/{id}`;
+- saved as `{name}.asonevent` and passed on by AirDrop, Quick Share, e-mail or a
+  messenger;
+- served on the local network, also at `/v1/events/{id}`, where no internet is
+  needed.
+
+A reader treats all three alike. The code is in `crates/publish`, sample files
+are in `crates/publish/samples`, and `app/tests/event-file.ts` is a small reader.
+
+`/data.json` and the results page ([share-format.md](share-format.md)) stay as
+they are; they are for browsers.
+
+## The file
+
+- bytes 0–3: `ASEV`
+- byte 4: layout of the file, `1`
+- byte 5: number of the encryption key
+- byte 6: number of the signing key
+- byte 7: compression, `1` is raw DEFLATE
+- bytes 8–19: nonce, random for every file
+- then the compressed JSON, encrypted with AES-256-GCM, with its 16-byte tag.
+  Bytes 0–19 are the additional data.
+- last 64 bytes: Ed25519 signature of everything before it
+
+To read it: check the first five bytes, check the signature, decrypt,
+decompress (at most 16 MiB), parse. Stop at the first step that fails and keep
+the copy from before.
+
+A reader holds two keys of each kind, one in use and one spare, and picks by
+number. Keys do not expire. Encryption keeps casual scrapers out; it cannot
+stop someone who takes the key out of the app. The signature does not depend on
+that key: only the publisher can make a file that is accepted.
+
+No real key belongs in this repository. Those in `samples` are test keys.
+
+## Which copy wins
+
+- The `id` inside must be the one asked for.
+- The higher `revision` wins. An older one is refused, wherever it came from.
+- With the same `revision`, the later `updatedAt` wins; if that is the same too,
+  the copy already there stays. This happens when two computers publish without
+  internet.
+
+## Rules
+
+- Within version 3, fields and words can be added, never changed or removed.
+  A reader ignores fields it does not know, and shows a word it does not know as
+  "unknown" rather than failing. It asks for an update when `version` is higher.
+- What has no value is left out. There is no `null` and no empty text.
+- Days are `YYYY-MM-DD`. Moments are UTC, `2026-10-01T08:00:00Z`.
+- `finished` can still be corrected, so it is no reason to stop looking forever.
+
+## Fields
+
+- `format`: `open-pairing.share`; `version`: `3`
+- `id`: a letter, then 15 to 63 lower-case letters or digits. Random; stays with
+  the event.
+- `revision`, `updatedAt`
+- `status`: `scheduled`, `ongoing`, `finished`, `cancelled` or `withdrawn`. A
+  withdrawn event has no field below this line; a reader deletes its copy of the
+  rest.
+- `name`, `organizer`, `city`, `federation`, `startDate`, `endDate`,
+  `timeControl`, `prizes`
+- `system`: `swiss` or `roundRobin`; `roundsPlanned`
+- `players[]`: `id`, `number` (starting number), `name`, `latinName`, `title`,
+  `rating`, `federation`, `fideId`. `id` never changes within an event; `number`
+  can. A player who is not to be named has `hidden`: `true` and only `id` and
+  `number` besides.
+- `rounds[]`: `number`, `date`, `boards[]`, `byes[]`
+- `boards[]`: `table`, `white` and `black` (player ids), `whitePoints` and
+  `blackPoints` (before the round), `result`
+- `result`, left out until the game is over: `whiteWins`, `draw`, `blackWins`;
+  by forfeit `whiteForfeitWin`, `blackForfeitWin`, `doubleForfeit`; played but
+  not rated `whiteWinUnrated`, `drawUnrated`, `blackWinUnrated`; decided by the
+  arbiter `halfZero`, `zeroHalf`, `zeroZero`; to be finished later `adjourned`
+- `byes[]`: `player` (id), `kind`: `pairing`, `full`, `half` or `zero`
+- `tieBreaks[]`: as FIDE C.07 writes them (`BH-C1`, `SB`, `DE`)
+- `standings[]`: `rank`, `player` (id), `points`, `values[]` in the order of
+  `tieBreaks`
+
+Never published: birth date, sex, club, contact, arbiters' notes (also the one
+on a bye), and whether a result was checked.
