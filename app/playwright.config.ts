@@ -2,18 +2,21 @@ import { defineConfig } from '@playwright/test';
 
 // The spec's [W] and [P] cases, on the web build: the same screens and the same
 // Rust core as the desktop app, in the Chrome that is already on the machine.
+// Another port lets a second checkout run its cases at the same time.
+const port = Number(process.env.E2E_PORT) || 4179;
+
 export default defineConfig({
   testDir: 'e2e',
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
-  use: { baseURL: 'http://localhost:4179', channel: 'chrome', viewport: { width: 1280, height: 800 } },
+  use: { baseURL: `http://localhost:${port}`, channel: 'chrome', viewport: { width: 1280, height: 800 } },
   projects: [
     { name: 'window', testIgnore: /perf/ },
     { name: 'perf', testMatch: /perf/ },
   ],
   webServer: {
-    command: 'bunx vite build --mode web --outDir e2e/dist && bunx vite preview --mode web --outDir e2e/dist --port 4179 --strictPort',
-    url: 'http://localhost:4179',
+    command: `bunx vite build --mode web --outDir e2e/dist && bunx vite preview --mode web --outDir e2e/dist --port ${port} --strictPort`,
+    url: `http://localhost:${port}`,
     timeout: 120_000,
   },
 });
