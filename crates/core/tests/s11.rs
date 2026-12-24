@@ -366,3 +366,22 @@ fn an_excel_workbook_reads_and_an_old_one_is_said_to_be_old() {
     assert_eq!(import::preview(&t, &old, &Options::default(), None).unwrap_err(), Error::OldExcel);
     assert_eq!(import::preview(&t, b"PK\x03\x04broken", &Options::default(), None).unwrap_err(), Error::BadFile);
 }
+
+#[test]
+fn a_registration_file_is_queued_not_entered() {
+    let mut t = Tournament::new("Open", System::Swiss, 5);
+    import::apply(&mut t, b"form,name,rating,birth,sex,federation,contact\nopen-pairing,Ana Test,1500,2010,f,CHN,a@example.com\n", &Options::default(), None).unwrap();
+    assert_eq!((t.players.len(), t.registrations.len()), (0, 1));
+}
+
+/// What the window sends: numbers used as keys arrive as text.
+#[test]
+fn t_c_78_a_call_with_choices_by_number_is_read() {
+    use op_core::organize::Call;
+    for call in [
+        r#"{"call":"splitPreview","index":0,"plan":{"by":"birth","years":2,"chosen":{"3":1}}}"#,
+        r#"{"call":"importPreview","index":0,"bytes":[],"options":{"mapping":null,"fill":false,"year":2026,"choices":{"2":"update"}}}"#,
+    ] {
+        serde_json::from_str::<Call>(call).unwrap_or_else(|e| panic!("{e}: {call}"));
+    }
+}

@@ -85,4 +85,5 @@ export const hi: Record<keyof typeof keys, string> = {
   exportPrivate: "इसमें संपर्क विवरण हैं; फ़ाइल सँभालकर रखें।",
   doubleRound: "दोहरा राउंड रॉबिन",
   fieldAnswers: "पंजीकरण के उत्तर",
+  importRegistration: "यह पंजीकरण फ़ाइल है: प्रविष्टियाँ जाँच के लिए रुकेंगी।",
 };

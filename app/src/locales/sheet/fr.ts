@@ -85,4 +85,5 @@ export const fr: Record<keyof typeof keys, string> = {
   exportPrivate: "Contient des coordonnées ; protégez le fichier.",
   doubleRound: "Toutes rondes aller-retour",
   fieldAnswers: "Réponses au formulaire",
+  importRegistration: "Fichier d’inscriptions : elles attendront d’être validées.",
 };

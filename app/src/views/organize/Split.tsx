@@ -56,7 +56,7 @@ export function Split({ t, index, tournament, onData, onClose }: Props) {
     }, (e) => setFailed(String(e)));
   };
   // Those placed by hand stay listed, so that the choice can be changed.
-  const waiting = cut ? [...cut.unassigned, ...Object.keys(chosen).map(Number)].sort((a, b) => a - b) : [];
+  const waiting = cut ? [...new Set([...cut.unassigned, ...Object.keys(chosen).map(Number)])].sort((a, b) => a - b) : [];
 
   return (
     <Window title={t('menuSplit')} onClose={onClose} onSubmit={run}>

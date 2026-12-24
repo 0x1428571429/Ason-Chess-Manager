@@ -85,4 +85,5 @@ export const zh: Record<keyof typeof keys, string> = {
   exportPrivate: "包含联系方式，请注意保管文件",
   doubleRound: "双循环赛",
   fieldAnswers: "报名问题回答",
+  importRegistration: "这是报名文件，导入后进入待审核的报名。",
 };

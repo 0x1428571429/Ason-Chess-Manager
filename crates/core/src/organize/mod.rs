@@ -57,3 +57,10 @@ pub fn run(all: &mut Vec<Tournament>, call: Call, library: Option<&Library>) -> 
     }
     Ok(json!(views(all)))
 }
+
+/// Maps keyed by a number. The keys arrive from JSON as text, and serde does not
+/// read those as numbers inside a tagged call.
+pub(crate) fn numbered<'de, D: serde::Deserializer<'de>, V: Deserialize<'de>>(d: D) -> Result<std::collections::BTreeMap<u32, V>, D::Error> {
+    let read = std::collections::BTreeMap::<String, V>::deserialize(d)?;
+    read.into_iter().map(|(k, v)| k.parse().map(|k| (k, v)).map_err(serde::de::Error::custom)).collect()
+}

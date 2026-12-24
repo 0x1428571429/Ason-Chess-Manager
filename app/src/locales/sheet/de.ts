@@ -85,4 +85,5 @@ export const de: Record<keyof typeof keys, string> = {
   exportPrivate: "Enthält Kontaktdaten; Datei sorgfältig aufbewahren.",
   doubleRound: "Doppelrundenturnier",
   fieldAnswers: "Antworten im Anmeldeformular",
+  importRegistration: "Anmeldedatei: die Meldungen kommen zur Prüfung in die Warteliste.",
 };

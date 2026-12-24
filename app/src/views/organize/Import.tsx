@@ -43,7 +43,7 @@ export function Import({ t, index, tournament, onData, onClose }: Props) {
     setOptions({ ...options, mapping: undefined, choices: {} });
     setBytes(Array.from(new Uint8Array(await file.arrayBuffer())));
   };
-  const ready = !!preview && preview.new + preview.updated > 0;
+  const ready = !!preview && (preview.registration || preview.new + preview.updated > 0);
   const run = () => {
     if (!ready) return;
     if (preview.headings.length) localStorage.setItem(kept(preview.headings), JSON.stringify(preview.mapping));
@@ -60,7 +60,7 @@ export function Import({ t, index, tournament, onData, onClose }: Props) {
     return line.status === 'new' ? [['add', 'importAdd'], ['skip', 'importSkip']] : [];
   };
   // Every row worth a look, and of the rest the first ones.
-  const listed = preview?.lines.filter((l, i) => i < 20 || l.status !== 'new' || l.problems.length) ?? [];
+  const listed = preview?.registration ? [] : preview?.lines.filter((l, i) => i < 20 || l.status !== 'new' || l.problems.length) ?? [];
 
   return (
     <Window title={t('importTitle')} onClose={onClose} onSubmit={run}>
@@ -93,7 +93,7 @@ export function Import({ t, index, tournament, onData, onClose }: Props) {
               </tbody>
             </table>
           </div>
-          <p role="status"><strong>{t('importSummary', preview.new, preview.updated, preview.skipped)}</strong></p>
+          <p role="status"><strong>{preview.registration ? t('importRegistration') : t('importSummary', preview.new, preview.updated, preview.skipped)}</strong></p>
           <div className="scroll">
             <table className="import-rows">
               <tbody>

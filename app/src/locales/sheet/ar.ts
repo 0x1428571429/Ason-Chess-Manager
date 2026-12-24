@@ -85,4 +85,5 @@ export const ar: Record<keyof typeof keys, string> = {
   exportPrivate: "يحتوي على بيانات الاتصال؛ احفظ الملف جيدًا.",
   doubleRound: "دوري من دورين",
   fieldAnswers: "إجابات نموذج التسجيل",
+  importRegistration: "ملف تسجيل: تنتظر الطلبات المراجعة.",
 };

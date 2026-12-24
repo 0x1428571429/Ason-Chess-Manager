@@ -83,4 +83,5 @@ export const en = {
   exportPrivate: "Includes contact details; look after the file.",
   doubleRound: "Double round robin",
   fieldAnswers: "Entry form answers",
+  importRegistration: "This is an entry form file: the entries join the waiting list for review.",
 };

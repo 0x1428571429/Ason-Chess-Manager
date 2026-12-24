@@ -85,4 +85,5 @@ export const zhHant: Record<keyof typeof keys, string> = {
   exportPrivate: "包含聯絡方式，請注意保管檔案",
   doubleRound: "雙循環賽",
   fieldAnswers: "報名問題回答",
+  importRegistration: "這是報名檔案，匯入後進入待審核的報名。",
 };

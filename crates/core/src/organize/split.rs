@@ -34,7 +34,7 @@ pub struct SplitPlan {
     #[serde(flatten)]
     pub by: SplitBy,
     /// The group, from 0, chosen by hand, by starting number.
-    #[serde(default)]
+    #[serde(deserialize_with = "super::numbered", default)]
     pub chosen: BTreeMap<u32, u32>,
 }
 

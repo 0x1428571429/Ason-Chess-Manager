@@ -36,6 +36,7 @@ pub struct Options {
     /// The year it is, which no birth is after.
     pub year: Option<i32>,
     /// By row number.
+    #[serde(deserialize_with = "super::numbered")]
     pub choices: BTreeMap<u32, Choice>,
 }
 
@@ -95,6 +96,8 @@ pub struct Preview {
     pub new: usize,
     pub updated: usize,
     pub skipped: usize,
+    /// A file from the registration page: it is checked and queued, not entered.
+    pub registration: bool,
 }
 
 /// One row as a player, with what is wrong with it.
@@ -264,7 +267,8 @@ pub fn preview(t: &Tournament, bytes: &[u8], options: &Options, library: Option<
     let new = lines.iter().filter(|l| adds(l)).count();
     let updated = lines.iter().filter(|l| l.taken && !adds(l)).count();
     let cells = body.iter().take(SHOWN).map(|(_, c)| c.clone()).collect();
-    Ok(Preview { headings, cells, mapping, new, updated, skipped: lines.len() - new - updated, lines })
+    let registration = crate::exchange::is_registration(&sheet::decode(bytes));
+    Ok(Preview { headings, cells, mapping, new, updated, skipped: lines.len() - new - updated, lines, registration })
 }
 
 /// What the file says of someone already entered; a gap in it changes nothing.
@@ -298,6 +302,9 @@ fn update(mine: &mut Player, theirs: &Player, take_name: bool) {
 
 pub fn apply(t: &mut Tournament, bytes: &[u8], options: &Options, library: Option<&Library>) -> Result<(), Error> {
     let preview = preview(t, bytes, options, library)?;
+    if preview.registration {
+        return t.add_text(&sheet::decode(bytes));
+    }
     let mut added = Vec::new();
     for line in preview.lines.into_iter().filter(|l| l.taken) {
         let choice = options.choices.get(&line.row);

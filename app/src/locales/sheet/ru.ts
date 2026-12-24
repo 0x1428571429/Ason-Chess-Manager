@@ -85,4 +85,5 @@ export const ru: Record<keyof typeof keys, string> = {
   exportPrivate: "Содержит контактные данные, берегите файл.",
   doubleRound: "Двухкруговой турнир",
   fieldAnswers: "Ответы из анкеты",
+  importRegistration: "Это файл заявок: они попадут в список на проверку.",
 };

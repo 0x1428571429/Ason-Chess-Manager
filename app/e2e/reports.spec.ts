@@ -205,6 +205,7 @@ test('S13 T-C-83 optional columns, those not kept shown with the reason, and a t
   await page.keyboard.press('Escape');
   await page.getByRole('button', { name: '存为模板' }).click();
   await page.getByRole('dialog', { name: '另存为模板' }).getByRole('button', { name: '保存' }).click();
+  await expect(page.getByRole('dialog', { name: '另存为模板' })).toBeHidden();
   const carried = await page.evaluate(() => (JSON.parse(localStorage.getItem('templates')!) as { print: { columns: { standings: string[] } } }[])[0].print.columns.standings);
   expect(carried).toEqual(expect.arrayContaining(['club', 'sex', 'bonus', 'opponentAverage', 'performance']));
 });

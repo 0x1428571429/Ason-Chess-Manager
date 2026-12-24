@@ -24,7 +24,7 @@ export interface ImportLine {
 }
 export interface ImportPreview {
   headings: string[]; cells: string[][]; mapping: (ImportField | null)[]; lines: ImportLine[];
-  new: number; updated: number; skipped: number;
+  new: number; updated: number; skipped: number; registration: boolean;
 }
 
 export const organize = (call: unknown) => invoke<Tournament[]>('organize', { call });

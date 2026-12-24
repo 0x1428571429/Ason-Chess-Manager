@@ -85,4 +85,5 @@ export const es: Record<keyof typeof keys, string> = {
   exportPrivate: "Incluye datos de contacto; guarde bien el archivo.",
   doubleRound: "Liguilla a doble vuelta",
   fieldAnswers: "Respuestas del formulario",
+  importRegistration: "Es un archivo de inscripciones: quedarán pendientes de revisión.",
 };
