@@ -4,7 +4,7 @@ import babel from '@rolldown/plugin-babel';
 import { copyFileSync, mkdirSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vite';
-import { installable } from './web-app/plugin';
+import { installable } from './web-app/plugin.ts';
 
 // The form preview shows the public registration page itself.
 mkdirSync(new URL('./public', import.meta.url), { recursive: true });
