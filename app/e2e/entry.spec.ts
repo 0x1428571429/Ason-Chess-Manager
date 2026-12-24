@@ -39,14 +39,13 @@ test('T01–T14: a round entered from the keyboard', async ({ page }) => {
   await test.step('T07 6 completes the round', async () => {
     await press('ArrowUp');
     await press('6');
-    await now(page, 4, '- - -', 4);
+    await now(page, 4, '- - -', 5);
     await expect(entry(page).getByText('第 1 轮已全部录入。')).toBeVisible();
   });
-  await test.step('T08 overwriting in the latest round asks nothing', async () => {
-    await press('ArrowUp');
-    await press('ArrowUp');
+  await test.step('T08 overwriting in the latest round asks nothing, and moves on', async () => {
+    for (let i = 0; i < 3; i++) await press('ArrowUp');
     await press('3');
-    await expect(result(page, 2)).toHaveText('0 - 1');
+    await now(page, 2, '0 - 1', 3);
     await expect(page.getByRole('alertdialog')).toHaveCount(0);
   });
   await test.step('T09 undo goes back to the game', async () => {
@@ -55,12 +54,12 @@ test('T01–T14: a round entered from the keyboard', async ({ page }) => {
   });
   await test.step('T10 the same result again is no new step', async () => {
     await press('2');
-    await expect(result(page, 2)).toHaveText('½ - ½');
+    await now(page, 2, '½ - ½', 3);
     // A new step would have thrown away what redo still holds.
     await press('Control+Shift+z');
     await expect(result(page, 2)).toHaveText('0 - 1');
     await press('Control+z');
-    await expect(result(page, 2)).toHaveText('½ - ½');
+    await now(page, 2, '½ - ½', 2);
   });
   await test.step('T11 Delete clears', async () => {
     await press('Delete');
@@ -114,8 +113,7 @@ test('T15–T16: a past round asks once, and Esc leaves it alone', async ({ page
   await now(page, 1, '1 - 0', 1);
   await page.keyboard.press('3');
   await page.keyboard.press('Enter');
-  await expect(result(page, 1)).toHaveText('0 - 1');
-  await page.keyboard.press('ArrowDown');
+  await now(page, 1, '0 - 1', 2);
   await page.keyboard.press('3');
   await expect(result(page, 2)).toHaveText('0 - 1');
   await expect(page.getByRole('alertdialog')).toHaveCount(0);

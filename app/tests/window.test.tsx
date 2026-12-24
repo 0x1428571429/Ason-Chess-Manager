@@ -81,19 +81,20 @@ test('T01–T07: digits enter a result and move one row down', async () => {
   expect([resultOf(5), boardAt()]).toEqual(['whiteForfeitWin', 5]);
   await press('ArrowUp');
   await digit(6);
-  expect([resultOf(4), boardAt(), text('.banner b')]).toEqual(['doubleForfeit', 4, '第 1 轮已全部录入。']);
+  expect([resultOf(4), boardAt(), text('.banner b')]).toEqual(['doubleForfeit', 5, '第 1 轮已全部录入。']);
 });
 
 test('T08–T11: overwrite, undo, same key again, clear', async () => {
-  for (let i = 0; i < 2; i++) await press('ArrowUp');
+  for (let i = 0; i < 3; i++) await press('ArrowUp');
   await digit(3);
-  expect([resultOf(2), boardAt(), document.querySelector('.ask')]).toEqual(['blackWins', 2, null]);
+  expect([resultOf(2), boardAt(), document.querySelector('.ask')]).toEqual(['blackWins', 3, null]);
   await press('KeyZ', 'z', { ctrlKey: true });
   await settle();
   expect([resultOf(2), boardAt()]).toEqual(['draw', 2]);
   const before = writes.length;
   await digit(2);
   expect(writes.length).toBe(before);
+  await press('ArrowUp');
   await press('Delete');
   expect([resultOf(2), boardAt(), text('.entry output'), document.querySelector('.banner b')]).toEqual([null, 2, '已录 4 / 5', null]);
 });
@@ -106,7 +107,8 @@ test('key 8 offers ½-0, 0-½ and 0-0', async () => {
   expect([document.querySelector('.special'), resultOf(2), boardAt()]).toEqual([null, null, 2]);
   await digit(8);
   await press('Numpad3', '3');
-  expect([document.querySelector('.special'), resultOf(2), boardAt()]).toEqual([null, 'zeroZero', 2]);
+  expect([document.querySelector('.special'), resultOf(2), boardAt()]).toEqual([null, 'zeroZero', 3]);
+  await press('ArrowUp');
   await press('Delete');
   expect(resultOf(2)).toBeNull();
 });
