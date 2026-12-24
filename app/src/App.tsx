@@ -172,11 +172,8 @@ export function App() {
     if (!anyway && !past) {
       ignored.current = [];
       const over = tournament.system === 'swiss' && tournament.rounds.length >= tournament.roundsPlanned;
-      const known = {
-        printed: localStorage.getItem(pairingsKey(tournament.name)) === String(tournament.rounds.length),
-        backupMinutes: await minutesSinceBackup(),
-      };
-      const findings = over && !held ? [] : await invoke<Finding[]>('checks', { index, known });
+      const printed = localStorage.getItem(pairingsKey(tournament.name)) === String(tournament.rounds.length);
+      const findings = over && !held ? [] : await invoke<Finding[]>('checks', { index, known: { printed, backupMinutes: await minutesSinceBackup() } });
       if (findings.some((f) => f.level !== 'info') || (findings.length && preference('showChecks') === '1')) { setGate({ findings }); return; }
     }
     const unchecked = !anyway && preference('requireCheck') === '1'
