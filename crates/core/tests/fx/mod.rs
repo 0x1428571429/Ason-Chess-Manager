@@ -6,11 +6,13 @@
 //! S19, which does not exist yet. When it does, these files are made again.
 //!
 //! Not here, because what they need has not been built or written down:
-//! FX-07 (team events, S15), FX-10 (the bad data of S34), FX-13 (the FIDE C.07
-//! exercise, its text is not in the repository), FX-14 (a publish server, S17),
-//! FX-15 (mock services). FX-11 has the bbpPairings tournaments only.
+//! FX-07 (team events, S15), FX-10 (the bad data of S34), FX-14 (a publish
+//! server, S17), FX-15 (mock services). FX-11 has the bbpPairings tournaments
+//! only. FX-13 is in `fide.rs`, without the exercises on teams.
 
 #![allow(dead_code)]
+
+pub mod fide;
 
 use std::path::PathBuf;
 

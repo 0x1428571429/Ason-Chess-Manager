@@ -20,6 +20,9 @@ fn frozen() -> Vec<(&'static str, String)> {
         ("FX-06b.json", json(fx::fx06b())),
         ("FX-08.json", json(fx::fx08())),
         ("FX-09.json", json(fx::fx09())),
+        ("FX-13.json", json(fx::fide::swiss())),
+        ("FX-13rr.json", json(fx::fide::round_robin())),
+        ("FX-13de.json", json(fx::fide::nine_rounds())),
     ];
     for (name, version) in [("FX-12-2026-11.txt", "2026-11"), ("FX-12-2026-12.txt", "2026-12")] {
         files.push((name, fx::fx12(version)));
