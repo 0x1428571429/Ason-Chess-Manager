@@ -224,20 +224,74 @@ pub fn set_online(app: tauri::AppHandle, store: State<Store>, online: State<Onli
 
 fn choose(store: &Store, online: &Online, index: usize, on: bool, now: u64) -> Result<(), String> {
     if on {
-        store.publish(index, |all| {
-            let back = all[index].publication.clone().filter(|p| p.withdrawn).map(|p| op_core::Published { withdrawn: false, ..p });
-            Ok(((), back))
-        })?;
+        put_back(store, index)?;
         let (id, ..) = events::current(store, index)?;
         return online.choose(&id, None);
     }
     let Some(id) = id_of(store, index)? else { return Ok(()) };
-    let withdrawn = store.publish(index, |all| {
+    let withdrawn = take_down(store, index, now)?;
+    online.choose(&id, Some(withdrawn))
+}
+
+/// From now on, whatever hands the event out says only that it is taken down.
+/// Gives the revision and the time of that.
+fn take_down(store: &Store, index: usize, now: u64) -> Result<(u64, String), String> {
+    store.publish(index, |all| {
         let (event, next) = record::withdraw(&all[index], now).ok_or("badPublishKeys")?;
         event.map_err(|e| format!("{e:?}"))?;
         Ok(((next.revision, next.updated_at.clone()), Some(next)))
-    })?;
-    online.choose(&id, Some(withdrawn))
+    })
+}
+
+fn put_back(store: &Store, index: usize) -> Result<(), String> {
+    store.publish(index, |all| {
+        let back = all[index].publication.clone().filter(|p| p.withdrawn).map(|p| op_core::Published { withdrawn: false, ..p });
+        Ok(((), back))
+    })
+}
+
+/// Whether the event is taken down. Nothing where it was never handed out.
+fn is_down(store: &Store, index: usize) -> Result<Option<bool>, String> {
+    if id_of(store, index)?.is_none() {
+        return Ok(None);
+    }
+    store.read(index, |t| t.publication.as_ref().map(|p| p.withdrawn))
+}
+
+/// The same choice where nothing can be uploaded. What was on the web before
+/// stays in step, for when uploading works again.
+fn set_down(store: &Store, online: &Online, index: usize, down: bool, now: u64) -> Result<(), String> {
+    let Some(id) = id_of(store, index)? else { return Ok(()) };
+    if online.inner.lock().map_err(|e| e.to_string())?.items.contains_key(&id) {
+        return choose(store, online, index, !down, now);
+    }
+    if down {
+        take_down(store, index, now)?;
+    } else {
+        put_back(store, index)?;
+        // Newer than the copy that said it was gone, so phones take it.
+        events::current(store, index)?;
+    }
+    Ok(())
+}
+
+/// Only for a computer that has the keys and cannot upload: one that can has
+/// `online`.
+#[tauri::command(async)]
+pub fn withdrawn(app: tauri::AppHandle, store: State<Store>, online: State<Online>, index: usize) -> Result<Option<bool>, String> {
+    if events::app_keys(&app)?.is_none() || usable(&app, &online)? {
+        return Ok(None);
+    }
+    is_down(&store, index)
+}
+
+#[tauri::command(async)]
+pub fn set_withdrawn(app: tauri::AppHandle, store: State<Store>, online: State<Online>, index: usize, down: bool) -> Result<Option<bool>, String> {
+    if events::app_keys(&app)?.is_none() || usable(&app, &online)? {
+        return Ok(None);
+    }
+    set_down(&store, &online, index, down, events::now())?;
+    is_down(&store, index)
 }
 
 #[cfg(test)]
@@ -511,5 +565,47 @@ mod tests {
         desk.online = Online::open(&desk.dir);
         desk.pass();
         assert_eq!(desk.shown().state, "withdrawn");
+    }
+
+    #[test]
+    fn without_an_upload_an_event_can_still_be_taken_down_and_put_back() {
+        let dir = std::env::temp_dir().join(format!("op-online-{}-local", std::process::id()));
+        let _ = fs::remove_dir_all(&dir);
+        fs::create_dir_all(&dir).unwrap();
+        let store = Store::open(dir.join("tournaments.json")).unwrap();
+        store
+            .change(|all| {
+                let mut t = Tournament::new("Open", System::Swiss, 3);
+                t.add_players(["Ann", "Bo"].map(|n| Player::named(n, None)).into())?;
+                all.push(t);
+                Ok(())
+            })
+            .unwrap();
+        let online = Online::open(&dir);
+        let read = || {
+            let (_, _, json) = events::current(&store, 0).unwrap();
+            serde_json::from_slice::<serde_json::Value>(&json).unwrap()
+        };
+
+        // Never handed out: nothing to take down.
+        assert_eq!(is_down(&store, 0).unwrap(), None);
+        set_down(&store, &online, 0, true, 1).unwrap();
+        assert_eq!(is_down(&store, 0).unwrap(), None);
+
+        let live = read();
+        assert_eq!(is_down(&store, 0).unwrap(), Some(false));
+        set_down(&store, &online, 0, true, events::now()).unwrap();
+        let gone = read();
+        assert_eq!(is_down(&store, 0).unwrap(), Some(true));
+        assert_eq!((&gone["id"], &gone["status"]), (&live["id"], &serde_json::json!("withdrawn")));
+        assert!(gone.get("name").is_none(), "{gone}");
+        assert!(gone["revision"].as_u64() > live["revision"].as_u64());
+
+        set_down(&store, &online, 0, false, events::now()).unwrap();
+        let back = read();
+        assert_eq!((&back["id"], &back["name"]), (&live["id"], &live["name"]));
+        assert!(back["revision"].as_u64() > gone["revision"].as_u64());
+        // Nothing was chosen for the web.
+        assert!(online.inner.lock().unwrap().items.is_empty());
     }
 }

@@ -45,6 +45,7 @@ beforeEach(() => {
     qr_code: ({ text }) => `<svg>${text}</svg>`,
     event_code: () => ({ code: url && 'chess://event/abc?lan=192.168.1.5:8737' }),
     save_event: () => '/Downloads/Open.asonevent',
+    withdrawn: () => null,
   };
 });
 afterAll(async () => {
@@ -92,4 +93,26 @@ test('keys that cannot be read are said to be, and sharing still works', async (
   expect(document.querySelector('[role=alert]')!.textContent).toBe('无法读取这台电脑上的发布密钥，请检查 publish-keys.json。');
   await press(zh('shareStart'));
   expect(codes()).toHaveLength(1);
+});
+
+test('without an upload the event is taken down after a second press, and can be given again', async () => {
+  let down = false;
+  replies.withdrawn = () => down;
+  replies.set_withdrawn = (args) => (down = args.down as boolean);
+  await mount();
+  await press(zh('lanWithdraw'));
+  expect(body()).toContain('同一 Wi-Fi 的手机会显示这场比赛已撤回，需保持局域网分享开启。浏览器里的成绩页不受影响。确定撤回吗？');
+  expect(asked).not.toContain('set_withdrawn');
+  await press(zh('lanWithdraw'));
+  expect(body()).toContain('已撤回。分享开启时，手机下次读取就能看到。');
+  await press(zh('lanRestore'));
+  expect(body()).not.toContain(zh('lanWithdrawn'));
+  expect(body()).toContain(zh('lanWithdraw'));
+});
+
+test('a computer that can upload has only the button for the web', async () => {
+  replies.online = () => ({ state: 'off', code: null });
+  await mount();
+  expect(body()).toContain(zh('onlinePublish'));
+  expect(body()).not.toContain(zh('lanWithdraw'));
 });

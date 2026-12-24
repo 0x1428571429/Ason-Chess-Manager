@@ -508,6 +508,8 @@ fn main() {
             relay::relay,
             online::online,
             online::set_online,
+            online::withdrawn,
+            online::set_withdrawn,
             events::hidden_players,
             events::set_hidden
         ])

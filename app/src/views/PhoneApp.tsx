@@ -4,6 +4,7 @@ import type { Translate } from '../lib/i18n';
 import { Btn } from '../components/ui';
 import { Online } from './Online';
 import { HiddenNames } from './HiddenNames';
+import { Withdraw } from './Withdraw';
 
 /** The event for the phone app, with no internet needed. Shown only on a computer that holds the publishing keys. */
 export function PhoneApp({ t, index, address }: { t: Translate; index: number; address?: string }) {
@@ -44,6 +45,7 @@ export function PhoneApp({ t, index, address }: { t: Translate; index: number; a
       )}
       {error}
       <Online {...{ t, index }} />
+      <Withdraw {...{ t, index }} made={code + saved} />
       <HiddenNames key={index} {...{ t, index }} />
     </>
   );
