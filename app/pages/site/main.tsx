@@ -24,7 +24,7 @@ function Demo({ language, shot, T }: { language: Language; shot: string; T: Stri
   const src = `demo/index.html?lang=${language}`;
   return (
     <figure>
-      {using ? <div className="window"><iframe key={src} src={src} title="Open Pairing" /></div> : (
+      {using ? <div className="window"><iframe key={src} src={src} title="Ason Chess Manager" /></div> : (
         <div className="stage">
           <Fallback shot={shot}>
             <Suspense fallback={<img src={shot} alt="" />}><Laptop key={src} src={src} /></Suspense>
@@ -51,7 +51,7 @@ function Site() {
   return (
     <>
       <nav>
-        <b>Open Pairing</b>
+        <b>Ason Chess Manager</b>
         <span>
           <a href={`${REPO}/blob/main/docs/whitepaper${chinese ? '.zh' : ''}.md`}>{T.paper}</a>
           <a href={REPO}>GitHub</a>

@@ -283,7 +283,7 @@ export const ar: Record<Key, string> = {
   footerArbiter: "الحكم الرئيسي",
   footerPrinted: "طُبع في",
   footerPage: "الصفحة {n} من {m}",
-  footerGenerated: "أُنشئ بواسطة Open Pairing",
+  footerGenerated: "أُنشئ بواسطة Ason Chess Manager",
   certificateTitle: "شهادة",
   certificateBody: "حصل {name} على المركز {rank} في {event} برصيد {points} نقطة.",
   stat_players: "اللاعبون",

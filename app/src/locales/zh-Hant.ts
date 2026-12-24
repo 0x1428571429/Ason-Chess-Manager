@@ -283,7 +283,7 @@ export const zhHant: Record<Key, string> = {
   footerArbiter: "裁判長",
   footerPrinted: "列印時間",
   footerPage: "第 {n}/{m} 頁",
-  footerGenerated: "由 Open Pairing 產生",
+  footerGenerated: "由 Ason Chess Manager 產生",
   certificateTitle: "證書",
   certificateBody: "{name} 在{event}中以 {points} 分獲得第 {rank} 名。",
   stat_players: "棋手數",

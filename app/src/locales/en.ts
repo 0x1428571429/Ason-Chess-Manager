@@ -281,7 +281,7 @@ export const en = {
   footerArbiter: "Chief arbiter",
   footerPrinted: "Printed",
   footerPage: "Page {n} of {m}",
-  footerGenerated: "Made with Open Pairing",
+  footerGenerated: "Made with Ason Chess Manager",
   certificateTitle: "Certificate",
   certificateBody: "{name} took place {rank} at {event} with {points} points.",
   stat_players: "Players",

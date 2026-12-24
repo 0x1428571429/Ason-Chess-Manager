@@ -363,7 +363,9 @@ impl Tournament {
     }
 
     fn examined(&self, text: &str, options: &Options) -> Result<Vec<(String, Row)>, Error> {
-        let games = parse::split(text);
+        // Scores are stored with one kind of line end, whatever wrote the file.
+        let text = text.replace("\r\n", "\n");
+        let games = parse::split(&text);
         if games.is_empty() {
             return Err(Error::BadFile);
         }

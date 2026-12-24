@@ -1,4 +1,5 @@
 import { useDeferredValue, useState } from 'react';
+import { readText } from '../lib/text';
 import { Cell } from '../components/Cell';
 import { move, numberOf, typed, type At, type Field } from '../lib/edit';
 import { arrange, type SortKey } from '../lib/arrange';
@@ -83,7 +84,7 @@ export function Players({ t, index, tournament, run, exportFile, fail, onAbsence
             <label className="file button button--sm button--secondary">{t('importCsv')}
               <input type="file" accept=".csv,.txt" onChange={(e) => {
                 const file = e.target.files?.[0];
-                if (file) void file.text().then(add);
+                if (file) void readText(file).then(add);
                 e.target.value = '';
               }} />
             </label>

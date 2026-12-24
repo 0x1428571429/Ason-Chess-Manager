@@ -142,7 +142,11 @@ fn t05_export_and_import_change_neither_moves_nor_tags() {
         let (white, black) = names(&t, 0, board);
         file += &score(&format!("1.{}", board + 1), &white, &black, "*", "1. e4 {sharp} e5 (1... c5 $6) 2. Nf3");
     }
+    // The same file saved with CRLF, as Windows does, stores the same scores.
+    let mut crlf = t.clone();
+    crlf.pgn_import(&file.replace('\n', "\r\n"), &Options::default()).unwrap();
     t.pgn_import(&file, &Options::default()).unwrap();
+    assert_eq!((0..3).map(|b| &crlf.rounds[0].game(b).unwrap().pgn).collect::<Vec<_>>(), (0..3).map(|b| &t.rounds[0].game(b).unwrap().pgn).collect::<Vec<_>>());
     let out = t.pgn(Some(0), false, false);
     let mut again = fx02();
     again.pgn_import(&out, &Options::default()).unwrap();
@@ -201,7 +205,8 @@ fn t06_an_illegal_move_is_reported_with_its_number() {
 fn t_c_157_annotated_games_keep_everything() {
     let mut t = fx02();
     // The fixture's games, on three boards of round 1 whoever sits there.
-    let mut file = ANNOTATED.to_owned();
+    // A checkout on Windows may hand the fixture over with CRLF line ends.
+    let mut file = ANNOTATED.replace("\r\n", "\n");
     for (board, (white, black)) in [("Player01", "Player21"), ("Player22", "Player02"), ("Player03", "Player23")].iter().enumerate() {
         let (w, b) = names(&t, 0, board);
         file = file.replace(&format!("\"{white}\""), &format!("\"W{board}\"")).replace(&format!("\"{black}\""), &format!("\"B{board}\""));
@@ -211,7 +216,11 @@ fn t_c_157_annotated_games_keep_everything() {
     for row in preview(&t, &file) {
         assert!(row.import, "{:?}", row.problems);
     }
+    // The same file saved with CRLF, as Windows does, stores the same scores.
+    let mut crlf = t.clone();
+    crlf.pgn_import(&file.replace('\n', "\r\n"), &Options::default()).unwrap();
     t.pgn_import(&file, &Options::default()).unwrap();
+    assert_eq!((0..3).map(|b| &crlf.rounds[0].game(b).unwrap().pgn).collect::<Vec<_>>(), (0..3).map(|b| &t.rounds[0].game(b).unwrap().pgn).collect::<Vec<_>>());
     let out: String = (0..3).map(|b| format!("{}\n\n", t.rounds[0].game(b).unwrap().pgn)).collect();
     assert_eq!(out, format!("{}\n\n", file.trim()));
     assert!(t.pgn(Some(0), false, false).starts_with(&out));
@@ -392,4 +401,15 @@ fn t_c_158_inputs_built_to_be_slow_or_deep() {
         let _ = t.pgn_preview(&text, &lenient());
         assert!(started.elapsed() < Duration::from_secs(1), "{}…: {:?}", &text[..20], started.elapsed());
     }
+}
+
+/// Windows editors put a byte order mark first and end lines with CRLF.
+#[test]
+fn a_file_with_a_byte_order_mark_and_crlf_is_read() {
+    let mut t = fx02();
+    let (white, black) = names(&t, 0, 0);
+    let file = format!("\u{feff}{}", score("1.1", &white, &black, "*", "1. e4 e5").replace('\n', "\r\n"));
+    t.pgn_import(&file, &Options::default()).unwrap();
+    let stored = &t.rounds[0].game(0).unwrap().pgn;
+    assert!(stored.starts_with("[Round") && !stored.contains('\r'), "{stored:?}");
 }
