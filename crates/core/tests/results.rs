@@ -178,6 +178,24 @@ fn s01_tf1_flipped_colors_keep_each_players_score() {
     let mut t = ten();
     t.set_result(0, 0, Some(GameResult::WhiteWins)).unwrap();
     let was = t.rounds[0].boards[0].clone();
+    // Each player's color in each round, White as true.
+    let colors = |t: &Tournament| -> Vec<Vec<Option<bool>>> {
+        (1..=t.players.len() as u32)
+            .map(|n| t.rounds.iter().map(|r| r.boards.iter().find(|b| b.white == n || b.black == n).map(|b| b.white == n)).collect())
+            .collect()
+    };
+    let (before, mut history, mut all) = (colors(&t), History::new(), vec![t.clone()]);
+    let unflipped = all.clone();
+    all[0].flip_colors(0, 0).unwrap();
+    history.record(unflipped, &all);
+    let after = colors(&all[0]);
+    for n in 0..before.len() {
+        let changed = (0..before[n].len()).filter(|&r| before[n][r] != after[n][r]).count();
+        let played = [was.white, was.black].contains(&(n as u32 + 1));
+        assert_eq!(changed, usize::from(played), "player {}", n + 1);
+    }
+    assert!(history.undo(&mut all));
+    assert_eq!(all[0], t);
     t.flip_colors(0, 0).unwrap();
     let now = &t.rounds[0].boards[0];
     assert_eq!((now.white, now.black, now.result), (was.black, was.white, Some(GameResult::BlackWins)));

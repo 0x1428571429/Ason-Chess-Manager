@@ -41,6 +41,7 @@ test('a preset changes the result keys and nothing else', () => {
   const vega = withPreset(own, 'Vega');
   expect(presetOf(vega)).toBe('Vega');
   expect(vega.pair).toEqual(['F9']);
+  expect(readKey(press('9', 'Digit9'), vega)).toEqual({ result: null });
   expect(readKey(press('0', 'Digit0'), vega)).toEqual({ result: 'blackWins' });
   expect(readKey(press('5', 'Digit5'), vega)).toEqual({ result: 'draw' });
   expect(readKey(press('%', 'Digit5', { shiftKey: true }), vega)).toEqual({ result: 'drawUnrated' });
@@ -51,6 +52,7 @@ test('a preset changes the result keys and nothing else', () => {
 test('a preset letter wins over what else was on it', () => {
   const tornelo = withPreset(rebind(DEFAULTS, 'missing', 'k').bindings, 'Tornelo');
   expect(tornelo.missing).toEqual([]);
+  expect(tornelo.adjourned).toEqual([]);
   expect(readKey(press('k', 'KeyK'), tornelo)).toEqual({ result: 'draw' });
   expect(readKey(press('J', 'KeyJ', { shiftKey: true }), tornelo)).toEqual({ result: 'whiteWinUnrated' });
   expect(readKey(press(' ', 'Space'), tornelo)).toBe('skip');

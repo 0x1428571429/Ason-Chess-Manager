@@ -24,11 +24,11 @@ export const DEFAULTS: Bindings = {
 /** The result keys other programs' users have in their fingers. */
 export const PRESETS = {
   'Swiss-Manager': {},
-  Vega: { draw: ['5'], blackWins: ['0'], whiteForfeitWin: ['3'], blackForfeitWin: ['4'], doubleForfeit: ['2'], skip: ['Enter'] },
+  Vega: { draw: ['5'], blackWins: ['0'], whiteForfeitWin: ['3'], blackForfeitWin: ['4'], doubleForfeit: ['2'], skip: ['Enter'], clear: ['9'] },
   // As Tornelo's own announcement lists them: letters under the right hand, or 1 = 0.
   Tornelo: {
     whiteWins: ['j', '1'], draw: ['k', '='], blackWins: ['l', '0'], whiteForfeitWin: ['u'], doubleForfeit: ['i'],
-    blackForfeitWin: ['o'], skip: ['Space'],
+    blackForfeitWin: ['o'], adjourned: [], skip: ['Space'],
   },
 } satisfies Record<string, Partial<Bindings>>;
 export type Preset = keyof typeof PRESETS;
