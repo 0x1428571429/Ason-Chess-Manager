@@ -27,7 +27,7 @@ test('T01: a result entered is there after the page is torn down', async ({ page
   await expect(result(again, 0)).toHaveValue('whiteWins');
 });
 
-test('T-C-37 T-C-40: after a reload Ctrl+Z still goes back one at a time, and Ctrl+Y forward', async ({ page }) => {
+test('T-C-40: after a reload Ctrl+Z still goes back one at a time, and Ctrl+Y forward', async ({ page }) => {
   await three(page);
   await page.reload();
   await pairings(page);
@@ -249,5 +249,21 @@ test('T-F12: settings and events survive a new version of the store', async ({ p
   await side(page).getByRole('button', { name: '旧赛事' }).click();
   const window = await historyOf(page, 'snapshots');
   await expect(rows(window, zh.snapshotsTab).first()).toContainText(zh.whyBeforeUpgrade);
+  // Every field is as it was, beside the number and format it has been given.
+  const [{ id: _now, format: _new, ...after }] = JSON.parse(await stored(page)) as [Record<string, unknown>];
+  // What is stored has none of what is only worked out for the screen.
+  expect(JSON.parse(JSON.stringify(old))).toMatchObject(after);
+  for (const key of ['name', 'players', 'rounds', 'info', 'tieBreaks', 'card', 'byeRules']) expect(after).toHaveProperty(key);
 });
 
+
+test('S14 undo past the listed steps: nothing breaks, and redo brings the event back', async ({ page }) => {
+  const failures: string[] = [];
+  page.on('pageerror', (error) => failures.push(error.message));
+  await seeded(page);
+  await undo(page);
+  await expect(page.getByRole('heading', { level: 1, name: '秋季公开赛' })).toBeHidden();
+  await page.keyboard.press('Control+y');
+  await expect(page.getByRole('heading', { level: 1, name: '秋季公开赛' })).toBeVisible();
+  expect(failures).toEqual([]);
+});

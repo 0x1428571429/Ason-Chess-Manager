@@ -84,7 +84,9 @@ export function useShelf({ t, index, tournament, setAll, fail }: {
     const was = new Map(before.steps.map((s) => [s.seq, s.undone]));
     const moved = after?.steps.filter((s) => was.get(s.seq) === !back && s.undone === back) ?? [];
     if (!moved.length) {
-      setSaid(back && !before.steps.some((s) => !s.undone) ? { text: t('nothingToUndo') } : undefined);
+      // The setting up of an event is not listed, but can still be taken back.
+      const same = JSON.stringify(next[index]) === JSON.stringify(tournament);
+      setSaid(back && same ? { text: t('nothingToUndo') } : undefined);
       return next;
     }
     const words = stepText(t, next[index] ?? tournament, moved[0]!.items);
