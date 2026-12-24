@@ -9,6 +9,7 @@ use op_core::{ByeType, GameResult, Player, System, Tournament};
 use serde_json::Value;
 
 use crate::event::{new_id, valid_id, Error as EventError, Event, Publication};
+use crate::list::{Entry, List};
 use crate::seal::{open, seal, seal_with, Error, Keys, Reader};
 
 /// TEST KEYS. They are in a public repository and protect nothing.
@@ -102,15 +103,19 @@ fn event(t: &Tournament, revision: u64) -> Event {
     Event::new(t, &publication(t, revision)).unwrap()
 }
 
-fn samples() -> Vec<(&'static str, Event, Keys)> {
+fn samples() -> Vec<(&'static str, Vec<u8>, Keys)> {
     let mut cancelled = scheduled();
     cancelled.cancelled = true;
+    let gone = Event::withdrawn(ID, 5, "2026-10-01T05:00:00Z").unwrap();
+    let entries = [event(&ongoing(), 2), gone].iter().filter_map(Entry::new).collect();
+    let list = List::new(1, "2026-10-01T02:00:00Z", entries);
     vec![
-        ("scheduled", event(&scheduled(), 1), TEST_KEYS),
-        ("ongoing", event(&ongoing(), 2), TEST_KEYS),
-        ("finished", event(&finished(), 3), SPARE_TEST_KEYS),
-        ("cancelled", event(&cancelled, 4), TEST_KEYS),
-        ("withdrawn", Event::withdrawn(ID, 5, "2026-10-01T05:00:00Z").unwrap(), TEST_KEYS),
+        ("scheduled", event(&scheduled(), 1).json(), TEST_KEYS),
+        ("ongoing", event(&ongoing(), 2).json(), TEST_KEYS),
+        ("finished", event(&finished(), 3).json(), SPARE_TEST_KEYS),
+        ("cancelled", event(&cancelled, 4).json(), TEST_KEYS),
+        ("withdrawn", Event::withdrawn(ID, 5, "2026-10-01T05:00:00Z").unwrap().json(), TEST_KEYS),
+        ("list", list.json(), TEST_KEYS),
     ]
 }
 
@@ -121,14 +126,15 @@ fn value(e: &Event) -> Value {
 #[test]
 fn the_samples_are_up_to_date_and_open() {
     let folder = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("samples");
-    for (n, (name, event, keys)) in samples().into_iter().enumerate() {
+    for (n, (name, json, keys)) in samples().into_iter().enumerate() {
         let (plain, sealed) = (folder.join(format!("{name}.json")), folder.join(format!("{name}.asonevent")));
+        let made: Value = serde_json::from_slice(&json).unwrap();
         if std::env::var_os("UPDATE_SAMPLES").is_some() {
-            std::fs::write(&plain, serde_json::to_string_pretty(&event).unwrap() + "\n").unwrap();
-            std::fs::write(&sealed, seal_with(&event.json(), &keys, [n as u8 + 1; 12]).unwrap()).unwrap();
+            std::fs::write(&plain, serde_json::to_string_pretty(&made).unwrap() + "\n").unwrap();
+            std::fs::write(&sealed, seal_with(&json, &keys, [n as u8 + 1; 12]).unwrap()).unwrap();
         }
         let expected: Value = serde_json::from_slice(&std::fs::read(&plain).unwrap()).unwrap();
-        assert_eq!(value(&event), expected, "{name}");
+        assert_eq!(made, expected, "{name}");
         let opened = open(&std::fs::read(&sealed).unwrap(), &reader()).unwrap();
         assert_eq!(serde_json::from_slice::<Value>(&opened).unwrap(), expected, "{name}");
     }
@@ -156,6 +162,22 @@ fn points_before_a_round_agree_with_the_standings() {
                 let points = if r == 0 { 0.0 } else { t.standings_after(r as u32).iter().find(|s| s.number == number).unwrap().points };
                 assert_eq!(board[format!("{side}Points")].as_f64().unwrap(), points, "round {} player {number}", r + 1);
             }
+        }
+    }
+}
+
+#[test]
+fn an_adjourned_game_counts_as_in_the_standings() {
+    let mut t = scheduled();
+    play(&mut t, &[GameResult::Adjourned, GameResult::Draw, GameResult::WhiteWins]);
+    play(&mut t, &[]);
+    let after = t.standings_after(1);
+    let e = value(&event(&t, 1));
+    for board in e["rounds"][1]["boards"].as_array().unwrap() {
+        for side in ["white", "black"] {
+            let number = board[side].as_u64().unwrap() as u32 - 100;
+            let points = after.iter().find(|s| s.number == number).unwrap().points;
+            assert_eq!(board[format!("{side}Points")].as_f64().unwrap(), points, "player {number}");
         }
     }
 }
@@ -200,6 +222,9 @@ fn every_result_and_bye_is_documented() {
     let doc = include_str!("../../../docs/event-format.md");
     let mut words: Vec<Value> = all.iter().map(|r| serde_json::json!(r)).collect();
     words.extend([ByeType::Pairing, ByeType::Full, ByeType::Half, ByeType::Zero].iter().map(|b| serde_json::json!(b)));
+    use crate::event::Status::*;
+    words.extend([Scheduled, Ongoing, Finished, Cancelled, Withdrawn].iter().map(|s| serde_json::json!(s)));
+    words.extend([System::Swiss, System::RoundRobin].iter().map(|s| serde_json::json!(s)));
     fn keys(v: &Value, into: &mut Vec<Value>) {
         match v {
             Value::Object(o) => o.iter().for_each(|(k, v)| {
@@ -211,7 +236,7 @@ fn every_result_and_bye_is_documented() {
         }
     }
     for (_, e, _) in samples() {
-        keys(&value(&e), &mut words);
+        keys(&serde_json::from_slice(&e).unwrap(), &mut words);
     }
     for word in words {
         let word = word.as_str().unwrap();

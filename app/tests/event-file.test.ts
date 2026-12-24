@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test';
 import { ed25519 } from '@noble/curves/ed25519';
 import { readFileSync } from 'node:fs';
-import { type Copy, newer, open } from './event-file';
+import { type Copy, newer, open, unseal } from './event-file';
 
 const folder = new URL('../../crates/publish/samples/', import.meta.url);
 const sealed = (name: string) => new Uint8Array(readFileSync(new URL(`${name}.asonevent`, folder)));
@@ -16,6 +16,11 @@ const keys = {
 
 test.each(['scheduled', 'ongoing', 'finished', 'cancelled', 'withdrawn'])('the phone reads what the manager wrote: %s', (name) => {
   expect(open(sealed(name), keys)).toEqual(plain(name));
+});
+
+test('the list opens too, and is never taken for an event', () => {
+  expect(unseal(sealed('list'), keys)).toEqual(plain('list'));
+  expect(() => open(sealed('list'), keys)).toThrow('notAnEvent');
 });
 
 test('a changed file is refused, whichever part was changed', () => {

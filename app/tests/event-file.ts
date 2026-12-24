@@ -10,7 +10,8 @@ const MAX_JSON = 16 * 1024 * 1024;
 export type Keys = { encryption: Record<number, Uint8Array>; signing: Record<number, Uint8Array> };
 export type Copy = { id: string; revision: number; updatedAt: string; status: string; [field: string]: unknown };
 
-export function open(file: Uint8Array, keys: Keys): Copy {
+/** The contents, once it is certain that the publisher made them. */
+export function unseal(file: Uint8Array, keys: Keys): any {
   if (file.length < 100 || new TextDecoder().decode(file.subarray(0, 4)) !== 'ASEV') throw new Error('notSealed');
   if (file[4] !== 1) throw new Error('newer');
   const signed = file.subarray(0, -64);
@@ -21,10 +22,13 @@ export function open(file: Uint8Array, keys: Keys): Copy {
   const key = keys.encryption[file[5]!];
   if (!key) throw new Error('unknownKey');
   const packed = gcm(key, file.subarray(8, 20), file.subarray(0, 20)).decrypt(signed.subarray(20));
-  // One byte more than allowed, so that a file that is too big shows.
-  const json = inflateSync(packed, { out: new Uint8Array(Math.min(MAX_JSON, packed.length * 1100) + 1) });
+  const json = inflateSync(packed);
   if (json.length > MAX_JSON) throw new Error('tooBig');
-  const event = JSON.parse(new TextDecoder().decode(json));
+  return JSON.parse(new TextDecoder().decode(json));
+}
+
+export function open(file: Uint8Array, keys: Keys): Copy {
+  const event = unseal(file, keys);
   if (event.format !== 'open-pairing.share') throw new Error('notAnEvent');
   if (event.version !== 3) throw new Error('newer');
   return event;

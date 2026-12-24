@@ -45,6 +45,10 @@ No real key belongs in this repository. Those in `samples` are test keys.
 - With the same `revision`, the later `updatedAt` wins; if that is the same too,
   the copy already there stays. This happens when two computers publish without
   internet.
+- A copy that came as a file or over the local network is checked against the
+  web copy whenever there is internet, so that a correction or a withdrawal
+  still arrives. A copy that was passed on cannot be called back from a phone
+  that never goes online, or from another program.
 
 ## Rules
 
@@ -85,3 +89,28 @@ No real key belongs in this repository. Those in `samples` are test keys.
 
 Never published: birth date, sex, club, contact, arbiters' notes (also the one
 on a bye), and whether a result was checked.
+
+## The public list
+
+`/v1/events` is one sealed file of the same kind, with `format`
+`open-pairing.list`, `version` `1`, `revision`, `updatedAt` and `events[]`:
+`id`, `name`, `city`, `federation`, `startDate`, `endDate`, `status`,
+`fideIds[]`. An event reached only by its link is not in it, nor is a withdrawn
+one; hidden players have no FIDE ID there. The higher `revision` wins.
+
+## The code to scan
+
+`chess://event/{id}` opens an event from the web. On the local network it is
+`chess://event/{id}?lan=192.168.1.5:8737`: the app tries that address first,
+then the web. It accepts only addresses of a private network there, and checks
+the signature as always.
+
+## Not built or tried yet
+
+Publishing, serving these files on the local network, and everything in the
+phone app. To check on real phones before relying on the local network:
+
+- whether iOS and Android let the app read plain HTTP on a local address, and
+  what they ask the user
+- venue Wi-Fi that keeps devices apart; a hotspot or a travel router avoids it
+- that AirDrop, Quick Share and WeChat hand an `.asonevent` file to the app

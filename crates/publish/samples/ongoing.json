@@ -1,156 +1,144 @@
 {
+  "city": "杭州",
+  "endDate": "2026-10-02",
+  "federation": "CHN",
   "format": "open-pairing.share",
-  "version": 3,
   "id": "samp1e00000000000000000000",
-  "revision": 2,
-  "updatedAt": "2026-10-01T02:00:00Z",
-  "status": "ongoing",
   "name": "示例公开赛",
   "organizer": "示例棋院",
-  "city": "杭州",
-  "federation": "CHN",
-  "startDate": "2026-10-01",
-  "endDate": "2026-10-02",
-  "timeControl": "60+30",
-  "system": "swiss",
-  "roundsPlanned": 3,
   "players": [
     {
+      "federation": "CHN",
+      "fideId": 99000001,
       "id": 101,
-      "number": 1,
-      "name": "示例甲",
       "latinName": "Shili, Jia",
-      "title": "FM",
+      "name": "示例甲",
+      "number": 1,
       "rating": 2100,
-      "federation": "CHN",
-      "fideId": 99000001
+      "title": "FM"
     },
     {
+      "federation": "CHN",
+      "fideId": 99000002,
       "id": 102,
-      "number": 2,
       "name": "示例乙",
-      "rating": 1900,
-      "federation": "CHN",
-      "fideId": 99000002
+      "number": 2,
+      "rating": 1900
     },
     {
+      "hidden": true,
       "id": 103,
-      "number": 3,
-      "hidden": true
+      "number": 3
     },
     {
+      "federation": "CHN",
+      "fideId": 99000004,
       "id": 104,
-      "number": 4,
       "name": "示例丁",
-      "rating": 1700,
-      "federation": "CHN",
-      "fideId": 99000004
+      "number": 4,
+      "rating": 1700
     },
     {
+      "federation": "CHN",
+      "fideId": 99000005,
       "id": 105,
-      "number": 5,
       "name": "示例戊",
-      "rating": 1600,
-      "federation": "CHN",
-      "fideId": 99000005
+      "number": 5,
+      "rating": 1600
     },
     {
+      "federation": "CHN",
+      "fideId": 99000006,
       "id": 106,
-      "number": 6,
       "name": "示例己",
-      "rating": 1500,
-      "federation": "CHN",
-      "fideId": 99000006
+      "number": 6,
+      "rating": 1500
     },
     {
+      "federation": "CHN",
       "id": 107,
-      "number": 7,
       "name": "示例庚",
-      "federation": "CHN"
+      "number": 7
     }
   ],
+  "revision": 2,
   "rounds": [
     {
-      "number": 1,
-      "date": "2026-10-01",
       "boards": [
         {
+          "black": 104,
+          "blackPoints": -0.0,
+          "result": "whiteWins",
           "table": 1,
           "white": 101,
-          "black": 104,
-          "whitePoints": -0.0,
-          "blackPoints": -0.0,
-          "result": "whiteWins"
+          "whitePoints": -0.0
         },
         {
+          "black": 102,
+          "blackPoints": -0.0,
+          "result": "draw",
           "table": 2,
           "white": 105,
-          "black": 102,
-          "whitePoints": -0.0,
-          "blackPoints": -0.0,
-          "result": "draw"
+          "whitePoints": -0.0
         },
         {
+          "black": 106,
+          "blackPoints": -0.0,
+          "result": "blackForfeitWin",
           "table": 3,
           "white": 103,
-          "black": 106,
-          "whitePoints": -0.0,
-          "blackPoints": -0.0,
-          "result": "blackForfeitWin"
+          "whitePoints": -0.0
         }
       ],
       "byes": [
         {
-          "player": 107,
-          "kind": "pairing"
+          "kind": "pairing",
+          "player": 107
         }
-      ]
+      ],
+      "date": "2026-10-01",
+      "number": 1
     },
     {
-      "number": 2,
       "boards": [
         {
+          "black": 106,
+          "blackPoints": 1.0,
+          "result": "whiteWins",
           "table": 1,
           "white": 107,
-          "black": 106,
-          "whitePoints": 1.0,
-          "blackPoints": 1.0,
-          "result": "whiteWins"
+          "whitePoints": 1.0
         },
         {
+          "black": 101,
+          "blackPoints": 1.0,
           "table": 2,
           "white": 102,
-          "black": 101,
-          "whitePoints": 0.5,
-          "blackPoints": 1.0
+          "whitePoints": 0.5
         },
         {
+          "black": 105,
+          "blackPoints": 0.5,
           "table": 3,
           "white": 103,
-          "black": 105,
-          "whitePoints": 0.0,
-          "blackPoints": 0.5
+          "whitePoints": 0.0
         }
       ],
       "byes": [
         {
-          "player": 104,
-          "kind": "pairing"
+          "kind": "pairing",
+          "player": 104
         }
-      ]
+      ],
+      "number": 2
     }
   ],
-  "tieBreaks": [
-    "BH-C1",
-    "BH",
-    "SB",
-    "WIN"
-  ],
+  "roundsPlanned": 3,
   "standings": [
     {
-      "rank": 1,
       "player": 107,
       "points": 2.0,
+      "rank": 1,
       "values": [
         1.5,
         2.5,
@@ -159,9 +147,9 @@
       ]
     },
     {
-      "rank": 2,
       "player": 106,
       "points": 1.0,
+      "rank": 2,
       "values": [
         2.0,
         2.0,
@@ -170,9 +158,9 @@
       ]
     },
     {
-      "rank": 3,
       "player": 104,
       "points": 1.0,
+      "rank": 3,
       "values": [
         1.0,
         2.0,
@@ -181,9 +169,9 @@
       ]
     },
     {
-      "rank": 4,
       "player": 101,
       "points": 1.0,
+      "rank": 4,
       "values": [
         -0.0,
         1.0,
@@ -192,9 +180,9 @@
       ]
     },
     {
-      "rank": 5,
       "player": 102,
       "points": 0.5,
+      "rank": 5,
       "values": [
         -0.0,
         0.5,
@@ -203,9 +191,9 @@
       ]
     },
     {
-      "rank": 6,
       "player": 105,
       "points": 0.5,
+      "rank": 6,
       "values": [
         -0.0,
         0.5,
@@ -214,9 +202,9 @@
       ]
     },
     {
-      "rank": 7,
       "player": 103,
       "points": 0.0,
+      "rank": 7,
       "values": [
         -0.0,
         0.0,
@@ -224,5 +212,17 @@
         0.0
       ]
     }
-  ]
+  ],
+  "startDate": "2026-10-01",
+  "status": "ongoing",
+  "system": "swiss",
+  "tieBreaks": [
+    "BH-C1",
+    "BH",
+    "SB",
+    "WIN"
+  ],
+  "timeControl": "60+30",
+  "updatedAt": "2026-10-01T02:00:00Z",
+  "version": 3
 }

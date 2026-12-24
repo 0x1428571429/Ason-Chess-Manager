@@ -1,8 +1,8 @@
 {
   "format": "open-pairing.share",
-  "version": 3,
   "id": "samp1e00000000000000000000",
   "revision": 5,
+  "status": "withdrawn",
   "updatedAt": "2026-10-01T05:00:00Z",
-  "status": "withdrawn"
+  "version": 3
 }

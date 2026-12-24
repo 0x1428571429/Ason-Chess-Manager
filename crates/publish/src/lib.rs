@@ -4,6 +4,7 @@
 //! Described in `docs/event-format.md`.
 
 pub mod event;
+pub mod list;
 pub mod seal;
 
 #[cfg(test)]
