@@ -1,3 +1,4 @@
+// Printing and export (S13): the lists, their preview, the paper and the files.
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
