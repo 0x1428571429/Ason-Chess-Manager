@@ -761,8 +761,7 @@ impl Tournament {
         let pairs = answer
             .map_err(|error| match error {
                 op_pairing::Error::NoValidPairing(_) => Error::NoValidPairing,
-                // The engine refuses a field this large rather than run out of memory.
-                op_pairing::Error::Engine(_) if self.players.len() > 4000 => Error::TooManyPlayers,
+                op_pairing::Error::Engine(_) if self.players.len() > engine::MOST_PAIRED => Error::TooManyPlayers,
                 op_pairing::Error::Engine(_) => Error::Engine,
             })?;
         let mut round = Round::default();

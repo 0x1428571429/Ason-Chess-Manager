@@ -5,7 +5,7 @@ edition = "2021"
 license = "AGPL-3.0-or-later"
 
 [dependencies]
-op-pairing = { package = "open-pairing-engine", git = "https://github.com/0x1428571429/open-pairing-engine", tag = "v0.4.1" }
+op-pairing = { package = "ason-chess-engine", git = "https://github.com/0x1428571429/Ason-Chess-Engine", tag = "v0.5.0" }
 serde = { version = "1", features = ["derive", "rc"] }
 serde_json = "1"
 # The rating lists come zipped, and each version is named by its hash (S08).
@@ -16,4 +16,4 @@ miniz_oxide = "0.8"
 # our reports and pairs from them.
 [dev-dependencies]
 zip = { version = "9.10.1", default-features = false, features = ["deflate"] }
-op-pairing = { package = "open-pairing-engine", git = "https://github.com/0x1428571429/open-pairing-engine", tag = "v0.4.1", features = ["reference"] }
+op-pairing = { package = "ason-chess-engine", git = "https://github.com/0x1428571429/Ason-Chess-Engine", tag = "v0.5.0", features = ["reference"] }

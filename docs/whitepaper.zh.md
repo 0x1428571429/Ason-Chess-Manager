@@ -18,14 +18,14 @@ Ason Chess Manager 是免费、开源（AGPL-3.0-or-later）的国际象棋赛�
 flowchart LR
   UI[React 界面] -- 命令 --> Shell[Tauri 外壳 Rust]
   Shell --> Core[op-core 赛事 破同分 TRF]
-  Core --> Pairing[open-pairing-engine FIDE Dutch]
+  Core --> Pairing[Ason-Chess-Engine FIDE Dutch]
   Shell --> Disk[(tournaments.json)]
   Shell --> LAN[局域网只读网页 默认关闭]
   CLI[open-pairing 命令行] --> Core
   Pairing -. 仅测试 .-> Cpp[bbpPairings C++]
 ```
 
-- 编排引擎是独立的库 [open-pairing-engine](https://github.com/0x1428571429/open-pairing-engine)。
+- 编排引擎是独立的库 [Ason-Chess-Engine](https://github.com/0x1428571429/Ason-Chess-Engine)。
 - `crates/core` 不含界面和文件读写，全部可测试。
 - 每次修改先作用在副本上，写盘成功才生效：先写新文件，再改名覆盖旧文件。读不出来的文件按错误处理，绝不当成空列表。
 - 没有账号、没有服务器。除非裁判导出文件或开启分享（[格式](share-format.md)），数据不离开本机。
@@ -60,7 +60,7 @@ flowchart LR
 
 ## 5. 编排引擎
 
-Dutch 制是一串有严格先后的准则。引擎把它们压成每个可能对阵的一个权重，然后求最大权匹配。方法来自 Jeremy Bierema 的 [bbpPairings](https://github.com/BieremaBoyzProgramming/bbpPairings)，`dutch.rs` 是它的 Rust 移植（见 [NOTICE](https://github.com/0x1428571429/open-pairing-engine/blob/main/NOTICE)）。
+Dutch 制是一串有严格先后的准则。引擎把它们压成每个可能对阵的一个权重，然后求最大权匹配。方法来自 Jeremy Bierema 的 [bbpPairings](https://github.com/BieremaBoyzProgramming/bbpPairings)，`dutch.rs` 是它的 Rust 移植（见 [NOTICE](https://github.com/0x1428571429/Ason-Chess-Engine/blob/main/NOTICE)）。
 
 ```mermaid
 flowchart TD
