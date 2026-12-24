@@ -402,3 +402,14 @@ fn t_c_158_inputs_built_to_be_slow_or_deep() {
         assert!(started.elapsed() < Duration::from_secs(1), "{}…: {:?}", &text[..20], started.elapsed());
     }
 }
+
+/// Windows editors put a byte order mark first and end lines with CRLF.
+#[test]
+fn a_file_with_a_byte_order_mark_and_crlf_is_read() {
+    let mut t = fx02();
+    let (white, black) = names(&t, 0, 0);
+    let file = format!("\u{feff}{}", score("1.1", &white, &black, "*", "1. e4 e5").replace('\n', "\r\n"));
+    t.pgn_import(&file, &Options::default()).unwrap();
+    let stored = &t.rounds[0].game(0).unwrap().pgn;
+    assert!(stored.starts_with("[Round") && !stored.contains('\r'), "{stored:?}");
+}

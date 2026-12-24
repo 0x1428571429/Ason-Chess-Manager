@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { readText } from '../lib/text';
 import { invoke, type Tournament } from '../lib/api';
 import { pastCase } from '../lib/entry';
 import type { Translate } from '../lib/i18n';
@@ -124,7 +125,7 @@ export function PgnImport({ t, index, tournament, run, round, onClose }: {
         <span className="file button button--sm button--secondary">{t('pgnFile')}<input type="file" accept=".pgn,.txt" onChange={(e) => {
           const file = e.target.files?.[0];
           e.target.value = '';
-          if (file) void file.text().then((read) => { setChoices({}); setRows(null); setText(read); });
+          if (file) void readText(file).then((read) => { setChoices({}); setRows(null); setText(read); });
         }} /></span>
         <label><input type="checkbox" checked={lenient} onChange={(e) => setLenient(e.target.checked)} /> {t('pgnLenient')}</label>
       </div>
