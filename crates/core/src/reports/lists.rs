@@ -48,6 +48,14 @@ pub fn columns(list: List) -> (Vec<&'static str>, Vec<&'static str>) {
             vec!["number", "name", "board", "colour", "opponent", "points", "rank"],
             vec!["number", "name", "board", "colour", "opponent", "points", "rank"],
         ),
+        List::PrizeList => (
+            player(&["rank", "points", "prize", "amount", "note", "derivation"]),
+            vec!["rank", "name", "points", "prize", "amount", "note"],
+        ),
+        List::PrizeAudit => {
+            let all = vec!["prize", "rule", "amount", "name", "tiedWith", "received", "unawarded"];
+            (all.clone(), all)
+        }
         List::PairingCheck => {
             let all = vec!["board", "white", "black", "whitePoints", "blackPoints", "whiteColours", "blackColours", "whiteDifference", "blackDifference", "whiteFloats", "blackFloats", "rematch"];
             (all.clone(), all)
@@ -58,7 +66,7 @@ pub fn columns(list: List) -> (Vec<&'static str>, Vec<&'static str>) {
 fn numeric(key: &str) -> bool {
     matches!(key, "number" | "rating" | "fideId" | "board" | "whiteNumber" | "blackNumber" | "whiteRating" | "blackRating" | "whitePoints" | "blackPoints"
         | "rank" | "points" | "bonus" | "opponentAverage" | "performance" | "players" | "opponentNumber" | "opponentRating" | "round" | "total"
-        | "whiteDifference" | "blackDifference")
+        | "whiteDifference" | "blackDifference" | "amount" | "received")
 }
 
 /// The age group by the year of the tournament, as youth and senior events count.
@@ -136,17 +144,17 @@ fn side(result: GameResult, white: bool) -> &'static str {
     half(if white { first } else { last })
 }
 
-struct Context<'a> {
-    t: &'a Tournament,
-    r: &'a Request,
-    item: &'a Item,
-    year: i32,
+pub(super) struct Context<'a> {
+    pub(super) t: &'a Tournament,
+    pub(super) r: &'a Request,
+    pub(super) item: &'a Item,
+    pub(super) year: i32,
     /// The round asked for, the latest when none was.
-    round: u32,
+    pub(super) round: u32,
 }
 
 impl Context<'_> {
-    fn player(&self, number: u32) -> &Player {
+    pub(super) fn player(&self, number: u32) -> &Player {
         &self.t.players[number as usize - 1]
     }
 
@@ -163,7 +171,7 @@ impl Context<'_> {
     }
 
     /// A column every list about players understands.
-    fn player_cell(&self, key: &str, number: u32) -> Option<Cell> {
+    pub(super) fn player_cell(&self, key: &str, number: u32) -> Option<Cell> {
         let p = self.player(number);
         Some(match key {
             "number" => Cell::number(number),
@@ -233,8 +241,8 @@ impl Context<'_> {
         }
     }
 
-    fn nothing(&self, mut table: Table, why: &str) -> Table {
-        table.empty = Some(self.r.fill(why, &[("n", self.round.to_string())]));
+    pub(super) fn nothing(&self, mut table: Table, why: &str) -> Table {
+        table.empty = Some(self.r.fill(why, &[("n", self.round.max(1).to_string())]));
         table
     }
 }
@@ -282,6 +290,8 @@ pub(super) fn table(t: &Tournament, r: &Request, item: &Item) -> Table {
         }
         List::ResultSlips => return slips(&c, table),
         List::PairingCheck => return check(&c, table),
+        List::PrizeList => return super::prizes::list(&c, table),
+        List::PrizeAudit => return super::prizes::audit(&c, table),
     }
     if table.rows.is_empty() {
         return c.nothing(table, "empty.players");
@@ -291,7 +301,7 @@ pub(super) fn table(t: &Tournament, r: &Request, item: &Item) -> Table {
 
 /// Pairing lists show the latest round; rankings the last one with every result.
 fn latest(t: &Tournament, list: List) -> u32 {
-    let ranked = matches!(list, List::Standings | List::CrossTable | List::Certificates | List::ClubStandings | List::PlayerCards | List::Statistics);
+    let ranked = matches!(list, List::Standings | List::CrossTable | List::Certificates | List::ClubStandings | List::PlayerCards | List::Statistics | List::PrizeList | List::PrizeAudit);
     let finished = t.rounds.iter().filter(|r| r.boards.iter().all(|b| b.result.is_some())).count();
     (if ranked && finished > 0 { finished } else { t.rounds.len() }) as u32
 }

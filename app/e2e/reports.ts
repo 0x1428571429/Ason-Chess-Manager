@@ -2,7 +2,7 @@
 // machine and its time zone are fixed, so that goldens do not move.
 import { expect, type Page } from '@playwright/test';
 import type { Tournament } from '../src/lib/api';
-import { at, fx } from './fx';
+import { at, fx, json } from './fx';
 import { open } from './event';
 
 export const SETTINGS = { locale: 'zh-CN', timezoneId: 'Asia/Dubai' } as const;
@@ -45,4 +45,11 @@ export async function ranked(change: (t: Tournament) => void = () => {}) {
   const t = at(5);
   change(t);
   return fx(t);
+}
+
+/** An event for every list: with a prize, so that the prize lists have something to say. */
+export function listed(name: 'FX-02@R5' | 'FX-08') {
+  const t = name === 'FX-08' ? json('FX-08') : at(5);
+  Object.assign(t, { prizeTable: { prizes: [{ id: 1, category: 'overall', place: 1, amount: 100 }] } });
+  return fx(t, { next: name === 'FX-08' });
 }

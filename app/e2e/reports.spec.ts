@@ -2,8 +2,7 @@ import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
 import { event } from './event';
-import { fx } from './fx';
-import { center, download, golden, menu, paper, pdfPages, print, printed, ranked, SETTINGS, sheet, start, tab, EXACT } from './reports';
+import { center, download, golden, listed, menu, paper, pdfPages, print, printed, ranked, SETTINGS, sheet, start, tab, EXACT } from './reports';
 
 // S13: printing and export. Invented players only.
 const NAMES = ['张明远', '王小雨', '李思琪', '陈浩然', 'Bela Torok', 'Carmen Ruiz', 'Elif Demir', 'Hugo Lind', 'Ivana Novak', 'Jonas Weber', 'Kaito Mori', 'Lina Haddad'];
@@ -15,23 +14,34 @@ async function harbour(rounds = 3, names = NAMES) {
   saved[0].players.forEach((player, i) => Object.assign(player, {
     name: names[i], federation: ['CHN', 'HUN', 'ESP'][i % 3], club: ['Harbour', 'Lighthouse'][i % 2], sex: i % 3 ? 'm' : 'f',
   }));
+  // A prize, so that the prize lists have something to say.
+  Object.assign(saved[0], { prizeTable: { prizes: [{ id: 1, category: 'overall', place: 1, amount: 100 }] } });
   Object.assign(saved[0], { tieBreaks: ['BH', 'SB', 'WIN', 'BPG', 'PS'].map((code) => ({ code, modifier: 'NONE' })) });
   return { ...made, saved: () => saved as object[] };
 }
 
 for (const name of ['FX-02@R5', 'FX-08'] as const) {
   test(`S13-T01 every list of ${name} opens with its preview and saves in every format`, async ({ page }) => {
-  await start(page, name === 'FX-08' ? await fx('FX-08', { next: true }) : await ranked());
+  await start(page, await listed(name));
   await page.getByRole('button', { name: '列表', exact: true }).click();
   const lists = center(page).getByLabel('列表', { exact: true });
   const values = await lists.locator('option').evaluateAll((all) => all.map((o) => (o as HTMLOptionElement).value));
-  expect(values).toHaveLength(19);
+  expect(values).toHaveLength(21);
   for (const value of values) {
     await lists.selectOption(value);
     await expect(sheet(page).locator(`section[data-list="${value}"]`).last()).toBeVisible();
-    // Neither event has clubs: those two lists say so, the others are filled.
-    await expect(sheet(page).locator('p.empty'), value).toHaveCount(['clubs', 'clubStandings'].includes(value) ? 1 : 0);
+    // Neither event has clubs, and FX-08 has no round played for a prize: those lists say so, the others are filled.
+    const empty = ['clubs', 'clubStandings', ...(name === 'FX-08' ? ['prizeList', 'prizeAudit'] : [])];
+    await expect(sheet(page).locator('p.empty'), value).toHaveCount(empty.includes(value) ? 1 : 0);
+    // A list with nothing in it is not saved, and the window gives the paper's own reason.
+    const save = center(page).locator('button[type=submit]');
+    if (!empty.includes(value)) await expect(save, value).toBeEnabled();
+    else if (value.startsWith('prize')) {
+      await expect(save, value).toBeDisabled();
+      await expect(center(page).getByText('还没有完成的轮次', { exact: true })).toBeVisible();
+    }
   }
+  await lists.selectOption(values[0]);
   for (const [output, extension] of [['HTML', 'html'], ['Excel', 'xlsx'], ['文本', 'txt'], ['CSV', 'csv']]) {
     await center(page).getByLabel(output, { exact: true }).check();
     const file = await download(page, () => center(page).getByRole('button', { name: '保存' }).click());
@@ -84,6 +94,7 @@ test('an empty round says so and cannot be printed; without a printer PDF is cho
   await start(page, await harbour(0));
   await page.keyboard.press('ControlOrMeta+p');
   await expect(center(page).getByText('第 1 轮还没有对阵')).toBeVisible();
+  await expect(sheet(page).locator('p.empty')).toHaveText('第 1 轮还没有对阵');
   await expect(center(page).getByRole('button', { name: '打印', exact: true })).toBeDisabled();
   await expect(center(page).getByText('没有找到打印机')).toBeVisible();
   await expect(center(page).getByLabel('PDF', { exact: true })).toBeChecked();
@@ -112,7 +123,7 @@ for (const name of ['FX-02@R5', 'FX-08'] as const) {
     test.skip(!golden, 'goldens are drawn on macOS');
     // Tall enough that a whole page of the preview is in view.
     await page.setViewportSize({ width: 1280, height: 1500 });
-    await start(page, name === 'FX-08' ? await fx('FX-08', { next: true }) : await ranked());
+    await start(page, await listed(name));
     await page.getByRole('button', { name: '列表', exact: true }).click();
     const lists = center(page).getByLabel('列表', { exact: true });
     for (const value of await lists.locator('option').evaluateAll((all) => all.map((o) => (o as HTMLOptionElement).value))) {
@@ -159,20 +170,21 @@ test('S13-T03 the columns chosen for a list are remembered for that list only', 
   await start(page, await harbour());
   await tab(page, '排名');
   await menu(page, '排名表');
-  const heads = () => sheet(page).locator('th').allTextContents();
+  // The preview's frame loads again after each change, so only a waiting check is safe.
+  const first = () => sheet(page).locator('th').first();
   await expect(sheet(page).locator('th').filter({ hasText: '协会' })).toHaveCount(1);
   await center(page).getByRole('button', { name: '列：选择…' }).click();
   await center(page).locator('li[data-column="federation"] input').uncheck();
   await center(page).locator('li[data-column="club"] input').check();
   await expect(sheet(page).locator('th').filter({ hasText: '俱乐部' })).toHaveCount(1);
   await center(page).locator('li[data-column="name"]').dragTo(center(page).locator('li[data-column="rank"]'));
-  await expect.poll(async () => (await heads())[0]).toBe('名称');
+  await expect(first()).toHaveText('名称');
   await expect(sheet(page).locator('th').filter({ hasText: '协会' })).toHaveCount(0);
   await center(page).getByRole('button', { name: '取消' }).click();
   await page.reload();
   await tab(page, '排名');
   await menu(page, '排名表');
-  await expect.poll(async () => (await heads())[0]).toBe('名称');
+  await expect(first()).toHaveText('名称');
   await expect(sheet(page).locator('th').filter({ hasText: '协会' })).toHaveCount(0);
   // Another list keeps its own.
   await center(page).getByLabel('列表', { exact: true }).selectOption('results');

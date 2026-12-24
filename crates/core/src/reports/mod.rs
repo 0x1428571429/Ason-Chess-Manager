@@ -6,6 +6,7 @@
 mod files;
 mod html;
 mod lists;
+mod prizes;
 
 pub use lists::{age_group, columns, groups, notes, written, MISSING_COLUMNS};
 
@@ -37,13 +38,15 @@ pub enum List {
     ResultSlips,
     PairingCheck,
     GameCards,
+    PrizeList,
+    PrizeAudit,
 }
 
-pub const LISTS: [List; 19] = [
+pub const LISTS: [List; 21] = [
     List::StartingList, List::Alphabetical, List::Pairings, List::AlphaPairings, List::Results, List::Standings,
     List::CrossTable, List::PlayerCards, List::Federations, List::Clubs, List::ClubStandings, List::Statistics,
     List::Scoresheets, List::TableTents, List::SignIn, List::Certificates, List::ResultSlips, List::PairingCheck,
-    List::GameCards,
+    List::GameCards, List::PrizeList, List::PrizeAudit,
 ];
 
 /// How the paper looks: what a print template keeps.
@@ -212,6 +215,8 @@ pub enum Format {
     Xlsx,
     /// Not a file: which columns each list has, as JSON.
     Catalog,
+    /// Not a file: the tables themselves as JSON, for a screen.
+    Json,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -240,6 +245,7 @@ impl Tournament {
             Format::Csv => (out.text, out.extension) = (files::csv(&tables, request.comments), "csv"),
             Format::Xlsx => (out.bytes, out.extension) = (files::xlsx(self, request, &tables), "xlsx"),
             Format::Catalog => (out.text, out.extension) = (catalog(self, request).to_string(), "json"),
+            Format::Json => (out.text, out.extension) = (serde_json::json!(tables).to_string(), "json"),
         }
         out
     }

@@ -10,10 +10,12 @@ mod store;
 use std::{fs, path::Path};
 
 use op_core::{Detail, Ranking, Scoring, Standing, Card, Form, View, ByeRules, ByeType, Repair, Check, Error, GameResult, Info, Player, System, TieBreakSpec, Tournament};
+use op_core::adjust::{Consent, Difference, Op, TagRule, Verdict};
 use op_core::trf::{self, Points};
 use op_core::{file_name, TrfCheck};
 use store::Store;
 use op_core::reports::{Format, Output, Request};
+use op_core::prizes::PrizeTable;
 use tauri::{Manager, State, WebviewUrl, WebviewWindowBuilder};
 
 type Reply = Result<Vec<View>, String>;
@@ -23,6 +25,11 @@ type Reply = Result<Vec<View>, String>;
 #[tauri::command(async)]
 fn list(store: State<Store>) -> Reply {
     store.views()
+}
+
+#[tauri::command(async)]
+fn changes(store: State<Store>, index: usize) -> Result<Vec<op_core::Listed>, String> {
+    store.changes(index)
 }
 
 #[tauri::command(async)]
@@ -94,6 +101,11 @@ fn import_trf_players(store: State<Store>, index: usize, text: String) -> Reply 
 #[tauri::command(async)]
 fn trf_check(store: State<Store>, index: usize) -> Result<TrfCheck, String> {
     store.read(index, |t| t.trf_check())
+}
+
+#[tauri::command(async)]
+fn engine_says(store: State<Store>, index: usize) -> Result<String, String> {
+    store.read(index, |t| t.engine_says())
 }
 
 #[tauri::command(async)]
@@ -310,6 +322,49 @@ fn swap_players(store: State<Store>, index: usize, a: u32, b: u32) -> Reply {
     store.edit(index, |t| t.swap_players(a, b))
 }
 
+#[tauri::command(async)]
+fn set_prize_table(store: State<Store>, index: usize, table: PrizeTable, excluded: Vec<u32>) -> Reply {
+    store.edit(index, |t| {
+        t.set_prizes(table, &excluded);
+        Ok(())
+    })
+}
+
+#[tauri::command(async)]
+fn adjust(store: State<Store>, index: usize, round: u32, op: Op, consent: Consent) -> Reply {
+    store.edit(index, |t| t.adjust(round, &op, &consent))
+}
+
+#[tauri::command(async)]
+fn check_adjust(store: State<Store>, index: usize, round: u32, op: Op) -> Result<Verdict, String> {
+    store.read(index, |t| t.check_adjust(round, &op))?.map_err(|e| e.code())
+}
+
+#[tauri::command(async)]
+fn repair_round(store: State<Store>, index: usize, round: u32, keep_presets: bool, discard_results: bool, at: String) -> Reply {
+    store.edit(index, |t| t.repair_round(round, keep_presets, discard_results, &at))
+}
+
+#[tauri::command(async)]
+fn swap_rounds(store: State<Store>, index: usize, a: u32, b: u32, at: String) -> Reply {
+    store.edit(index, |t| t.swap_rounds(a, b, &at))
+}
+
+#[tauri::command(async)]
+fn verify_round(store: State<Store>, index: usize, round: u32) -> Result<Vec<Difference>, String> {
+    store.read(index, |t| t.verify_round(round))?.map_err(|e| e.code())
+}
+
+#[tauri::command(async)]
+fn set_pairing_desk(store: State<Store>, index: usize, casual: bool, forbidden: Vec<[u32; 2]>, avoid_tags: bool, tag_rules: Vec<TagRule>, club_rounds: u32) -> Reply {
+    store.edit(index, |t| t.set_pairing_desk(casual, forbidden, avoid_tags, tag_rules, club_rounds))
+}
+
+#[tauri::command(async)]
+fn publish_round(store: State<Store>, index: usize, round: u32) -> Reply {
+    store.edit(index, |t| t.publish_round(round))
+}
+
 /// A list as pages, text, CSV or a spreadsheet.
 #[tauri::command(async)]
 fn report(store: State<Store>, index: usize, request: Request, format: Format) -> Result<Output, String> {
@@ -443,7 +498,7 @@ fn main() {
             preview_trf,
             import_trf,
             import_trf_players,
-            trf_check,
+            trf_check, engine_says,
             generate_latin,
             bench_absent,
             create,
@@ -463,12 +518,14 @@ fn main() {
             split_tournament,
             set_result,
             record_result,
+            changes,
             swap_colors,
             flip_colors,
             set_absences,
             withdraw,
             reinstate,
             set_bye_rules,
+            set_prize_table,
             set_ranking,
             draw_lots,
             undo_lots,
@@ -478,6 +535,13 @@ fn main() {
             verify_result,
             correct_result,
             swap_players,
+            adjust,
+            check_adjust,
+            repair_round,
+            swap_rounds,
+            verify_round,
+            set_pairing_desk,
+            publish_round,
             export,
             report,
             save_file,

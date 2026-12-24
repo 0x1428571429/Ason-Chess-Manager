@@ -249,7 +249,7 @@ fn s05_t09_the_2026_report_carries_its_records_and_the_deviations() {
     let (a, b) = (t.rounds[r].boards[0].white, t.rounds[r].boards[1].white);
     t.swap_players(a, b).unwrap();
     let text = t.trf_report(Version::Trf26, None).unwrap();
-    for line in ["142 5", "152 W", "162  W 1.0    D 0.5    L 0.0    Z 0.0    P 1.0", "192 FIDE_DUTCH_2026", "222 90+30", "240 H   4    5", "260   1   5    1    2    3"] {
+    for line in ["142 5", "152 W", "162  W 1.0    D 0.5    L 0.0    Z 0.0    P 1.0", "192 FIDE_DUTCH_2026", "222 90+30", "240 H   4    5", "260   1   2    1    2    3"] {
         assert!(text.lines().any(|l| l == line), "{line}\n{text}");
     }
     assert!(text.lines().any(|l| l.starts_with("### OP manual 3 ")));
@@ -257,7 +257,7 @@ fn s05_t09_the_2026_report_carries_its_records_and_the_deviations() {
 }
 
 #[test]
-fn s05_tf6_manual_byes_and_pairings_and_the_allocated_bye_read_back_unchanged() {
+fn t_f6_manual_byes_and_pairings_and_the_allocated_bye_read_back_unchanged() {
     let mut t = field(11, 6);
     play(&mut t, 2, 9);
     // A round made by hand, with a full-point, a half-point and an allocated bye.

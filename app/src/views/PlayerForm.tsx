@@ -26,6 +26,7 @@ export function PlayerForm({ t, number, tournament, onSave, onClose, onAbsences 
       name: text('name'), latinName: text('latinName'), title: text('title'), federation: text('federation'), club: text('club'),
       birth: text('birth'), sex: text('sex'), rating: whole('rating'), fideId: whole('fideId'),
       rankCorrection: whole('rankCorrection'), playoffPoints: whole('playoffPoints'),
+      tags: text('tags').split(/[,，;；]/).map((tag) => tag.trim()).filter(Boolean), fixedBoard: whole('fixedBoard') || null,
     });
   };
   return (
@@ -38,6 +39,8 @@ export function PlayerForm({ t, number, tournament, onSave, onClose, onAbsences 
         </label>
       ))}
       <label>{t('latinName')}<input name="latinName" defaultValue={player.latinName ?? ''} /></label>
+      <label>{t('avoidTags')}<input name="tags" defaultValue={(player.tags ?? []).join(', ')} /></label>
+      <label>{t('fixedBoard')}<input name="fixedBoard" type="number" min={1} max={999} defaultValue={player.fixedBoard ?? ''} /></label>
       <label>{t('tieMANUAL')}<input name="rankCorrection" type="number" step={1} defaultValue={player.rankCorrection ?? ''} /></label>
       <label>{t('tiePLAYOFF')}<input name="playoffPoints" type="number" step={0.5} min={0} defaultValue={player.playoffPoints ?? ''} /></label>
       <div className="toolbar">

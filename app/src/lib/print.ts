@@ -12,7 +12,7 @@ import { CODE_GROUPS } from './api';
 export const LISTS = [
   'startingList', 'alphabetical', 'pairings', 'alphaPairings', 'results', 'standings', 'crossTable', 'playerCards',
   'federations', 'clubs', 'clubStandings', 'statistics', 'scoresheets', 'tableTents', 'signIn',
-  'resultSlips', 'pairingCheck', 'gameCards', 'certificates',
+  'resultSlips', 'pairingCheck', 'gameCards', 'certificates', 'prizeList', 'prizeAudit',
 ] as const;
 export type List = (typeof LISTS)[number];
 
@@ -22,18 +22,19 @@ export const LIST_NAMES: Record<List, Key> = {
   federations: 'listFederations', clubs: 'listClubs', clubStandings: 'listClubStandings', statistics: 'listStatistics',
   scoresheets: 'listScoresheets', tableTents: 'listTableTents', signIn: 'listSignIn', certificates: 'listCertificates',
   resultSlips: 'listResultSlips', pairingCheck: 'listPairingCheck', gameCards: 'listGameCards',
+  prizeList: 'listPrizeList', prizeAudit: 'listPrizeAudit',
 };
 
 /** Which lists each tab's print button offers, its own first. */
 export const TAB_LISTS = {
   players: ['startingList', 'alphabetical', 'signIn', 'federations', 'clubs', 'statistics'],
   pairings: ['pairings', 'alphaPairings', 'results', 'scoresheets', 'tableTents', 'resultSlips', 'pairingCheck', 'gameCards'],
-  standings: ['standings', 'results', 'crossTable', 'playerCards', 'clubStandings', 'certificates', 'statistics'],
+  standings: ['standings', 'results', 'crossTable', 'playerCards', 'clubStandings', 'certificates', 'statistics', 'prizeList', 'prizeAudit'],
 } satisfies Record<string, List[]>;
 
 /** Lists of one round's games; the others are of players or of the ranking. */
 export const OF_A_ROUND: List[] = ['pairings', 'alphaPairings', 'results', 'scoresheets', 'tableTents', 'resultSlips', 'pairingCheck', 'gameCards'];
-export const OF_A_RANKING: List[] = ['standings', 'crossTable', 'clubStandings', 'playerCards', 'certificates', 'statistics'];
+export const OF_A_RANKING: List[] = ['standings', 'crossTable', 'clubStandings', 'playerCards', 'certificates', 'statistics', 'prizeList', 'prizeAudit'];
 /** Laid out as cards: nothing to choose among their columns. */
 export const CARDS: List[] = ['scoresheets', 'tableTents', 'gameCards', 'resultSlips', 'certificates'];
 
@@ -150,8 +151,16 @@ const COLUMNS: Record<string, Key> = {
   whiteDifference: 'colWhiteDifference', blackDifference: 'colBlackDifference', whiteFloats: 'colWhiteFloats',
   blackFloats: 'colBlackFloats', rematch: 'colRematch', nationalTitle: 'colNationalTitle', nationalRating: 'colNationalRating',
   grade: 'colGrade', ratingChange: 'colRatingChange',
+  prize: 'colPrize', amount: 'colAmount', note: 'colNote', derivation: 'colDerivation', rule: 'colRule',
+  tiedWith: 'colTiedWith', received: 'colReceived', unawarded: 'colUnawarded',
 };
 export const columnName = (t: Translate, key: string) => t(COLUMNS[key] ?? (key as Key));
+
+const PRIZE_WORDS = [
+  'overall', 'female', 'male', 'below', 'place', 'places', 'final', 'provisional', 'mode', 'noSplit', 'splitEqual', 'hort',
+  'excluded', 'vacant', 'remainder', 'remainderYuan', 'missingBirth', 'passed', 'passedLower', 'joiner', 'hortNote', 'splitNote',
+  'deriveRank', 'deriveGroup', 'deriveOwn', 'deriveRest', 'deriveShare', 'unawarded', 'unawardedOther', 'unawardedLevel', 'buchholz',
+];
 
 /** Every word a list may print, in the reader's language. */
 export function words(t: Translate): Record<string, string> {
@@ -164,7 +173,7 @@ export function words(t: Translate): Record<string, string> {
   const plain: Record<string, Key> = {
     white: 'white', black: 'black', 'letter.white': 'letterWhite', 'letter.black': 'letterBlack', yes: 'yesWord', no: 'noWord',
     'bye.pairing': 'bye', 'bye.short': 'bye', 'bye.full': 'byeFull', 'bye.half': 'byeHalf', 'bye.zero': 'byeZero',
-    'empty.players': 'noPlayersYet', 'empty.pairings': 'noPairingsYet',
+    'empty.players': 'noPlayersYet',
     'note.tieBreaks': 'noteTieBreaks', 'note.separator': 'noteSeparator', 'note.joiner': 'noteJoiner', 'note.unplayedSwiss': 'noteUnplayedSwiss',
     'note.unplayedRoundRobin': 'noteUnplayedRoundRobin', 'note.forfeitsCount': 'countForfeits',
     'footer.arbiter': 'signArbiter', 'footer.organizer': 'signOrganizer', 'footer.date': 'signDate', 'footer.made': 'footerMade',
@@ -174,7 +183,12 @@ export function words(t: Translate): Record<string, string> {
     'cert.title': 'certificateTitle', 'cert.body': 'certificateBody',
   };
   for (const [name, key] of Object.entries(plain)) out[name] = t(key);
+  // The prize lists' own words; the core fills in what is between braces.
+  for (const name of PRIZE_WORDS) out[`prize.${name}`] = t(`prize${name[0].toUpperCase()}${name.slice(1)}` as Key, '{n}', '{m}', '{k}');
+  out['empty.prizes'] = t('noPrizesYet');
+  out['empty.finished'] = t('noFinishedRound');
   // Numbers are filled in by the core.
+  out['empty.pairings'] = t('noPairingsYet', '{n}');
   out.round = t('round', '{n}');
   out.afterRound = t('afterRound', '{n}');
   out['note.unrated'] = t('noteUnrated', '{n}');
@@ -218,7 +232,7 @@ export async function blurryLogo(source: string) {
 }
 
 export async function make(index: number, tournament: Tournament, t: Translate, language: Language, items: Item[],
-  format: 'html' | 'text' | 'csv' | 'xlsx', more: { copies?: number; maxPages?: number; comments?: boolean } = {}) {
+  format: 'html' | 'text' | 'csv' | 'xlsx' | 'json', more: { copies?: number; maxPages?: number; comments?: boolean } = {}) {
   const now = new Date();
   const two = (n: number) => String(n).padStart(2, '0');
   const order = new Intl.Collator(language);

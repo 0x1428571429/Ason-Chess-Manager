@@ -290,7 +290,7 @@ export function PrintCenter({ t, language, index, tournament, ask, onClose, onOu
                 onChange={(e) => setCopies(Math.max(1, Math.min(99, Number(e.target.value) || 1)))} />
             </label>
             {blurry && <p className="hint" role="status">{t('logoLow')}</p>}
-            {empty && <p className="hint" role="status">{t(empty === 'players' ? 'noPlayersYet' : 'noPairingsYet', round || 1)}</p>}
+            {empty && <p className="hint" role="status">{empty}</p>}
             {error && <p className="error" role="alert">{error}</p>}
             {saved && <p className="hint" role="status">{t('saved')} {saved}</p>}
             {working && (

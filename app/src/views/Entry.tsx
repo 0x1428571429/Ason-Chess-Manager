@@ -7,6 +7,7 @@ import { preference, type Key, type Translate } from '../lib/i18n';
 import { actionOf, chordOf, digitOf, keyOf, loadBindings, type Action } from '../lib/shortcuts';
 import { Ask, Translated, type Asked } from '../components/Ask';
 import { Btn } from '../components/ui';
+import { UndoList } from './UndoList';
 import { beep } from '../lib/beep';
 
 const ROW = 40;
@@ -38,9 +39,11 @@ function opening(t: Tournament, round: number, missing: boolean, pending: Model[
 type Props = {
   t: Translate; index: number; tournament: Tournament; start?: { round: number; missing: boolean };
   onData: (all: Tournament[]) => void; onClose: (next?: 'standings' | 'pair') => void;
+  /** Pairs with this window left open; `blocked` while something is asked over it. */
+  onPair: () => void; blocked: boolean;
 };
 
-export function Entry({ t, index, tournament, start, onData, onClose }: Props) {
+export function Entry({ t, index, tournament, start, onData, onClose, onPair, blocked }: Props) {
   const [model, setModel] = useState<Model>(() => {
     const round = start?.round ?? tournament.rounds.length - 1;
     const missing = start?.missing ?? false;
@@ -50,6 +53,10 @@ export function Entry({ t, index, tournament, start, onData, onClose }: Props) {
   const [failed, setFailed] = useState('');
   const [find, setFind] = useState<{ text: string; matches: number[]; at: number; problem: string } | null>(null);
   const [menu, setMenu] = useState(-1);
+  const [listing, setListing] = useState(false);
+  /** Set to the number of rounds while the one after them is looked at. */
+  const [beyondAt, setBeyondAt] = useState(-1);
+  const beyond = beyondAt === tournament.rounds.length;
   /** The player whose line under the games has the keys. */
   const [byeAt, setByeAt] = useState<number | null>(null);
   const [byeAsk, setByeAsk] = useState<Asked | null>(null);
@@ -282,14 +289,22 @@ export function Entry({ t, index, tournament, start, onData, onClose }: Props) {
   };
 
   const showRound = (to: number) => {
+    // One past the last round says that it has not been paired.
+    const more = tournament.rounds.length < tournament.roundsPlanned;
+    const past = more && to >= tournament.rounds.length;
+    setBeyondAt(past ? tournament.rounds.length : -1);
     const next = Math.max(0, Math.min(tournament.rounds.length - 1, to));
-    if (next === round) return;
+    if (past || next === round) return;
     setChecking(false);
     setModel((m) => ({ ...m, round: next, focus: opening(tournament, next, m.missing, m.pending) }));
     setMenu(-1);
     setSpecial(false);
     setAgain(null);
   };
+
+  // The round looked at before it was paired is shown once it is.
+  const arrive = useEffectEvent((paired: number) => showRound(paired));
+  useEffect(() => { if (beyondAt >= 0 && tournament.rounds.length > beyondAt) arrive(beyondAt); }, [beyondAt, tournament.rounds.length]);
 
   const flip = () => {
     setSpecial(false);
@@ -374,8 +389,17 @@ export function Entry({ t, index, tournament, start, onData, onClose }: Props) {
   };
 
   const onKey = useEffectEvent((event: KeyboardEvent) => {
-    if (ask || clash || byeAsk || !current) return;
+    if (ask || clash || byeAsk || listing || blocked || !current) return;
     const chord = chordOf(event);
+    if (beyond) {
+      const action = actionOf(bindings, chord);
+      if (action === 'prevRound') setBeyondAt(-1);
+      else if (action === 'pair') onPair();
+      else if (event.key === 'Escape') leave();
+      else return;
+      event.preventDefault();
+      return;
+    }
     // Only the same key writes; any other one, Escape too, leaves the game as it was.
     if (again && again.round === round && again.board === model.focus) {
       // Shift, Ctrl and the like on their own are not a choice.
@@ -418,7 +442,8 @@ export function Entry({ t, index, tournament, start, onData, onClose }: Props) {
         setMenu(-1);
         if (press === 'skip') move(1);
         else if (press === 'special') setSpecial(true);
-        else if (press.result === null) enter(model.focus, null, false);
+        // 0 as the habit that clears goes on to the next game, as 0 otherwise does.
+        else if (press.result === null) enter(model.focus, null, chord === '0');
         else {
           const shifted = chord?.startsWith('Shift+') && !action;
           const bound = actionOf(bindings, shifted ? chord!.slice('Shift+'.length) : chord);
@@ -449,42 +474,45 @@ export function Entry({ t, index, tournament, start, onData, onClose }: Props) {
   }, [at, round, model.missing]);
 
   if (!current) return null;
+  const shownRound = beyond ? tournament.rounds.length : round;
   // Only the rows in view are drawn: a round can have thousands.
   const first = Math.max(0, Math.floor(scroll.top / ROW) - 10);
   const end = Math.min(rows.length, Math.ceil((scroll.top + scroll.height) / ROW) + 10);
   return (
     <div className="entry" ref={window_} tabIndex={-1} role="dialog" aria-modal="true" aria-label={t('enterResults')}>
       <header>
-        <Btn variant="ghost" label={t('round', Math.max(1, round))} disabled={round === 0} onClick={() => showRound(round - 1)}>‹</Btn>
-        <h2>{t('round', round + 1)}</h2>
-        <Btn variant="ghost" label={t('round', round + 2)} disabled={last} onClick={() => showRound(round + 1)}>›</Btn>
-        <output>
-          {t('progress', entered, total)}
-          {adjourned > 0 && ` · ${t('adjournedCount', adjourned)}`}
-        </output>
+        <Btn variant="ghost" label={t('round', Math.max(1, round))} disabled={round === 0 && !beyond} onClick={() => showRound(beyond ? round : round - 1)}>‹</Btn>
+        <h2>{t('round', shownRound + 1)}</h2>
+        <Btn variant="ghost" label={t('round', shownRound + 2)} disabled={beyond || (last && tournament.rounds.length >= tournament.roundsPlanned)} onClick={() => showRound(round + 1)}>›</Btn>
+        {!beyond && (
+          <output>
+            {t('progress', entered, total)}
+            {adjourned > 0 && ` · ${t('adjournedPending', adjourned)}`}
+          </output>
+        )}
         <span className="spacer" />
         <Btn selected={!model.missing} onClick={() => model.missing && flip()}>{t('viewAll')}</Btn>
         <span ref={toggle}><Btn selected={model.missing} onClick={() => !model.missing && flip()}>{t('viewMissing')}{keyOf(bindings, 'missing') && ` (${keyOf(bindings, 'missing')})`}</Btn></span>
         <Btn selected={checking} disabled={!checking && !canCheck} onClick={toggleCheck}>{t('verifyButton')}</Btn>
         <Btn onClick={open}>{t('jumpButton')}{keyOf(bindings, 'find') && ` (${keyOf(bindings, 'find')})`}</Btn>
         <span title={t('publishLater')}><Btn disabled>{t('publishRound')}</Btn></span>
+        <Btn onClick={() => setListing(true)}>{t('undoList')}</Btn>
         <Btn onClick={() => leave()}>{t('close')}</Btn>
       </header>
       {failed && <p className="banner error" role="alert">{t('notSaved', failed)}</p>}
-      {complete && (
+      {complete && !beyond && (
         <div className="banner" role="status">
           <b>{t('roundDone', round + 1)}</b>
           <span className="spacer" />
-          <Btn variant="primary" onClick={() => leave('standings')}>{t('seeStandings')} ({keyOf(bindings, 'standings')})</Btn>
+          <Btn variant="primary" onClick={() => leave('standings')}>{t('withKey', t('seeStandings'), keyOf(bindings, 'standings'))}</Btn>
           {last && tournament.rounds.length < tournament.roundsPlanned && (
-            <Btn onClick={() => leave('pair')}>{t('nextPairing', round + 2)} ({keyOf(bindings, 'pair')})</Btn>
+            <Btn onClick={onPair}>{t('withKey', t('nextPairing', round + 2), keyOf(bindings, 'pair'))}</Btn>
           )}
         </div>
       )}
       {checking && toCheck.length > 0 && matched + held === toCheck.length && (
         <p className="banner" role="status"><b>{t('verifyDone', matched, held)}</b></p>
       )}
-      {!complete && adjourned > 0 && <p className="banner hint">{t('adjournedPending', adjourned)}</p>}
       {find && (
         <div className="jump">
           <input type="text" autoFocus aria-label={t('jumpButton')} placeholder={t('jumpHint')} value={find.text}
@@ -503,7 +531,7 @@ export function Entry({ t, index, tournament, start, onData, onClose }: Props) {
           )}
         </div>
       )}
-      <div className="games" ref={scroller} onScroll={(e) => setScroll({ top: e.currentTarget.scrollTop, height: e.currentTarget.clientHeight })}>
+      <div className="games" hidden={beyond} ref={scroller} onScroll={(e) => setScroll({ top: e.currentTarget.scrollTop, height: e.currentTarget.clientHeight })}>
         <div className="game head">
           <span>{t('board')}</span><span>#</span><span>{t('white')}</span><span>{t('points')}</span>
           <span>{t('result')}</span><span>{t('points')}</span><span>{t('black')}</span><span>#</span>
@@ -517,7 +545,7 @@ export function Entry({ t, index, tournament, start, onData, onClose }: Props) {
           const hidden = checking && result !== 'adjourned' && checked !== true;
           const waiting = again && again.round === round && again.board === i && i === model.focus ? again : null;
           return (
-            <div key={i} className={`game${i === model.focus && byeAt === null ? ' current' : ''}${checked === false ? ' held' : ''}${checking && checked === true ? ' matched' : ''}`} aria-current={i === model.focus && byeAt === null} onClick={() => { focusRow(i); setFind(null); }}
+            <div key={i} className={`game${i === model.focus && byeAt === null ? ' current' : ''}${checked === false ? ' held' : ''}${checking && checked === true ? ' matched' : ''}`} aria-current={i === model.focus && byeAt === null} aria-selected={i === model.focus && byeAt === null} onClick={() => { focusRow(i); setFind(null); }}
               onContextMenu={(e) => { e.preventDefault(); focusRow(i); setMenu(i); }}>
               <span>{boardNumber(current, i)}</span><span>{board.white}</span><span className="clip">{name(board.white)}</span><span>{before(board.white)}</span>
               <span className="result">
@@ -559,12 +587,19 @@ export function Entry({ t, index, tournament, start, onData, onClose }: Props) {
           </>
         )}
       </div>
+      {beyond && (
+        <div className="not-paired">
+          <p>{t('notYetPaired', shownRound + 1)}</p>
+          <Btn variant="primary" onClick={onPair}>{t('withKey', t('nextPairing', shownRound + 1), keyOf(bindings, 'pair'))}</Btn>
+        </div>
+      )}
+      {listing && <UndoList {...{ t, index, tournament }} onClose={() => setListing(false)} />}
       {special && (
         <div className="banner special" role="menu" aria-label={t('result')}>
-          <b>{t('board')} {model.focus + 1}</b>
+          <b>{t('board')} {boardNumber(current, model.focus)}</b>
           {SPECIAL.map((value, i) => <Btn key={value} onClick={() => pickSpecial(value)}>{i + 1} = {shown(value)}</Btn>)}
           <span className="spacer" />
-          <Btn variant="ghost" onClick={() => setSpecial(false)}>Esc · {t('cancel')}</Btn>
+          <Btn variant="ghost" onClick={() => setSpecial(false)}>Esc {t('cancel')}</Btn>
         </div>
       )}
       <footer className="hint">{undone && <b>↶ {t('round', undone.round + 1)} · {t('board')} {boardNumber(tournament.rounds[undone.round], undone.board)}: {shown(undone.was) || '–'} → {shown(undone.value) || '–'} </b>}{hint}</footer>

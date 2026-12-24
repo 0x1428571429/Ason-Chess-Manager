@@ -30,6 +30,8 @@ fn event(system: System) -> Tournament {
             t.set_result(round, board, Some(result)).unwrap();
         }
     }
+    // So that the prize lists have something to say.
+    t.prize_table.prizes = vec![op_core::prizes::Prize { category: "overall".into(), place: 1, amount: 100.0, ..Default::default() }];
     t
 }
 

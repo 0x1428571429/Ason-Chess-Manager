@@ -37,6 +37,7 @@ export function Players({ t, index, tournament, run, exportFile, fail, onAbsence
   const { shown, pager } = usePage(arrange(tournament.players, useDeferredValue(find), sort, document.documentElement.lang || 'en'));
   const has = (key: 'fideId' | 'federation' | 'reference') => tournament.players.some((p) => p[key]);
   const [fide, federation, reference] = [has('fideId'), has('federation'), has('reference')];
+  const tagged = tournament.desk?.avoidTags || tournament.players.some((p) => p.tags?.length);
   const head = (key: SortKey, label: string) => (
     <th aria-sort={sort === key ? 'other' : undefined}>
       <button type="button" className="sort" onClick={() => setSort(key)}>{label}{sort === key && ' ▾'}</button>
@@ -61,9 +62,10 @@ export function Players({ t, index, tournament, run, exportFile, fail, onAbsence
   /** Someone who is in a round stays: taking them out would break the opponents' games. */
   const remove = (number: number, name: string) => {
     const games = tournament.rounds.filter((r) => r.boards.some((b) => b.white === number || b.black === number)).length;
+    const played = tournament.rounds.filter((r) => r.boards.some((b) => b.result && (b.white === number || b.black === number))).length;
     if (started) {
       setBlocked({
-        title: ['removeBlocked', games, undefined, name],
+        title: played ? ['removePlayed', played, undefined, name] : ['removeBlocked', games, undefined, name],
         choices: [{ label: 'withdrawInstead', run: () => { setBlocked(null); onAbsences(number); } }, { label: 'cancel', run: () => setBlocked(null) }],
       });
       return;
@@ -136,7 +138,7 @@ export function Players({ t, index, tournament, run, exportFile, fail, onAbsence
         <thead>
           <tr>
             {head('number', '#')}{head('name', t('name'))}{head('rating', t('rating'))}{fide && <th>FIDE ID</th>}{federation && <th>{t('federation')}</th>}
-            {head('club', t('club'))}{reference && <th>{t('reference')}</th>}<th>{t('paid')}</th><th>{t('present')}</th><th>{t('status')}</th><th />
+            {head('club', t('club'))}{tagged && <th>{t('avoidTags')}</th>}{reference && <th>{t('reference')}</th>}<th>{t('paid')}</th><th>{t('present')}</th><th>{t('status')}</th><th />
           </tr>
         </thead>
         <tbody>
@@ -154,6 +156,7 @@ export function Players({ t, index, tournament, run, exportFile, fail, onAbsence
                 {fide && <td>{player.fideId ?? '—'}</td>}
                 {federation && <td>{player.federation}</td>}
                 <td>{cell(player, number, 'club', t('club'))}</td>
+                {tagged && <td>{(player.tags ?? []).join(', ')}</td>}
                 {reference && <td><code>{player.reference}</code></td>}
                 {(['paid', 'present'] as const).map((mark) => (
                   <td key={mark}>
@@ -186,6 +189,7 @@ export function Players({ t, index, tournament, run, exportFile, fail, onAbsence
             {(['absences', stateOf(tournament, tournament.players[menu.number - 1]) === 'withdrawn' ? 'reinstate' : 'withdrawMenu'] as const).map((key) => (
               <li key={key} role="menuitem" onClick={() => onAbsences(menu.number)}>{t(key)}</li>
             ))}
+            <li role="menuitem" onClick={() => remove(menu.number, tournament.players[menu.number - 1].name)}>{t('deletePlayer')}</li>
           </ul>
         </div>
       )}
