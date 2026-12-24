@@ -8,7 +8,7 @@ export default defineConfig({
   forbidOnly: !!process.env.CI,
   use: { baseURL: `http://localhost:${port}`, channel: 'chrome', viewport: { width: 1280, height: 800 }, locale: 'en-US' },
   webServer: {
-    command: `bunx vite build --mode app --outDir e2e/dist-app && bunx vite preview --mode app --outDir e2e/dist-app --port ${port} --strictPort`,
+    command: `bunx vite build --mode app --outDir e2e/dist-app && bunx vite preview --mode app --outDir e2e/dist-app --port ${port} --strictPort --bypass-lock`,
     url: `http://localhost:${port}`,
     timeout: 120_000,
   },
