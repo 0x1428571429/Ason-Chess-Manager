@@ -7,6 +7,10 @@ use op_pairing::{Board, Color, Constraints, Error, Round};
 
 use crate::Tournament;
 
+/// The most players paired in one Swiss round; a larger event is split. The
+/// engine itself takes any field that fits in memory, however long it runs.
+pub(crate) const MOST_PAIRED: usize = 4000;
+
 thread_local! {
     static STAND_IN: Cell<Option<fn() -> Error>> = const { Cell::new(None) };
 }
@@ -20,6 +24,7 @@ pub fn stand_in(error: Option<fn() -> Error>) {
 pub(crate) fn pair_next(history: &[Vec<Round>], constraints: &Constraints, rounds: u32, first: Color) -> Result<Vec<Board>, Error> {
     match STAND_IN.get() {
         Some(error) => Err(error()),
+        None if history.len().saturating_sub(constraints.absent.len()) > MOST_PAIRED => Err(Error::Engine("too many players to pair at once".into())),
         None => op_pairing::pair_next(history, constraints, rounds, first),
     }
 }

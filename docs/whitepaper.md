@@ -24,14 +24,14 @@ internet, rating reports to a federation.
 flowchart LR
   UI[React interface] -- commands --> Shell[Tauri shell, Rust]
   Shell --> Core[op-core: tournament, tie-breaks, TRF]
-  Core --> Pairing[open-pairing-engine: FIDE Dutch]
+  Core --> Pairing[Ason-Chess-Engine: FIDE Dutch]
   Shell --> Disk[(tournaments.json)]
   Shell --> LAN[read-only web server, off by default]
   CLI[open-pairing command line] --> Core
   Pairing -. tests only .-> Cpp[bbpPairings, C++]
 ```
 
-- The pairing engine is a separate library, [open-pairing-engine](https://github.com/0x1428571429/open-pairing-engine).
+- The pairing engine is a separate library, [Ason-Chess-Engine](https://github.com/0x1428571429/Ason-Chess-Engine).
 - `crates/core` has no user interface and no file access, so all of it can be
   tested.
 - Every change is applied to a copy and kept only once it is written to disk: the
@@ -84,7 +84,7 @@ The Dutch system is a list of criteria in strict priority. The engine turns that
 list into one number per possible pair and asks for the heaviest matching, the
 method of [bbpPairings](https://github.com/BieremaBoyzProgramming/bbpPairings)
 by Jeremy Bierema, of which `dutch.rs` is a Rust port
-([NOTICE](https://github.com/0x1428571429/open-pairing-engine/blob/main/NOTICE)).
+([NOTICE](https://github.com/0x1428571429/Ason-Chess-Engine/blob/main/NOTICE)).
 
 ```mermaid
 flowchart TD

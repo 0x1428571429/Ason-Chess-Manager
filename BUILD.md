@@ -6,7 +6,7 @@
 - [Bun](https://bun.sh)
 
 The pairing engine is a separate library,
-[open-pairing-engine](https://github.com/0x1428571429/open-pairing-engine); Cargo fetches it.
+[Ason-Chess-Engine](https://github.com/0x1428571429/Ason-Chess-Engine); Cargo fetches it.
 No C++ compiler is needed.
 
 ```bash

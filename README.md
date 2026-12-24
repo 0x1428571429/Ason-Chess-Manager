@@ -58,12 +58,12 @@ cd Ason-Chess-Manager/app && bun install && bun run tauri dev
 - `app`: desktop app (Tauri and React)
 
 The pairing engine is its own library under Apache 2.0:
-[open-pairing-engine](https://github.com/0x1428571429/open-pairing-engine).
+[Ason-Chess-Engine](https://github.com/0x1428571429/Ason-Chess-Engine).
 
 ## Licence
 
 [AGPL-3.0-or-later](LICENSE). The engine is ported from
 [bbpPairings](https://github.com/BieremaBoyzProgramming/bbpPairings) by Jeremy
-Bierema; see its [NOTICE](https://github.com/0x1428571429/open-pairing-engine/blob/main/NOTICE).
+Bierema; see its [NOTICE](https://github.com/0x1428571429/Ason-Chess-Engine/blob/main/NOTICE).
 
 Not affiliated with Swiss-Manager or chess-results.com.
