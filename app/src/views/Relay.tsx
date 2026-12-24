@@ -40,19 +40,21 @@ export function Relay({ t }: { t: Translate }) {
   };
   const known: Key[] = ['relayBadCode', 'relayNoAnswer'];
   return (
-    <section className="settings">
-      <h2>{t('relay')}</h2>
-      <p className="hint">{t('relayHint')}</p>
-      {!now && <label>{t('relayCode')}<input value={code} placeholder="chess://event/…?lan=…" onChange={(e) => setCode(e.target.value)} /></label>}
-      <Btn disabled={busy || (!now && !code.trim())} onClick={() => void set(now ? null : code.trim())}>{t(now ? 'relayStop' : 'relayStart')}</Btn>
-      {now && <p className="hint" role="status">{t(now.live ? 'relayLive' : 'relayAlone')}</p>}
-      {now && picture && (
-        <div className="shared">
-          <img src={`data:image/svg+xml;utf8,${encodeURIComponent(picture)}`} alt="" />
-          <span>{t('phoneAppScan')}<br /><code>{now.code}</code></span>
-        </div>
-      )}
-      {failed && <p className="error" role="alert">{known.includes(failed as Key) ? t(failed as Key) : failed}</p>}
-    </section>
+    <>
+      <h2 className="group">{t('relay')}</h2>
+      <section className="settings">
+        <p className="hint">{t('relayHint')}</p>
+        {!now && <label>{t('relayCode')}<input value={code} placeholder="chess://event/…?lan=…" onChange={(e) => setCode(e.target.value)} /></label>}
+        <Btn disabled={busy || (!now && !code.trim())} onClick={() => void set(now ? null : code.trim())}>{t(now ? 'relayStop' : 'relayStart')}</Btn>
+        {now && <p className="hint" role="status">{t(now.live ? 'relayLive' : 'relayAlone')}</p>}
+        {now && picture && (
+          <div className="shared">
+            <img src={`data:image/svg+xml;utf8,${encodeURIComponent(picture)}`} alt="" />
+            <span>{t('phoneAppScan')}<br /><code>{now.code}</code></span>
+          </div>
+        )}
+        {failed && <p className="error" role="alert">{known.includes(failed as Key) ? t(failed as Key) : failed}</p>}
+      </section>
+    </>
   );
 }
