@@ -61,7 +61,7 @@ export interface PrintTemplate {
 /** Looks as Swiss-Manager prints; it can be copied but not changed. */
 export const BUILT_IN_PRINT: PrintTemplate = { format: 'open-pairing.print', version: 1, name: '', layout: LAYOUT, qrText: '', columns: {} };
 
-export interface Catalog { lists: { list: List; all: string[]; usual: string[] }[]; missing: string[] }
+export interface Catalog { lists: { list: List; all: string[]; usual: string[] }[]; missing: string[]; groups: string[] }
 
 function read<T>(key: string, fallback: T): T {
   try {
@@ -184,8 +184,13 @@ export function words(t: Translate): Record<string, string> {
 export interface Item { list: List; round?: number; group?: string; columns?: string[]; layout?: Layout }
 export interface Made { extension: string; text: string; bytes: number[]; pages: number; empty: string | null }
 
+const today = () => {
+  const now = new Date();
+  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+};
+
 export const catalog = async (index: number) =>
-  JSON.parse((await invoke<Made>('report', { index, request: { items: [] }, format: 'catalog' })).text) as Catalog;
+  JSON.parse((await invoke<Made>('report', { index, request: { items: [], date: today() }, format: 'catalog' })).text) as Catalog;
 
 export async function make(index: number, tournament: Tournament, t: Translate, language: Language, items: Item[],
   format: 'html' | 'text' | 'csv' | 'xlsx', more: { copies?: number; maxPages?: number; comments?: boolean } = {}) {
@@ -202,7 +207,7 @@ export async function make(index: number, tournament: Tournament, t: Translate, 
     request: {
       items: full, labels: words(t),
       order: tournament.players.map((_, i) => i + 1).sort((a, b) => order.compare(tournament.players[a - 1].name, tournament.players[b - 1].name)),
-      date: `${now.getFullYear()}-${two(now.getMonth() + 1)}-${two(now.getDate())}`, time: `${two(now.getHours())}:${two(now.getMinutes())}`,
+      date: today(), time: `${two(now.getHours())}:${two(now.getMinutes())}`,
       rtl: language === 'ar', copies: more.copies ?? 1, maxPages: more.maxPages ?? 0, comments: more.comments ?? options().comments,
       qr: qrText ? await invoke<string>('qr_code', { text: qrText }) : '',
     },

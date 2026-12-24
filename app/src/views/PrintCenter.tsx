@@ -18,22 +18,6 @@ const OUTPUTS: { value: Output; key: Key }[] = [
 ];
 const PRESETS = [['sm', 'columnsSm'], ['compact', 'columnsCompact'], ['full', 'columnsFull']] as const;
 
-/** Every player category the event has, as the core names groups. */
-export function groups(tournament: Tournament): string[] {
-  const of = (prefix: string, values: (string | undefined)[]) => [...new Set(values.filter(Boolean))].sort().map((v) => `${prefix}:${v}`);
-  const year = Number(tournament.info.startDate?.slice(0, 4)) || new Date().getFullYear();
-  const ages = tournament.players.map((p) => {
-    const born = Number(p.birth?.slice(0, 4));
-    if (!born) return undefined;
-    const age = year - born;
-    return age >= 65 ? 'S65' : age >= 50 ? 'S50' : age < 20 ? `U${Math.max(8, age % 2 ? age + 1 : age + 2)}` : undefined;
-  });
-  return [
-    ...of('sex', tournament.players.map((p) => p.sex)), ...of('age', ages),
-    ...of('federation', tournament.players.map((p) => p.federation)), ...of('club', tournament.players.map((p) => p.club)),
-  ];
-}
-
 /** The columns of one list: which, and in which order. */
 function Columns({ t, list, known, onChange }: { t: Translate; list: List; known: Catalog; onChange: () => void }) {
   const entry = known.lists.find((l) => l.list === list)!;
@@ -139,13 +123,14 @@ export function PrintCenter({ t, language, index, tournament, ask, onClose, onOu
   const dialog = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    void catalog(index).then(setKnown, (e) => setError(String(e)));
-    void invoke<boolean>('has_printer').then((found) => {
+        void invoke<boolean>('has_printer').then((found) => {
       setPrinter(found);
       if (!found) setOutput((current) => (current === 'printer' ? 'pdf' : current));
     });
     dialog.current?.querySelector<HTMLElement>('select, input')?.focus();
   }, [index]);
+
+  useEffect(() => { void catalog(index).then(setKnown, (e) => setError(String(e))); }, [index, tournament]);
 
   const ofRound = !ask.pack && (OF_A_ROUND.includes(list) || OF_A_RANKING.includes(list));
   const grouped = !ask.pack && !OF_A_ROUND.includes(list) && !['statistics', 'clubStandings', 'crossTable'].includes(list);
@@ -247,7 +232,7 @@ export function PrintCenter({ t, language, index, tournament, ask, onClose, onOu
             {(ofRound || ask.pack) && rounds > 0 && (
               <label>{t('roundColumn')}
                 <select aria-label={t('roundColumn')} value={round} onChange={(e) => { setRound(Number(e.target.value)); setPage(1); }}>
-                  {tournament.rounds.map((_, i) => <option key={i} value={i + 1}>{t('round', i + 1)}</option>)}
+                  {tournament.rounds.map((_, i) => <option key={i} value={i + 1}>{t(!ask.pack && OF_A_RANKING.includes(list) ? 'afterRound' : 'round', i + 1)}</option>)}
                 </select>
               </label>
             )}
@@ -255,7 +240,7 @@ export function PrintCenter({ t, language, index, tournament, ask, onClose, onOu
               <label>{t('category')}
                 <select aria-label={t('category')} value={group} onChange={(e) => { setGroup(e.target.value); setPage(1); }}>
                   <option value="">{t('everyone')}</option>
-                  {groups(tournament).map((g) => <option key={g} value={g}>{groupName(g)}</option>)}
+                  {known?.groups.map((g) => <option key={g} value={g}>{groupName(g)}</option>)}
                 </select>
               </label>
             )}

@@ -167,6 +167,8 @@ export function App() {
   // The shortcuts arbiters know: F5 ranking, F6 pair, F7 results.
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
+      // The app prints its own lists, never a picture of its window.
+      if (actionOf(loadBindings(), chordOf(event)) === 'print') event.preventDefault();
       // The result window and the questions have their own keys.
       if (entering || gate || absent || center) return;
       // The desktop's own shortcut for settings.

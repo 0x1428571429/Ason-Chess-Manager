@@ -7,7 +7,7 @@ mod files;
 mod html;
 mod lists;
 
-pub use lists::{age_group, columns, notes, written, MISSING_COLUMNS};
+pub use lists::{age_group, columns, groups, notes, written, MISSING_COLUMNS};
 
 use std::collections::BTreeMap;
 
@@ -236,19 +236,20 @@ impl Tournament {
             Format::Text => (out.text, out.extension) = (files::text(&tables), "txt"),
             Format::Csv => (out.text, out.extension) = (files::csv(&tables, request.comments), "csv"),
             Format::Xlsx => (out.bytes, out.extension) = (files::xlsx(&tables), "xlsx"),
-            Format::Catalog => (out.text, out.extension) = (catalog().to_string(), "json"),
+            Format::Catalog => (out.text, out.extension) = (catalog(self, request).to_string(), "json"),
         }
         out
     }
 }
 
-/// Every list with all its columns and the usual ones, and what is not kept yet.
-pub fn catalog() -> serde_json::Value {
+/// Every list with all its columns and the usual ones, what is not kept yet,
+/// and the categories this event has.
+pub fn catalog(t: &Tournament, request: &Request) -> serde_json::Value {
     let lists: Vec<_> = LISTS.iter().map(|&list| {
         let (all, usual) = columns(list);
         serde_json::json!({ "list": list, "all": all, "usual": usual })
     }).collect();
-    serde_json::json!({ "lists": lists, "missing": MISSING_COLUMNS })
+    serde_json::json!({ "lists": lists, "missing": MISSING_COLUMNS, "groups": groups(t, request) })
 }
 
 /// Printed width in ems, roughly: CJK and kana are square, the rest about half.

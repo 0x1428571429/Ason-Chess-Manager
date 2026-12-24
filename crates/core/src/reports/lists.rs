@@ -72,6 +72,29 @@ pub fn age_group(birth: &str, year: i32) -> String {
     }
 }
 
+/// The year ages are counted in: the tournament's, else the day of printing.
+pub(crate) fn year_of(t: &Tournament, r: &Request) -> i32 {
+    t.info.start_date.get(..4).or_else(|| r.date.get(..4)).and_then(|y| y.parse().ok()).unwrap_or(0)
+}
+
+/// Every category the event's players fall into, as `Item::group` names them.
+pub fn groups(t: &Tournament, r: &Request) -> Vec<String> {
+    let year = year_of(t, r);
+    let of = |kind: &str, value: &dyn Fn(&Player) -> String| {
+        let mut all: Vec<String> = t.players.iter().map(value).filter(|v| !v.is_empty()).map(|v| format!("{kind}:{v}")).collect();
+        all.sort();
+        all.dedup();
+        all
+    };
+    [
+        of("sex", &|p| p.sex.to_lowercase()),
+        of("age", &|p| age_group(&p.birth, year)),
+        of("federation", &|p| p.federation.clone()),
+        of("club", &|p| p.club.clone()),
+    ]
+    .concat()
+}
+
 /// A result as it is written on a report.
 pub fn written(result: GameResult) -> &'static str {
     use GameResult::*;
@@ -221,7 +244,7 @@ fn key_of(list: List) -> String {
 }
 
 pub(super) fn table(t: &Tournament, r: &Request, item: &Item) -> Table {
-    let year = t.info.start_date.get(..4).or_else(|| r.date.get(..4)).and_then(|y| y.parse().ok()).unwrap_or(0);
+    let year = year_of(t, r);
     let round = if item.round > 0 { item.round } else { latest(t, item.list) };
     let c = Context { t, r, item, year, round };
     let mut table = c.table();

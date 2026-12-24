@@ -115,6 +115,69 @@ test('an empty round says so and cannot be printed; without a printer PDF is cho
   await expect(center(page).getByLabel('打印机', { exact: true })).toBeDisabled();
 });
 
+test('a category offered selects its players, and only them', async ({ page }) => {
+  const made = await harbour();
+  (made.saved() as { players: Record<string, unknown>[] }[])[0].players.forEach((p, i) => Object.assign(p, { birth: i < 2 ? '2016' : '2010' }));
+  await start(page, made);
+  await tab(page, '排名');
+  await menu(page, '排名表');
+  const rows = sheet(page).locator('tbody tr');
+  const category = center(page).getByLabel('分类', { exact: true });
+  await expect(rows).toHaveCount(12);
+  await category.selectOption('sex:f');
+  await expect(rows).toHaveCount(4);
+  await category.selectOption('age:U10');
+  await expect(rows).toHaveCount(2);
+  await category.selectOption('federation:HUN');
+  await expect(rows).toHaveCount(4);
+});
+
+test('S13-N01 R20 every list looks as it did', async ({ page }) => {
+  test.skip(!golden, 'goldens are drawn on macOS');
+  // Tall enough that a whole page of the preview is in view.
+  await page.setViewportSize({ width: 1280, height: 1500 });
+  await start(page, await harbour());
+  await page.getByRole('button', { name: '列表', exact: true }).click();
+  const lists = center(page).getByLabel('列表', { exact: true });
+  for (const value of await lists.locator('option').evaluateAll((all) => all.map((o) => (o as HTMLOptionElement).value))) {
+    await lists.selectOption(value);
+    const first = sheet(page).locator(`section[data-list="${value}"]`);
+    await expect(first).toBeVisible();
+    await expect.soft(first).toHaveScreenshot(`list-${value}.png`);
+  }
+});
+
+test('the print key never prints a picture of the app', async ({ page }) => {
+  await start(page, await harbour());
+  await page.evaluate(() => window.addEventListener('keydown', (e) => { if (e.key === 'p') setTimeout(() => { (window as unknown as { kept: boolean }).kept = e.defaultPrevented; }); }));
+  for (let i = 0; i < 2; i++) {
+    await page.keyboard.press('ControlOrMeta+p');
+    await expect(center(page)).toBeVisible();
+    await expect.poll(() => page.evaluate(() => (window as unknown as { kept: boolean }).kept)).toBe(true);
+    await page.evaluate(() => { (window as unknown as { kept: boolean }).kept = false; });
+  }
+});
+
+test('a list that takes long shows that it is working and can be given up', async ({ page }) => {
+  await page.addInitScript(() => {
+    const send = Worker.prototype.postMessage;
+    Worker.prototype.postMessage = function (this: Worker, message: unknown, ...rest: []) {
+      if ((window as unknown as { slow: boolean }).slow) setTimeout(() => send.call(this, message, ...rest), 2500);
+      else send.call(this, message, ...rest);
+    } as typeof send;
+  });
+  await start(page, await harbour());
+  await page.keyboard.press('ControlOrMeta+p');
+  await expect(sheet(page).locator('section').first()).toBeVisible();
+  await page.evaluate(() => { (window as unknown as { slow: boolean }).slow = true; });
+  await print(page);
+  await expect(center(page).getByText('正在生成…')).toBeVisible();
+  await center(page).getByRole('button', { name: '取消' }).first().click();
+  await expect(center(page).getByText('正在生成…')).toHaveCount(0);
+  await page.waitForTimeout(2000);
+  expect(await printed(page)).toBe(0);
+});
+
 test('T03 the columns chosen for a list are remembered for that list only', async ({ page }) => {
   await start(page, await harbour());
   await tab(page, '排名');

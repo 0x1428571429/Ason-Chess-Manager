@@ -293,3 +293,16 @@ fn alphabetical_lists_keep_the_order_the_interface_collates() {
     let names: Vec<String> = table.rows.iter().map(|r| r[at].show()).collect();
     assert_eq!(names, t.players.iter().rev().map(|p| p.name.clone()).collect::<Vec<_>>());
 }
+
+#[test]
+fn the_categories_offered_are_the_ones_that_select() {
+    let t = event(System::Swiss);
+    let all = op_core::reports::groups(&t, &request(List::Standings));
+    // Born 2016 in an event of 2026: under ten, not under twelve.
+    assert!(all.contains(&"age:U10".to_string()) && all.contains(&"sex:f".to_string()));
+    for group in all {
+        let mut ask = request(List::Standings);
+        ask.items[0].group = group.clone();
+        assert!(!t.report_table(&ask, &ask.items[0]).rows.is_empty(), "{group}");
+    }
+}
