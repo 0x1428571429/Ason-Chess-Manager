@@ -7,6 +7,7 @@ mod qr;
 use std::sync::Mutex;
 
 use op_core::adjust::{Consent, Op, TagRule};
+use op_core::prizes::PrizeTable;
 use op_core::trf::{self, Points};
 use op_core::{file_name, pgn, split, SplitBy, views, ByeRules, ByeType, Repair, Card, Form, Error, GameResult, History, Info, Player, Ranking, Scoring, System, TieBreakSpec, Tournament};
 use serde::Deserialize;
@@ -24,6 +25,7 @@ static HISTORY: Mutex<History> = Mutex::new(History::new());
 enum Call {
     List {},
     Undo {},
+    Changes { index: usize },
     Redo {},
     Load { all: Vec<Tournament> },
     Save {},
@@ -34,6 +36,7 @@ enum Call {
     ImportTrfPlayers { index: usize, text: String },
     TrfCheck { index: usize },
     GenerateLatin { index: usize },
+    EngineSays { index: usize },
     AddPlayers { index: usize, text: String },
     UpdatePlayer { index: usize, number: u32, player: Player },
     RemovePlayer { index: usize, number: u32 },
@@ -62,6 +65,7 @@ enum Call {
     Reinstate { index: usize, number: u32 },
     LeavePairedRound { index: usize, number: u32, kind: ByeType, withdraw: bool, repair: Repair, overrule: bool },
     SetByeRules { index: usize, rules: ByeRules },
+    SetPrizeTable { index: usize, table: PrizeTable, excluded: Vec<u32> },
     CorrectResult { index: usize, round: usize, board: usize, result: GameResult },
     SwapPlayers { index: usize, a: u32, b: u32 },
     DecideRegistration { index: usize, place: usize, accept: bool },
@@ -91,7 +95,7 @@ fn run(call: Call, all: &mut Vec<Tournament>) -> Result<Value, Error> {
     }
     match call {
         // Undo and redo are done by `reply`, which holds the history.
-        Call::List {} | Call::Undo {} | Call::Redo {} => {}
+        Call::List {} | Call::Undo {} | Call::Redo {} | Call::Changes { .. } => {}
         Call::Load { all: saved } => {
             if !saved.iter().all(Tournament::consistent) {
                 return Err(Error::NoSuchEntry);
@@ -118,6 +122,7 @@ fn run(call: Call, all: &mut Vec<Tournament>) -> Result<Value, Error> {
         Call::ImportTrf { text, points } => all.push(trf::read(&text, points).map_err(|_| Error::BadFile)?.tournament),
         Call::ImportTrfPlayers { index, text } => at(all, index)?.add_trf_players(&text)?,
         Call::TrfCheck { index } => return Ok(json!(at(all, index)?.trf_check())),
+        Call::EngineSays { index } => return Ok(json!(at(all, index)?.engine_says())),
         Call::GenerateLatin { index } => at(all, index)?.generate_latin(),
         Call::AddPlayers { index, text } => at(all, index)?.add_text(&text)?,
         Call::UpdatePlayer { index, number, player } => at(all, index)?.update_player(number, player)?,
@@ -159,6 +164,7 @@ fn run(call: Call, all: &mut Vec<Tournament>) -> Result<Value, Error> {
             at(all, index)?.leave_paired_round(number, kind, withdraw, repair, overrule)?
         }
         Call::SetByeRules { index, rules } => at(all, index)?.set_bye_rules(rules)?,
+        Call::SetPrizeTable { index, table, excluded } => at(all, index)?.set_prizes(table, &excluded),
         Call::CorrectResult { index, round, board, result } => at(all, index)?.correct_result(round, board, result)?,
         Call::SwapPlayers { index, a, b } => at(all, index)?.swap_players(a, b)?,
         Call::DecideRegistration { index, place, accept } => at(all, index)?.decide_registration(place, accept)?,
@@ -205,6 +211,7 @@ fn reply(input: &[u8]) -> Value {
             history.redo(&mut all);
         }
         Call::Load { .. } => history.clear(),
+        Call::Changes { index } => return json!({ "ok": history.list(&all, index) }),
         _ => {}
     }
     // A check of a result is not something undo takes back.

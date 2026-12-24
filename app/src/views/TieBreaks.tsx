@@ -109,7 +109,8 @@ export function TieBreaks({ t, system, list, onChange }: { t: Translate; system:
             <div key={group}>
               <h3>{t(group)}</h3>
               {codes.filter((code) => offered(code, system)).map((code) => (
-                <button type="button" key={code} data-code={code} onClick={() => add(code)}>
+                <button type="button" key={code} data-code={code} disabled={list.length >= MAX_TIE_BREAKS}
+                  title={list.length >= MAX_TIE_BREAKS ? t('tieFull') : undefined} onClick={() => add(code)}>
                   <b>{code}</b> {t(nameKey(code))}
                   <small>{t(aboutKey(code))}</small>
                 </button>

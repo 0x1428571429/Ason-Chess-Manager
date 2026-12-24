@@ -101,7 +101,7 @@ test('T08–T11: overwrite, undo, same key again, clear', async () => {
 
 test('key 8 offers ½-0, 0-½ and 0-0', async () => {
   await digit(8);
-  expect(text('.special')).toContain('1 = ½ - 0');
+  expect(text('.special')).toContain('1 = ½-0');
   await digit(9);
   await press('Escape');
   expect([document.querySelector('.special'), resultOf(2), boardAt()]).toEqual([null, null, 2]);

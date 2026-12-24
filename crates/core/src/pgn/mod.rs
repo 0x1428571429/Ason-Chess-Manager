@@ -366,7 +366,8 @@ impl Tournament {
         // Scores are stored with one kind of line end, whatever wrote the file.
         let text = text.replace("\r\n", "\n");
         let games = parse::split(&text);
-        if games.is_empty() {
+        // An empty file has no games; other text without one is not a PGN.
+        if games.is_empty() && !text.trim_start_matches('\u{feff}').trim().is_empty() {
             return Err(Error::BadFile);
         }
         let index = Index::new(self);

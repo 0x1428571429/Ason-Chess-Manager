@@ -56,15 +56,20 @@ export function Rounds({ t, index, tournament, run, exportFile, onEnter, byHand,
   const sum = tournament.system === 'swiss' && tournament.rounds.length < tournament.roundsPlanned && tournament.players.length > 0
     ? nextRoundSummary(tournament) : null;
   const groups = sum && ([
-    ['sumPlaying', sum.playing], ['sumHalf', sum.half], ['sumZero', sum.zero], ['byeFull', sum.full], ['sumWithdrawn', sum.withdrawn],
-  ] as const).filter(([key, list]) => list.length || key === 'sumPlaying');
+    ['countPlaying', 'sumPlaying', sum.playing], ['countHalf', 'sumHalf', sum.half], ['countZero', 'sumZero', sum.zero],
+    ['countFull', 'byeFull', sum.full], ['countWithdrawn', 'sumWithdrawn', sum.withdrawn],
+  ] as const).filter(([count, , list]) => list.length || count === 'countPlaying');
+  const listed = (key: 'sumPlaying' | 'sumHalf' | 'sumZero' | 'byeFull' | 'sumWithdrawn', n: number) => (key === 'byeFull' ? `${t(key)} ${n}` : t(key, n));
   const summary = groups && (
-    <details className="presummary">
-      <summary>{t('round', tournament.rounds.length + 1)} · {groups.map(([key, list]) => (key === 'byeFull' ? `${t(key)} ${list.length}` : t(key, list.length))).join(' · ')}</summary>
-      {groups.slice(1).map(([key, list]) => (
-        <p key={key}>{key === 'byeFull' ? t(key) : t(key, list.length)}: {list.map(name).join(', ')}</p>
-      ))}
-    </details>
+    <>
+      <details className="presummary">
+        <summary>{t('roundToPair', tournament.rounds.length + 1)} · {groups.map(([count, , list]) => `${t(count, list.length)}${count === 'countPlaying' ? '' : ' ▾'}`).join(' · ')}</summary>
+        {groups.slice(1).map(([, key, list]) => (
+          <p key={key}>{listed(key, list.length)}: {list.map(name).join(', ')}</p>
+        ))}
+      </details>
+      <p className="hint precheck">{t('sumCheck', undefined, undefined, groups.map(([, key, list]) => listed(key, list.length)).join(t('listComma')))}</p>
+    </>
   );
   if (checking && current) return <section><Checklist {...{ t, index, tournament }} onClose={() => setChecking(false)} /></section>;
   const next = tournament.system === 'swiss' && !tournament.cancelled && tournament.players.length > 0 && tournament.rounds.length < tournament.roundsPlanned

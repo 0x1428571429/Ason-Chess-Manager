@@ -1,3 +1,4 @@
+import type { PrizeTable } from './prizes';
 import { invoke } from '@tauri-apps/api/core';
 
 export type System = 'swiss' | 'roundRobin';
@@ -23,7 +24,7 @@ export interface Ranking { noTieBreaks?: boolean; sharedPlaces: boolean; unrated
 export interface Detail { round: number; opponent: number | null; base: number; value: number; cut: boolean; rule: string | null }
 export interface Player {
   name: string; latinName?: string; rating: number | null; fideId: number | null; title: string; federation: string;
-  birth: string; sex: string; club: string; contact: string; rankCorrection?: number | null; playoffPoints?: number | null; withdrawnFromRound?: number; enteredAtRound?: number; rrWithdrawalCounts?: boolean; requested: Record<string, ByeType>; answers: Record<string, string>; paid: boolean; present: boolean; reference: string; tags?: string[]; fixedBoard?: number | null;
+  birth: string; sex: string; club: string; contact: string; rankCorrection?: number | null; playoffPoints?: number | null; withdrawnFromRound?: number; noPrize?: boolean; enteredAtRound?: number; rrWithdrawalCounts?: boolean; requested: Record<string, ByeType>; answers: Record<string, string>; paid: boolean; present: boolean; reference: string; tags?: string[]; fixedBoard?: number | null;
 }
 export type Need = 'hidden' | 'optional' | 'required';
 /** The same names and defaults as `op_core::FIELDS`. */
@@ -106,6 +107,8 @@ export interface Tournament {
   /** Per player, the points of each finished round. */
   roundPoints: number[][];
   byeRules: ByeRules;
+  /** Absent until prizes are set. */
+  prizeTable?: PrizeTable;
   form: Form;
   card: CardStyle;
 }
@@ -115,10 +118,10 @@ export { invoke };
 
 /** Adjourned has a word of its own in each language: use `shownResult`. */
 export const SHOWN: Record<Exclude<GameResult, 'adjourned'>, string> = {
-  whiteWins: '1 - 0', draw: '½ - ½', blackWins: '0 - 1',
-  whiteForfeitWin: '+ - -', blackForfeitWin: '- - +', doubleForfeit: '- - -',
-  whiteWinUnrated: '1 - 0 ⁿ', drawUnrated: '½ - ½ ⁿ', blackWinUnrated: '0 - 1 ⁿ',
-  halfZero: '½ - 0', zeroHalf: '0 - ½', zeroZero: '0 - 0',
+  whiteWins: '1 – 0', draw: '½ – ½', blackWins: '0 – 1',
+  whiteForfeitWin: '+ – −', blackForfeitWin: '− – +', doubleForfeit: '− – −',
+  whiteWinUnrated: '1 – 0 ⁿ', drawUnrated: '½ – ½ ⁿ', blackWinUnrated: '0 – 1 ⁿ',
+  halfZero: '½-0', zeroHalf: '0-½', zeroZero: '0-0',
 };
 export const RESULTS = [...Object.keys(SHOWN), 'adjourned'] as GameResult[];
 export const shownResult = (result: GameResult, adjourned: string) => (result === 'adjourned' ? adjourned : SHOWN[result]);

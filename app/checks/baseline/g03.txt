@@ -5,22 +5,17 @@ noList
 duplicate
 fullByeNote
 trfMismatch
-trfNoArbiterId
-trfNoFederation
 trfWhich
 trfWarnings
-trfNotUtf8
 trfTeams
 trfForbidden
 trfPoints
-trfOpponent
 trfNoOpponent
 trfNumber
 trfColour
 trfResult
 notLatin
 reportMismatch
-pairFailedBody
 screenHint
 empty
 noRounds
@@ -70,21 +65,9 @@ pgnVariant
 pgnDuplicate
 pgnConfirm
 pgnConfirmAll
-notSaved
-noRoundsYet
-cannotPairMissing
-cannotPairAdjourned
-printFirst
-adjournedNote
 adjourned
 confirmOverwrite
-noMatch
-fullConfirm
-halfClosed
-noOpenRound
 reinstateConfirm
-withdrawConfirm
-halfNotAllowed
 byeScoreLocked
 deleteRoundLoses
 deleteRoundKeeps
@@ -94,10 +77,6 @@ rrMostPlayed
 badReason
 roundPaired
 lateChange
-presetReplace
-noTieBreaks
-tieChangeWarning
-scoringChangeWarning
 noBreakdown
 pages/results: cancelled
 pages/register: cancelled

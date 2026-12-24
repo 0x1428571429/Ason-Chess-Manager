@@ -577,6 +577,8 @@ pub fn read(text: &str, told: Option<Points>) -> Result<Report, TrfError> {
     // What the report says outright about the scoring.
     let (mut explicit, mut pab) = (false, None::<u8>);
     let (mut deputies, mut future) = (Vec::new(), Vec::new());
+    // Whether there is a heading: with one, a report may list nobody.
+    let mut headed = false;
     let text = text.trim_start_matches('\u{feff}').replace("\r\n", "\n").replace('\r', "\n");
     for (at, line) in (1..).zip(text.split('\n')) {
         let Some(code) = line.get(..3) else { continue };
@@ -584,6 +586,7 @@ pub fn read(text: &str, told: Option<Points>) -> Result<Report, TrfError> {
         if matches!(code, "142" | "152" | "162" | "172" | "192" | "222" | "240" | "250" | "260") {
             version = "TRF26";
         }
+        headed |= matches!(code, "012" | "142" | "XXR");
         match code {
             "012" => t.name = value,
             "022" => t.info.city = value,
@@ -685,7 +688,7 @@ pub fn read(text: &str, told: Option<Points>) -> Result<Report, TrfError> {
         warnings.push(Warning::UnknownRecords { codes: unknown.into_iter().collect::<Vec<_>>().join(", ") });
     }
     records.sort_by_key(|r| r.number);
-    if records.is_empty() {
+    if records.is_empty() && !headed {
         return Err(bad(0));
     }
     if let Some((_, r)) = records.iter().enumerate().find(|(i, r)| r.number != i + 1) {
@@ -710,6 +713,9 @@ pub fn read(text: &str, told: Option<Points>) -> Result<Report, TrfError> {
         }
     }
     t.rounds_planned = t.rounds_planned.max(t.rounds.len() as u32);
+    if records.is_empty() && t.rounds_planned == 0 && !t.info.round_dates.is_empty() {
+        t.rounds_planned = t.info.round_dates.split(',').count() as u32;
+    }
     if t.name.is_empty() {
         t.name = "TRF".to_owned();
     }

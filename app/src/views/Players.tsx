@@ -62,9 +62,10 @@ export function Players({ t, index, tournament, run, exportFile, fail, onAbsence
   /** Someone who is in a round stays: taking them out would break the opponents' games. */
   const remove = (number: number, name: string) => {
     const games = tournament.rounds.filter((r) => r.boards.some((b) => b.white === number || b.black === number)).length;
+    const played = tournament.rounds.filter((r) => r.boards.some((b) => b.result && (b.white === number || b.black === number))).length;
     if (started) {
       setBlocked({
-        title: ['removeBlocked', games, undefined, name],
+        title: played ? ['removePlayed', played, undefined, name] : ['removeBlocked', games, undefined, name],
         choices: [{ label: 'withdrawInstead', run: () => { setBlocked(null); onAbsences(number); } }, { label: 'cancel', run: () => setBlocked(null) }],
       });
       return;
@@ -188,6 +189,7 @@ export function Players({ t, index, tournament, run, exportFile, fail, onAbsence
             {(['absences', stateOf(tournament, tournament.players[menu.number - 1]) === 'withdrawn' ? 'reinstate' : 'withdrawMenu'] as const).map((key) => (
               <li key={key} role="menuitem" onClick={() => onAbsences(menu.number)}>{t(key)}</li>
             ))}
+            <li role="menuitem" onClick={() => remove(menu.number, tournament.players[menu.number - 1].name)}>{t('deletePlayer')}</li>
           </ul>
         </div>
       )}

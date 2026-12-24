@@ -92,6 +92,17 @@ fn play_round(t: &mut Tournament, dice: &mut Dice) {
     }
 }
 
+/// FX-02 played for `k` rounds under another scoring: the same dice, other pairings.
+pub fn fx02_scored(k: u32, scoring: op_core::Scoring) -> Tournament {
+    let mut t = fx02();
+    t.scoring = scoring;
+    let mut dice = Dice(SEED);
+    for _ in 0..k {
+        play_round(&mut t, &mut dice);
+    }
+    t
+}
+
 /// FX-02@Rk: rounds 1 to `k` paired and played.
 pub fn fx02_at(k: u32) -> Tournament {
     let mut t = fx02();

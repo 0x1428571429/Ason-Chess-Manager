@@ -48,6 +48,14 @@ pub fn columns(list: List) -> (Vec<&'static str>, Vec<&'static str>) {
             vec!["number", "name", "board", "colour", "opponent", "points", "rank"],
             vec!["number", "name", "board", "colour", "opponent", "points", "rank"],
         ),
+        List::PrizeList => (
+            player(&["rank", "points", "prize", "amount", "note", "derivation"]),
+            vec!["rank", "name", "points", "prize", "amount", "note"],
+        ),
+        List::PrizeAudit => {
+            let all = vec!["prize", "rule", "amount", "name", "tiedWith", "received", "unawarded"];
+            (all.clone(), all)
+        }
         List::PairingCheck => {
             let all = vec!["board", "white", "black", "whitePoints", "blackPoints", "whiteColours", "blackColours", "whiteDifference", "blackDifference", "whiteFloats", "blackFloats", "rematch"];
             (all.clone(), all)
@@ -58,7 +66,7 @@ pub fn columns(list: List) -> (Vec<&'static str>, Vec<&'static str>) {
 fn numeric(key: &str) -> bool {
     matches!(key, "number" | "rating" | "fideId" | "board" | "whiteNumber" | "blackNumber" | "whiteRating" | "blackRating" | "whitePoints" | "blackPoints"
         | "rank" | "points" | "bonus" | "opponentAverage" | "performance" | "players" | "opponentNumber" | "opponentRating" | "round" | "total"
-        | "whiteDifference" | "blackDifference")
+        | "whiteDifference" | "blackDifference" | "amount" | "received")
 }
 
 /// The age group by the year of the tournament, as youth and senior events count.
@@ -136,17 +144,17 @@ fn side(result: GameResult, white: bool) -> &'static str {
     half(if white { first } else { last })
 }
 
-struct Context<'a> {
-    t: &'a Tournament,
-    r: &'a Request,
-    item: &'a Item,
-    year: i32,
+pub(super) struct Context<'a> {
+    pub(super) t: &'a Tournament,
+    pub(super) r: &'a Request,
+    pub(super) item: &'a Item,
+    pub(super) year: i32,
     /// The round asked for, the latest when none was.
-    round: u32,
+    pub(super) round: u32,
 }
 
 impl Context<'_> {
-    fn player(&self, number: u32) -> &Player {
+    pub(super) fn player(&self, number: u32) -> &Player {
         &self.t.players[number as usize - 1]
     }
 
@@ -163,7 +171,7 @@ impl Context<'_> {
     }
 
     /// A column every list about players understands.
-    fn player_cell(&self, key: &str, number: u32) -> Option<Cell> {
+    pub(super) fn player_cell(&self, key: &str, number: u32) -> Option<Cell> {
         let p = self.player(number);
         Some(match key {
             "number" => Cell::number(number),
@@ -233,8 +241,8 @@ impl Context<'_> {
         }
     }
 
-    fn nothing(&self, mut table: Table, why: &str) -> Table {
-        table.empty = Some(self.r.fill(why, &[("n", self.round.to_string())]));
+    pub(super) fn nothing(&self, mut table: Table, why: &str) -> Table {
+        table.empty = Some(self.r.fill(why, &[("n", self.round.max(1).to_string())]));
         table
     }
 }
@@ -282,6 +290,8 @@ pub(super) fn table(t: &Tournament, r: &Request, item: &Item) -> Table {
         }
         List::ResultSlips => return slips(&c, table),
         List::PairingCheck => return check(&c, table),
+        List::PrizeList => return super::prizes::list(&c, table),
+        List::PrizeAudit => return super::prizes::audit(&c, table),
     }
     if table.rows.is_empty() {
         return c.nothing(table, "empty.players");
@@ -291,7 +301,7 @@ pub(super) fn table(t: &Tournament, r: &Request, item: &Item) -> Table {
 
 /// Pairing lists show the latest round; rankings the last one with every result.
 fn latest(t: &Tournament, list: List) -> u32 {
-    let ranked = matches!(list, List::Standings | List::CrossTable | List::Certificates | List::ClubStandings | List::PlayerCards | List::Statistics);
+    let ranked = matches!(list, List::Standings | List::CrossTable | List::Certificates | List::ClubStandings | List::PlayerCards | List::Statistics | List::PrizeList | List::PrizeAudit);
     let finished = t.rounds.iter().filter(|r| r.boards.iter().all(|b| b.result.is_some())).count();
     (if ranked && finished > 0 { finished } else { t.rounds.len() }) as u32
 }
@@ -453,13 +463,9 @@ fn ranked_cell(c: &Context, key: &str, rank: u32, row: &Standing, rated: &[(Opti
     }
 }
 
-/// How level players were separated, and what an unplayed game counted as.
-pub fn notes(t: &Tournament, r: &Request) -> Vec<String> {
-    let list = t.tie_break_list();
-    if list.is_empty() {
-        return Vec::new();
-    }
-    let names: Vec<String> = list.iter().map(|spec| {
+/// The tie-breaks in the reader's words, in the order they apply.
+pub fn tie_names(t: &Tournament, r: &Request) -> Vec<String> {
+    t.tie_break_list().iter().map(|spec| {
         let mut name = r.word(&format!("tie.{:?}", spec.code));
         if spec.label().contains('-') {
             name.push(' ');
@@ -470,7 +476,16 @@ pub fn notes(t: &Tournament, r: &Request) -> Vec<String> {
             name.push_str(&r.word("note.forfeitsCount"));
         }
         name
-    }).collect();
+    }).collect()
+}
+
+/// How level players were separated, and what an unplayed game counted as.
+pub fn notes(t: &Tournament, r: &Request) -> Vec<String> {
+    let list = t.tie_break_list();
+    if list.is_empty() {
+        return Vec::new();
+    }
+    let names = tie_names(t, r);
     let mut parts = vec![format!("{}{}", r.word("note.tieBreaks"), names.join(r.word("note.separator").as_str()))];
     let buchholz = list.iter().any(|s| matches!(s.code, Code::BH | Code::AOB | Code::FB | Code::SB));
     if t.system == System::Swiss && buchholz {
@@ -484,6 +499,23 @@ pub fn notes(t: &Tournament, r: &Request) -> Vec<String> {
     vec![parts.join(r.word("note.joiner").as_str())]
 }
 
+/// Says which level players the arbiter put in order (`Code::MANUAL`).
+fn by_hand(c: &Context, notes: &mut Vec<String>) {
+    let Some(at) = c.t.tie_break_list().iter().position(|s| s.code == Code::MANUAL) else { return };
+    let rows = ranking(c);
+    let given = |s: &Standing| c.t.players[s.number as usize - 1].rank_correction;
+    let mut groups: Vec<String> = Vec::new();
+    for group in rows.chunk_by(|(_, a), (_, b)| a.points == b.points && a.values[..at] == b.values[..at]) {
+        if group.iter().any(|(_, s)| given(s) != given(&group[0].1)) {
+            let names: Vec<String> = group.iter().map(|(_, s)| format!("{} {}", s.number, c.t.players[s.number as usize - 1].name)).collect();
+            groups.push(names.join(" > "));
+        }
+    }
+    if !groups.is_empty() {
+        notes.push(c.r.fill("note.manual", &[("n", groups.join(c.r.word("note.joiner").as_str()))]));
+    }
+}
+
 fn standings(c: &Context, mut table: Table) -> Table {
     with_ties(c, &mut table);
     table.subtitle = if c.round == 0 { String::new() } else { c.r.fill("afterRound", &[("n", c.round.to_string())]) };
@@ -492,6 +524,7 @@ fn standings(c: &Context, mut table: Table) -> Table {
         table.rows.push(table.columns.iter().map(|col| ranked_cell(c, &col.key, rank, &row, &rated)).collect());
     }
     table.notes = notes(c.t, c.r);
+    by_hand(c, &mut table.notes);
     if table.rows.is_empty() {
         return c.nothing(table, "empty.players");
     }
@@ -577,6 +610,7 @@ fn cross(c: &Context, mut table: Table) -> Table {
         }).collect());
     }
     table.notes = notes(c.t, c.r);
+    by_hand(c, &mut table.notes);
     if table.rows.is_empty() {
         return c.nothing(table, "empty.players");
     }

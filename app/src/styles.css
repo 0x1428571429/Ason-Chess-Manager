@@ -330,6 +330,21 @@ td button.value { background: none; border: 0; padding: 0; font: inherit; color:
 .ask table { margin-top: 8px; }
 .ask > div:has(table) { width: min(640px, 94vw); max-height: 80vh; overflow: auto; }
 
+/* S01: a round not yet paired, and the list of steps. */
+.not-paired { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; }
+.games[hidden] { display: none; }
+.ask .steps { max-height: 50vh; overflow: auto; margin: 0; padding-inline-start: 24px; }
+.counting { border: 0; margin: 8px 0; padding: 0; }
+
+/* Prizes (S12) */
+.settings .prize-editor { display: grid; gap: 8px; }
+.prize-editor .row, .prize-modes { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.prize-modes > span { width: 158px; }
+.prize-editor .row > input { flex: 1; min-width: 220px; }
+.prize-rows input:not([type]), .prize-rows input[inputmode] { width: 100%; min-width: 60px; }
+.prize-editor .scroll label.check { display: flex; }
+.derivation { white-space: pre-line; }
+
 /* S04: changes to a pairing by hand. */
 .arrange-main { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 12px; }
 .arrange-table { flex: 1 1 520px; min-width: 0; }

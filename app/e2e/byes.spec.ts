@@ -10,7 +10,7 @@ async function absences(page: Page, number: number) {
   await page.keyboard.press('Control+Shift+E');
   await sheet(page).getByRole('textbox', { name: '姓名或初始编号' }).fill(String(number));
   await page.keyboard.press('Enter');
-  await expect(sheet(page).getByRole('heading')).toContainText(`${number}. Player ${number}`);
+  await expect(sheet(page).getByRole('heading')).toContainText(`${number} 号 Player ${number}`);
 }
 
 test('T03: a third half-point bye is over the limit, and can be kept', async ({ page }) => {
@@ -170,8 +170,8 @@ test('T-C-66: a round robin withdrawal says how much was played', async ({ page 
     await open(fresh, made);
     await absences(fresh, 2);
     await expect(sheet(fresh)).toContainText(text);
-    // The advice changes nothing by itself.
-    await expect(sheet(fresh).getByRole('checkbox', { name: /已赛成绩计入排名/ })).not.toBeChecked();
+    // S02-B08: what is suggested is what stands chosen.
+    await expect(sheet(fresh).getByRole('radio', { name: rounds === 3 ? '不计入' : /^计入/ })).toBeChecked();
     await fresh.close();
   }
 });

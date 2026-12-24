@@ -7,11 +7,13 @@ use op_pairing::{Color, Constraints, Float, Outcome, Round as Played, Strength};
 use serde::{Deserialize, Serialize};
 
 pub mod adjust;
+pub mod engine;
 pub mod exchange;
 mod byes;
 mod form;
 mod history;
 mod pinyin;
+pub mod prizes;
 mod split;
 pub mod pgn;
 mod publish;
@@ -24,7 +26,7 @@ pub use byes::{ByeRules, Reason, Entry, Exception, Repair, Score, Source};
 pub use publish::{file_name, RESULTS_PAGE};
 pub use pinyin::latin_name;
 pub use trf::{TrfCheck, TrfError};
-pub use history::History;
+pub use history::{History, Item, Listed};
 pub use split::{split, SplitBy};
 pub use form::{Card, Form, Need, Question, FIELDS};
 
@@ -144,6 +146,9 @@ pub struct Player {
     /// Points from a play-off.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub playoff_points: Option<f64>,
+    /// Takes no prize: an organizer, a guest, a prize already had.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub no_prize: bool,
 }
 
 impl Player {
@@ -276,6 +281,9 @@ pub struct Tournament {
     /// The rules the event was started under; empty before round 1.
     #[serde(skip_serializing_if = "String::is_empty")]
     pub pairing_rules: String,
+    /// What can be won, to be worked out; `info.prizes` is the organizer's text.
+    #[serde(skip_serializing_if = "prizes::PrizeTable::is_default")]
+    pub prize_table: prizes::PrizeTable,
     /// Manual pairing, forbidden meetings and their record (S04).
     pub desk: adjust::Desk,
 }
@@ -485,6 +493,8 @@ impl Tournament {
         if player.name.is_empty() {
             return Err(Error::EmptyName);
         }
+        // Set with the prize table, not with the player's details.
+        player.no_prize = self.player_mut(number)?.no_prize;
         *self.player_mut(number)? = player;
         if !self.started() {
             self.rank_players();
@@ -692,7 +702,7 @@ impl Tournament {
         let constraints = self.constraints(absent, true);
         let history = self.histories();
         let first = if self.black_first { Color::Black } else { Color::White };
-        let answer = match op_pairing::pair_next(&history, &constraints, self.rounds_planned, first) {
+        let answer = match engine::pair_next(&history, &constraints, self.rounds_planned, first) {
             Ok(pairs) => format!("{} boards", pairs.len()),
             Err(error) => format!("{error:?}").replace(['\r', '\n'], " "),
         };
@@ -715,11 +725,11 @@ impl Tournament {
         let mut constraints = self.constraints(out, true);
         let history = self.histories();
         let first = if self.black_first { Color::Black } else { Color::White };
-        let mut answer = op_pairing::pair_next(&history, &constraints, self.rounds_planned, first);
+        let mut answer = engine::pair_next(&history, &constraints, self.rounds_planned, first);
         let mut dropped = false;
         if matches!(answer, Err(op_pairing::Error::NoValidPairing(_))) && !self.club_groups_in(self.rounds.len() as u32 + 1).is_empty() {
             constraints = self.constraints(constraints.absent, false);
-            answer = op_pairing::pair_next(&history, &constraints, self.rounds_planned, first);
+            answer = engine::pair_next(&history, &constraints, self.rounds_planned, first);
             dropped = answer.is_ok();
         }
         let pairs = answer
