@@ -105,6 +105,11 @@ tr.out { opacity: .45; }
 .ask > div { width: min(420px, 90vw); padding: 20px; background: var(--surface); border-radius: calc(var(--radius) * 1.5); box-shadow: 0 16px 48px #0004; }
 .ask h2 { margin: 0 0 8px; font-size: 18px; }
 .ask .column { display: flex; flex-direction: column; gap: 8px; margin-top: 16px; }
+.ask.wide > div { width: min(640px, 92vw); max-height: 85vh; overflow: auto; }
+.ask .finding { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.ask .finding p { flex-basis: 100%; }
+.ask .scroll { max-height: 240px; overflow: auto; }
+.ask table { width: 100%; }
 .error { color: #d70015; } .dark .error { color: #ff6961; }
 
 .settings { display: grid; gap: 12px; max-width: 560px; padding: 20px; }

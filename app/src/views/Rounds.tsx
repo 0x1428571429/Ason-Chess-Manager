@@ -23,9 +23,9 @@ function readHandPairing(text: string) {
   return { boards, byes };
 }
 
-export function Rounds({ t, index, tournament, run, onEnter }: ViewProps & { onEnter: (round: number) => void }) {
+export function Rounds({ t, index, tournament, run, onEnter, byHand }: ViewProps & { onEnter: (round: number) => void; byHand?: boolean }) {
   const [round, setRound] = useState(tournament.rounds.length - 1);
-  const [hand, setHand] = useState<string | null>(null);
+  const [hand, setHand] = useState<string | null>(byHand ? '' : null);
   const [first, setFirst] = useState('');
   const [second, setSecond] = useState('');
   const [checking, setChecking] = useState(false);

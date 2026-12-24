@@ -490,7 +490,7 @@ impl Tournament {
 pub struct TrfError {
     pub line: usize,
     pub round: usize,
-    /// "file", "opponent", "colour" or "result".
+    /// "file", "opponent", "number" (no such player), "colour" or "result".
     pub kind: &'static str,
     pub player: usize,
     pub opponent: usize,
@@ -624,7 +624,12 @@ pub fn read(text: &str, told: Option<Points>) -> Result<Report, TrfError> {
                     _ => {}
                 }
             }
-            "192" => t.accelerated = value.ends_with("_BAKU"),
+            "192" => {
+                t.accelerated = value.ends_with("_BAKU");
+                if value.starts_with("FIDE_DUTCH") {
+                    t.pairing_rules = value.trim_end_matches("_BAKU").to_owned();
+                }
+            }
             "XXA" => {
                 t.accelerated = true;
                 t.accelerated_group += 1;
@@ -727,7 +732,7 @@ fn read_rounds(t: &mut Tournament, records: &[Line]) -> Result<Vec<Round>, TrfEr
                 text => text.parse().map_err(|_| bad(r.at))?,
             };
             if opponent > count || opponent == r.number {
-                return Err(TrfError { line: r.at, round: own.len() + 1, kind: "opponent", player: r.number, opponent, other: 0 });
+                return Err(TrfError { line: r.at, round: own.len() + 1, kind: "number", player: r.number, opponent, other: 0 });
             }
             own.push((opponent, r.chars[start + 5].to_ascii_lowercase(), r.chars[start + 7].to_ascii_uppercase()));
             start += 10;

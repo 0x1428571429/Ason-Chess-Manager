@@ -304,3 +304,19 @@ fn s05_unknown_records_are_listed_and_the_rest_is_read() {
     assert_eq!(read.version, "TRF16");
     assert_eq!(trf::read(&t.trf_report(Version::Trf26, None).unwrap(), None).unwrap().version, "TRF26");
 }
+
+/// Stands in for a file written by another program until a real one is to hand.
+#[test]
+fn s05_t03_a_report_from_a_desktop_program_keeps_its_table_points_and_places() {
+    let text = include_str!("../../../tests/golden/s05-t03-desktop.trf");
+    let read = trf::read(text, None).unwrap();
+    assert!(read.warnings.is_empty(), "{:?}", read.warnings);
+    let t = read.tournament;
+    assert_eq!((t.name.as_str(), t.players.len(), t.rounds.len(), t.rounds_planned), ("Sample Spring Open", 5, 3, 5));
+    let table: Vec<(u32, u32, f64)> = t.standings().iter().map(|s| (s.rank, s.number, s.points)).collect();
+    assert_eq!(table, [(1, 1, 2.5), (2, 2, 2.0), (3, 3, 1.5), (4, 4, 1.5), (5, 5, 1.0)]);
+    assert_eq!(t.rounds[1].boards.iter().find(|b| b.white == 5).map(|b| (b.black, b.result)), Some((4, Some(GameResult::BlackForfeitWin))));
+    // And it goes out again with every game as it came.
+    let again = Tournament::from_trf(&t.trf_report(Version::Trf16, None).unwrap()).unwrap();
+    assert_eq!(again.rounds, t.rounds);
+}

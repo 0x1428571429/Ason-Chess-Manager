@@ -138,7 +138,7 @@ test('T17, T24: an adjourned game lets the next round be paired, not the one aft
   // T24: no report while the game is open, and it says which game.
   await page.getByRole('alertdialog').getByRole('button', { name: '关闭' }).click();
   await page.getByRole('tab', { name: '设置' }).click();
-  await page.getByRole('button', { name: 'TRF (FIDE)' }).click();
+  await page.getByRole('button', { name: 'TRF16' }).click();
   await expect(page.getByRole('alert')).toHaveText('第 2 轮第 3 台还是续赛，请先录入最终结果再导出。');
 });
 
