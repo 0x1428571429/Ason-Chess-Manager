@@ -8,7 +8,7 @@ const update = async (page: import('@playwright/test').Page) => {
   return window_(page, '更新本赛事棋手等级分');
 };
 
-test('S08 N01: every change is shown first, then applied and the list renumbered', async ({ page }) => {
+test('S08-N01: every change is shown first, then applied and the list renumbered', async ({ page }) => {
   const event = json('FX-02');
   event.players[9] = { ...event.players[9], name: 'Elsewhere, Person', fideId: 9999999 };
   await start(page, [], { tournament: event });
@@ -41,7 +41,7 @@ const PLAYERS = [
   { name: 'Fine, Person', birth: '2009', fideId: 9100040, rating: 1000 },
 ];
 
-test('S08 E05 E06 T-C-146: doubts are grouped, wait for a choice, and one undo takes all back', async ({ page }) => {
+test('S08-E05 E06 T-C-146: doubts are grouped, wait for a choice, and one undo takes all back', async ({ page }) => {
   await start(page, PLAYERS);
   await install(page, list(DOUBTED), 4);
   const before = (await saved(page)).players;

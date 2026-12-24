@@ -9,7 +9,7 @@ const library = async (page: import('@playwright/test').Page) => {
   return window_(page, '等级分库');
 };
 
-test('S08 E01: with the server unreachable the reason and Retry are shown, and the old list still works', async ({ page }) => {
+test('S08-E01: with the server unreachable the reason and Retry are shown, and the old list still works', async ({ page }) => {
   await start(page);
   await download(page);
   await expect(page.getByText('下载失败：网络不通。')).toBeVisible();
@@ -34,7 +34,7 @@ for (const [status, said] of [[403, '下载失败：服务器拒绝访问（403�
   });
 }
 
-test('S08 E02 T-C-144: a download cancelled half way leaves the version and its count', async ({ page }) => {
+test('S08-E02 T-C-144: a download cancelled half way leaves the version and its count', async ({ page }) => {
   // The service sends half of the file and then waits.
   await page.addInitScript(([url]) => {
     const real = window.fetch;
@@ -60,7 +60,7 @@ test('S08 E02 T-C-144: a download cancelled half way leaves the version and its 
   await expect(window_.locator('tbody tr')).toContainText('500');
 });
 
-test('S08 N03 T-C-144: an unchanged file is not downloaded again', async ({ page }) => {
+test('S08-N03 T-C-144: an unchanged file is not downloaded again', async ({ page }) => {
   await start(page, [], { at: '2026-12-01T10:00:00' });
   const asked: string[] = [];
   await serve(page, fx12('2026-12'), undefined, asked);
@@ -73,7 +73,7 @@ test('S08 N03 T-C-144: an unchanged file is not downloaded again', async ({ page
   expect(asked).toEqual(['HEAD']);
 });
 
-test('S08 N02: from the first of a month a newer list is offered', async ({ page }) => {
+test('S08-N02: from the first of a month a newer list is offered', async ({ page }) => {
   await start(page, [], { at: '2026-12-15T10:00:00' });
   await installMonth(page, '2026-12');
   await serve(page, fx12('2026-11'), { etag: '"b"', modified: 'Fri, 01 Jan 2027 00:00:00 GMT' });
@@ -85,7 +85,7 @@ test('S08 N02: from the first of a month a newer list is offered', async ({ page
   await expect(page.getByText('有新的 FIDE 等级分表（2027-01），要下载吗？')).toBeHidden();
 });
 
-test('S08 B01: a list is called old only after two full months', async ({ page }) => {
+test('S08-B01: a list is called old only after two full months', async ({ page }) => {
   await start(page, [], { at: '2026-10-24T10:00:00' });
   await installMonth(page, '2026-12');
   for (const [day, old] of [['2026-12-24', false], ['2026-12-25', true]] as const) {
@@ -97,7 +97,7 @@ test('S08 B01: a list is called old only after two full months', async ({ page }
   }
 });
 
-test('S08 N04 T-C-144 T-C-145: seven versions are told, none deleted; the one in use cannot be, and an old one can be used again', async ({ page }) => {
+test('S08-N04 T-C-144 T-C-145: seven versions are told, none deleted; the one in use cannot be, and an old one can be used again', async ({ page }) => {
   await start(page, [], { at: '2026-06-02T10:00:00' });
   for (let month = 6; month <= 12; month++) {
     await page.clock.setFixedTime(new Date(`2026-${String(month).padStart(2, '0')}-02T10:00:00`));

@@ -42,7 +42,7 @@ test('S08 T-F9: five players are added from the keyboard alone', async ({ page }
   expect((await saved(page)).players.map((p) => p.fideId).sort()).toEqual([8600001, 8600002, 8600003, 8600004, 8600005]);
 });
 
-test('S08 B02: with no list the search says so and offers both ways in', async ({ page }) => {
+test('S08-B02: with no list the search says so and offers both ways in', async ({ page }) => {
   await start(page);
   await box(page).fill('张');
   await expect(page.getByText('还没有等级分库。')).toBeVisible();
@@ -50,7 +50,7 @@ test('S08 B02: with no list the search says so and offers both ways in', async (
   await expect(page.getByText('导入国家表')).toBeVisible();
 });
 
-test('S08 B03: at most fifty matches, the highest rating first', async ({ page }) => {
+test('S08-B03: at most fifty matches, the highest rating first', async ({ page }) => {
   await start(page);
   await install(page, list(Array.from({ length: 120 }, (_, i) => ({ id: 9100001 + i, name: `Quell, No${i}`, rating: 1000 + i }))), 120);
   await box(page).fill('Quell');
@@ -59,7 +59,7 @@ test('S08 B03: at most fifty matches, the highest rating first', async ({ page }
   await expect(options(page).last()).toContainText('1070');
 });
 
-test('S08 E03: a name on no list is added as typed', async ({ page }) => {
+test('S08-E03: a name on no list is added as typed', async ({ page }) => {
   await start(page);
   await installMonth(page, '2026-12');
   await box(page).fill('Qwxyz Abc');
@@ -68,7 +68,7 @@ test('S08 E03: a name on no list is added as typed', async ({ page }) => {
   await expect.poll(async () => (await saved(page)).players.map((p) => p.name)).toEqual(['Qwxyz Abc']);
 });
 
-test('S08 E04 T-C-74: a very similar player is asked about, and may be left out or added', async ({ page }) => {
+test('S08-E04 T-C-74: a very similar player is asked about, and may be left out or added', async ({ page }) => {
   await start(page, [{ name: '张三', birth: '2012' }]);
   const paste = page.locator('.paste textarea');
   for (const [button, count] of [['是同一个人，不添加', 1], ['不是，继续添加', 2]] as const) {
