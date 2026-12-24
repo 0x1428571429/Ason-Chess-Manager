@@ -1,7 +1,7 @@
 //! Prize money and prizes (spec S12): who gets what from the final ranking.
 //! Money is counted in hundredths, so that nothing is lost to fractions.
 
-use crate::reports::age_in;
+use crate::reports::{age_in, Reference};
 use std::collections::{BTreeMap, BTreeSet};
 
 use serde::{Deserialize, Serialize};
@@ -96,7 +96,8 @@ fn age_limit(value: &str) -> Option<(bool, i32)> {
 /// Whether a player belongs to a category in the year ages are counted in. A
 /// U12 prize is for everyone whose age by FIDE's count is twelve or less, and
 /// not only for those no younger category holds.
-pub fn eligible(category: &str, p: &Player, year: i32) -> bool {
+pub fn eligible(category: &str, p: &Player, on: impl Into<Reference>) -> bool {
+    let on = on.into();
     if category == OVERALL || category.is_empty() {
         return true;
     }
@@ -107,7 +108,7 @@ pub fn eligible(category: &str, p: &Player, year: i32) -> bool {
             "federation" => p.federation == value,
             "club" => p.club == value,
             "below" => value.parse::<u32>().is_ok_and(|limit| p.rating.is_some_and(|r| r < limit)),
-            "age" => match (age_in(&p.birth, year), age_limit(value)) {
+            "age" => match (age_in(&p.birth, on), age_limit(value)) {
                 (Some(age), Some((true, under))) => age <= under,
                 (Some(age), Some((false, from))) => age >= from,
                 _ => false,
@@ -309,7 +310,8 @@ fn preference(rule: ConflictRule, award: &Award, order: &[String]) -> (i64, i64,
 
 /// Shares the table out: `ranking` is best first, `year` is the one ages are
 /// counted in.
-pub fn allocate(table: &PrizeTable, ranking: &[Standing], players: &[Player], year: i32) -> Allocation {
+pub fn allocate(table: &PrizeTable, ranking: &[Standing], players: &[Player], on: impl Into<Reference>) -> Allocation {
+    let year: Reference = on.into();
     let order = categories(table);
     let all_slots: Vec<BTreeMap<u32, Slot>> = order.iter().map(|c| slots(table, c)).collect();
     let player = |row: &Standing| &players[row.number as usize - 1];
@@ -387,7 +389,7 @@ pub fn allocate(table: &PrizeTable, ranking: &[Standing], players: &[Player], ye
     out
 }
 
-fn unawarded(awards: &[Award], order: &[String], ranking: &[Standing], players: &[Player], year: i32) -> Vec<Unawarded> {
+fn unawarded(awards: &[Award], order: &[String], ranking: &[Standing], players: &[Player], year: Reference) -> Vec<Unawarded> {
     let has: BTreeSet<u32> = awards.iter().map(|a| a.player).collect();
     let mut out: Vec<Unawarded> = Vec::new();
     for category in order {
@@ -411,7 +413,7 @@ fn unawarded(awards: &[Award], order: &[String], ranking: &[Standing], players: 
 impl Tournament {
     /// The prizes on the standings after `rounds` rounds.
     pub fn prize_allocation(&self, rounds: u32, year: i32) -> Allocation {
-        allocate(&self.prize_table, &self.standings_after(rounds), &self.players, year)
+        allocate(&self.prize_table, &self.standings_after(rounds), &self.players, self.reference(year))
     }
 
     /// The table as set, and by starting number who takes no prize.

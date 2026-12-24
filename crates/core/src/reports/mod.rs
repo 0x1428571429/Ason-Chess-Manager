@@ -9,7 +9,7 @@ pub(crate) mod lists;
 mod prizes;
 
 pub(crate) use lists::{age_in, birth_year};
-pub use lists::{age_group, columns, groups, notes, written, MISSING_COLUMNS};
+pub use lists::{age_group, columns, groups, notes, written, Reference, MISSING_COLUMNS};
 
 use std::collections::BTreeMap;
 

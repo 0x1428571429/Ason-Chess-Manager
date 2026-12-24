@@ -146,7 +146,7 @@ export function applyPrintPrefs(prefs: PrintPrefs) {
 /** The name of a column, for the chooser and for the list's heading. */
 const COLUMNS: Record<string, Key> = {
   number: 'colNumber', title: 'title', name: 'name', rating: 'rating', federation: 'federation', club: 'club', fideId: 'fideId',
-  birth: 'birth', sex: 'sex', ageGroup: 'colAgeGroup', signature: 'signature', board: 'board', white: 'white', black: 'black',
+  birth: 'birth', sex: 'sex', ageGroup: 'colAgeGroup', type: 'smType', group: 'playerGroup', overall: 'colOverall', signature: 'signature', board: 'board', white: 'white', black: 'black',
   whiteNumber: 'colNumber', blackNumber: 'colNumber', whiteTitle: 'title', blackTitle: 'title', whiteRating: 'rating', blackRating: 'rating',
   whitePoints: 'points', blackPoints: 'points', result: 'result', colour: 'colour', opponent: 'opponent', rank: 'rank', points: 'points',
   ties: 'colTies', bonus: 'colBonus', opponentAverage: 'colOpponentAverage', performance: 'colPerformance', rounds: 'rounds',

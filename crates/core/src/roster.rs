@@ -27,7 +27,11 @@ impl Tournament {
         accelerated: bool,
         tie_breaks: Vec<TieBreakSpec>,
         rate_special: bool,
-    ) {
+    ) -> Result<(), Error> {
+        // Only a number newly typed is held to what the field allows.
+        if self.system == System::Swiss && rounds != self.rounds_planned && self.players.len() >= 2 && rounds > self.most_rounds() {
+            return Err(Error::TooManyRounds);
+        }
         self.rate_special = rate_special;
         self.info = info;
         self.rounds_planned = rounds.max(self.rounds.len() as u32);
@@ -37,6 +41,25 @@ impl Tournament {
         self.protect_club = protect_club;
         self.accelerated = accelerated;
         self.set_tie_breaks(tie_breaks);
+        Ok(())
+    }
+
+    /// Rounds in which everyone can still be given a new opponent.
+    pub fn most_rounds(&self) -> u32 {
+        let players = self.players.len() as u32;
+        (players + players % 2).saturating_sub(1)
+    }
+
+    /// Before round 1 an event may still become a round robin, or a Swiss again.
+    pub fn set_system(&mut self, system: System) -> Result<(), Error> {
+        if !self.rounds.is_empty() {
+            return Err(Error::AlreadyStarted);
+        }
+        self.system = system;
+        if system == System::RoundRobin {
+            self.rounds_planned = self.round_robin_length();
+        }
+        Ok(())
     }
 
     /// Accepts or turns down the registration at this place in the list.

@@ -31,17 +31,28 @@ const owner = screen ? Promise.resolve(false) : new Promise<boolean>((resolve) =
   });
 });
 
-const worker = new Worker(new URL('./webApp.worker.ts', import.meta.url), { type: 'module' });
+let worker: Worker;
 const waiting = new Map<number, (reply: FromApp) => void>();
-worker.onmessage = ({ data }: MessageEvent<FromApp>) => {
-  waiting.get(data.id)?.(data);
-  waiting.delete(data.id);
-};
-const started = owner.then((mine) => {
+const start = () => owner.then((mine) => {
   // Asks the browser not to clear the data when space runs short.
   if (mine) void navigator.storage?.persist?.();
+  worker = new Worker(new URL('./webApp.worker.ts', import.meta.url), { type: 'module' });
+  worker.onmessage = ({ data }: MessageEvent<FromApp>) => {
+    waiting.get(data.id)?.(data);
+    waiting.delete(data.id);
+  };
   worker.postMessage({ start: { wasm: new URL(url, location.href).href, readOnly: !mine } } satisfies ToApp);
 });
+let started = start();
+
+/** The engine cannot be told to stop, so the worker it runs in is ended; the
+ *  next one reads what is stored. */
+function cancel() {
+  worker.terminate();
+  for (const [id, reply] of waiting) reply({ id, error: 'pairingStopped' });
+  waiting.clear();
+  started = start();
+}
 
 // The tab that writes tells the others, and comes forward when one asks.
 const others = new BroadcastChannel('ason-chess-manager');
@@ -71,5 +82,6 @@ async function ask<T>(command: string, args: Record<string, unknown>): Promise<T
 }
 
 export function invoke<T>(command: string, args: Record<string, unknown> = {}): Promise<T> {
+  if (command === 'cancel_pair') return Promise.resolve(cancel() as T);
   return answer<T>(command, args, ask);
 }

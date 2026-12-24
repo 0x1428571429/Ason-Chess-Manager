@@ -79,6 +79,11 @@ export function Arrange({ t, index, tournament, run, round, setRound, shown, res
 
   const name = (n: number) => `${n}. ${nameOf(players, n)}`;
   const points = (n: number) => (tournament.roundPoints[n - 1] ?? []).slice(0, round).reduce((a, b) => a + b, 0);
+  /** "(+1)" beside the score in an accelerated round; standings do not count it. */
+  const virtual = (n: number) => {
+    const extra = (tournament.accelerationPoints?.[n - 1]?.[round] ?? 0) / 2;
+    return extra ? <span title={t('virtualPointsHint', extra)}> (+{extra})</span> : null;
+  };
   const tables = boards.length ? Math.max(...boards.map((_, i) => (preset ? i + 1 : boardNumber(current, i)))) : 0;
   const code = (error: string) => (error === 'badTable' ? t('tableRange', tables) : t(error as Key));
   const words = (marks: Mark[]) => marks.map((mark) => markText(t, players, mark));
@@ -164,7 +169,7 @@ export function Arrange({ t, index, tournament, run, round, setRound, shown, res
         onDragOver={(e) => e.preventDefault()} onDrop={(e) => drop(e, player)}>
         {name(player)}
       </button>
-      <span className="points screen-only">{points(player)}</span>
+      <span className="points screen-only">{points(player)}{virtual(player)}</span>
     </td>
   );
 
@@ -285,7 +290,7 @@ export function Arrange({ t, index, tournament, run, round, setRound, shown, res
                     <label>
                       <input type="checkbox" checked={checked.includes(n)}
                         onChange={(e) => setChecked(e.target.checked ? [...checked, n].slice(-2) : checked.filter((c) => c !== n))} />
-                      {name(n)} <span className="points">{points(n)}</span>
+                      {name(n)} <span className="points">{points(n)}{virtual(n)}</span>
                     </label>
                   </li>
                 ))}

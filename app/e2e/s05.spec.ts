@@ -1,7 +1,7 @@
 // S05 「测试明细（12-24 自查补全）」: the [W] half of each case. Invented players only.
 import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
-import { open } from './event';
+import { open, confirmPair } from './event';
 import { at, fx, json, openFx, text } from './fx';
 
 const toSettings = (page: Page) => page.getByRole('tab', { name: '设置' }).click();
@@ -97,6 +97,7 @@ test('S05-E06: an engine that gives up is quoted, and round 6 is not paired', as
   });
   await openFx(page, at(5));
   await page.keyboard.press('F6');
+  await confirmPair(page);
   await page.getByRole('button', { name: '直接编排' }).click();
   const failed = page.getByRole('alertdialog', { name: '引擎没能生成本轮配对' });
   await expect(failed.getByText('引擎没能生成本轮配对：no valid pairing。可以检查缺席名单后重试，或转入手工配对。', { exact: true })).toBeVisible();

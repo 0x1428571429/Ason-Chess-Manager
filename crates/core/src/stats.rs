@@ -133,7 +133,7 @@ impl Tournament {
             sexes: shares(self.players.iter().map(|p| p.sex.to_lowercase())),
             federations: shares(self.players.iter().map(|p| p.federation.clone())),
             titles: shares(self.players.iter().map(|p| p.title.clone())),
-            ages: shares(self.players.iter().map(|p| age_group(&p.birth, year))),
+            ages: shares(self.players.iter().map(|p| age_group(&p.birth, self.reference(year)))),
             rated: rated.len() as u32,
             average: (!rated.is_empty()).then(|| (rated.iter().map(|&r| r as f64).sum::<f64>() / rated.len() as f64).round() as u32),
             highest: rated.iter().max().copied(),

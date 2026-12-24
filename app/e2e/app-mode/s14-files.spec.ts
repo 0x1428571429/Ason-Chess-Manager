@@ -1,5 +1,6 @@
 // S14 in the web app: more than one tournament, the files of one, the second
 // window, and what goes wrong with the store.
+import { confirmPair } from '../event';
 import { expect, test, type Page } from '@playwright/test';
 import type { Tournament } from '../../src/lib/api';
 import { alter, boot, bring, close, event, fill, historyOf, keep, like, pairings, result, rows, seeded, side, stored, windowNamed, zh } from './s14';
@@ -267,6 +268,7 @@ test('T-C-03: with no network a tournament is run to its ninth round, printed an
     // The ranking of the round before has been put out.
     await page.evaluate((done) => localStorage.setItem('standingsOutput:秋季公开赛', String(done)), round - 1);
     await page.getByRole('button', { name: fill(zh.pairNext, round) }).first().click();
+    await confirmPair(page);
     await expect.poll(async () => (await at(page)).rounds.length).toBe(round);
     for (let board = 0; board < 6; board++) await result(page, board).selectOption('draw');
   }

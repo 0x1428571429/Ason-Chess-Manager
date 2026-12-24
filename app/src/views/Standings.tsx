@@ -3,6 +3,7 @@ import { invoke, points, type Detail, type Standing, type TieBreak, type Tournam
 import type { Translate } from '../lib/i18n';
 import { label, nameKey, params } from '../lib/ties';
 import { CrossTable } from './CrossTable';
+import { useCategoryView } from '../lib/categories';
 import { PrizeList } from './PrizeList';
 import { Statistics } from './Statistics';
 import type { Language } from '../lib/i18n';
@@ -53,7 +54,7 @@ function Explain({ t, tournament, index, number, tie, rounds, onClose }: {
 /** What the ranking tab shows. */
 export type RankingView = 'ranking' | 'cross' | 'statistics' | 'prizes';
 
-export function Standings({ t, index, tournament, run, exportFile, onPrint, onCsv, language, onSettings, onGame, view, onView, onCard, fail }: ViewProps & { view: RankingView; onView: (view: RankingView) => void; onCard: () => void; onGame: (round: number, board: number) => void; onPrint: (list: List, round?: number) => void; onCsv: () => void; language: Language; onSettings: () => void }) {
+export function Standings({ t, index, tournament, run, exportFile, onPrint, onCsv, language, onSettings, onGame, view, onView, onCard, fail }: ViewProps & { view: RankingView; onView: (view: RankingView) => void; onCard: () => void; onGame: (round: number, board: number) => void; onPrint: (list: List, round?: number, group?: string) => void; onCsv: () => void; language: Language; onSettings: () => void }) {
   const finished = tournament.rounds.filter((r) => r.boards.every((b) => b.result !== null)).length;
   const entered = tournament.rounds.at(-1)?.boards.filter((b) => b.result !== null).length ?? 0;
   const provisional = tournament.rounds.length > finished && entered > 0;
@@ -68,7 +69,16 @@ export function Standings({ t, index, tournament, run, exportFile, onPrint, onCs
     return () => { current = false; };
   }, [after, index, tournament]);
   const waiting = after < tournament.rounds.length && earlier?.after !== after;
-  const rows = after >= tournament.rounds.length || waiting ? tournament.standings : earlier!.rows;
+  const everyone = after >= tournament.rounds.length || waiting ? tournament.standings : earlier!.rows;
+
+  const categories = tournament.categories?.list ?? [];
+  const [chosen, setChosen] = useState(0);
+  const chosenAt = categories.findIndex((c) => c.id === chosen);
+  const byCategory = useCategoryView(index, after, tournament);
+  const members = chosenAt < 0 ? undefined : byCategory?.members[chosenAt];
+  // One category: its own places, in the order of the whole ranking.
+  const places = new Map(members?.map((m) => [m.number, m.rank]));
+  const rows = chosenAt < 0 ? everyone : everyone.filter((row) => places.has(row.number));
 
   const { shown, pager } = usePage(rows);
   const [explained, setExplained] = useState<{ number: number; tie: number }>();
@@ -104,13 +114,21 @@ export function Standings({ t, index, tournament, run, exportFile, onPrint, onCs
       <div className="toolbar">
         {toggle}
         {rounds}
+        {!!categories.length && (
+          <label>{t('category')}
+            <select aria-label={t('category')} value={chosenAt < 0 ? 0 : chosen} onChange={(e) => setChosen(Number(e.target.value))}>
+              <option value={0}>{t('everyone')}</option>
+              {categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+            </select>
+          </label>
+        )}
         {provisional && after === tournament.rounds.length && <span className="mark">{t('provisional')}</span>}
         {waiting && <span className="mark">{t('updating')}</span>}
         <span className="spacer" />
         {tournament.lots && <Btn onClick={() => void run('undo_lots', { index })}>{t('undoLots')}</Btn>}
         <Btn variant="primary" onClick={() => exportFile('page')}>{t('publishPage')}</Btn>
         <Btn onClick={onCsv}>{t('exportCsv')}</Btn>
-        <Btn onClick={() => onPrint('standings', after)}>{t('print')}</Btn>
+        <Btn onClick={() => onPrint('standings', after, chosenAt < 0 ? undefined : `category:${chosen}`)}>{t('print')}</Btn>
       </div>
       {toDraw && (
         <div className="toolbar banner" role="status">
@@ -123,7 +141,7 @@ export function Standings({ t, index, tournament, run, exportFile, onPrint, onCs
       <table>
         <thead>
           <tr>
-            <th>{t('rank')}</th><th>#</th><th>{t('title')}</th><th>{t('name')}</th><th>{t('federation')}</th><th>{t('rating')}</th><th>{t('points')}</th>
+            <th>{t('rank')}</th>{chosenAt >= 0 && <th>{t('colOverall')}</th>}<th>#</th><th>{t('title')}</th><th>{t('name')}</th><th>{t('federation')}</th><th>{t('rating')}</th><th>{t('points')}</th>
             {tournament.tieBreakList.map((spec, i) => <th key={i} title={full(spec)}>{label(spec)}</th>)}
             {tournament.droppedTieBreaks.map((spec, i) => <th key={`x${i}`} className="dropped" title={t('unratedDrop')}>{label(spec)}</th>)}
           </tr>
@@ -133,7 +151,8 @@ export function Standings({ t, index, tournament, run, exportFile, onPrint, onCs
             const player = tournament.players[row.number - 1];
             return (
               <tr key={row.number} data-player={row.number}>
-                <td>{row.rank}{toDraw && row.tied && <span className="mark">?</span>}</td><td>{row.number}</td>
+                <td>{chosenAt < 0 ? row.rank : places.get(row.number)}{toDraw && row.tied && <span className="mark">?</span>}</td>
+                {chosenAt >= 0 && <td>{row.rank}</td>}<td>{row.number}</td>
                 <td>{player.title}</td>
                 <td>{player.name}{player.withdrawnFromRound !== undefined && <span className="mark">{t('outMark')}</span>}</td>
                 <td>{player.federation}</td>

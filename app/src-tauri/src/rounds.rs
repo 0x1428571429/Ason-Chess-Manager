@@ -1,6 +1,10 @@
 //! The commands that pair rounds and change them: results, byes and what the
 //! arbiter does by hand.
 
+use op_core::categories::{Categories, CategoryView};
+use op_core::pair_options::{Conflict, PairOptions, PairPreview};
+use op_core::{Error, System};
+use std::sync::atomic::{AtomicBool, Ordering};
 use op_core::adjust::{Consent, Difference, Op, TagRule, Verdict};
 use op_core::checks::{Finding, Known};
 use op_core::prizes::PrizeTable;
@@ -15,8 +19,35 @@ pub fn checks(store: State<Store>, index: usize, known: Known) -> Result<Vec<Fin
 }
 
 #[tauri::command(async)]
-pub fn pair(store: State<Store>, index: usize, ignored: Option<Vec<String>>, at: Option<String>) -> Reply {
-    store.edit(index, |t| t.pair_past(&ignored.unwrap_or_default(), &at.unwrap_or_default()))
+pub fn pair(store: State<Store>, index: usize, ignored: Option<Vec<String>>, at: Option<String>, options: Option<PairOptions>) -> Reply {
+    STOPPED.store(false, Ordering::SeqCst);
+    store.edit(index, |t| {
+        t.pair_with(options.as_ref(), &ignored.unwrap_or_default(), &at.unwrap_or_default())?;
+        // The engine cannot be interrupted; a cancelled round is thrown away.
+        if STOPPED.load(Ordering::SeqCst) { Err(Error::PairingStopped) } else { Ok(()) }
+    })
+}
+
+static STOPPED: AtomicBool = AtomicBool::new(false);
+
+#[tauri::command]
+pub fn cancel_pair() {
+    STOPPED.store(true, Ordering::SeqCst);
+}
+
+#[tauri::command(async)]
+pub fn pair_preview(store: State<Store>, index: usize) -> Result<PairPreview, String> {
+    store.read(index, |t| t.pair_preview())
+}
+
+#[tauri::command(async)]
+pub fn pair_conflicts(store: State<Store>, index: usize) -> Result<Vec<Conflict>, String> {
+    store.read(index, |t| t.pair_conflicts())
+}
+
+#[tauri::command(async)]
+pub fn set_system(store: State<Store>, index: usize, system: System) -> Reply {
+    store.edit(index, |t| t.set_system(system))
 }
 
 #[tauri::command(async)]
@@ -103,6 +134,19 @@ pub fn set_prize_table(store: State<Store>, index: usize, table: PrizeTable, exc
         t.set_prizes(table, &excluded);
         Ok(())
     })
+}
+
+#[tauri::command(async)]
+pub fn set_categories(store: State<Store>, index: usize, categories: Categories) -> Reply {
+    store.edit(index, |t| {
+        t.set_categories(categories);
+        Ok(())
+    })
+}
+
+#[tauri::command(async)]
+pub fn category_view(store: State<Store>, index: usize, draft: Option<Categories>, rounds: u32, year: i32) -> Result<CategoryView, String> {
+    store.read(index, |t| t.category_view(draft, rounds, year))
 }
 
 #[tauri::command(async)]

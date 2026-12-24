@@ -1,7 +1,7 @@
 // S04: the time the spec allows, on FX-02 through the screen.
 import { expect, test } from '@playwright/test';
 import type { Tournament } from '../src/lib/api';
-import { open } from './event';
+import { open, confirmPair } from './event';
 import { fx } from './fx';
 
 test('S04-B03: round 1 is paired within two seconds with 500 forbidden pairs', async ({ page }) => {
@@ -15,6 +15,7 @@ test('S04-B03: round 1 is paired within two seconds with 500 forbidden pairs', a
   await open(page, made);
   const started = Date.now();
   await page.keyboard.press('F6');
+  await confirmPair(page);
   await expect(page.getByRole('button', { name: '第 1 轮', exact: true })).toBeVisible();
   expect(Date.now() - started).toBeLessThanOrEqual(2000);
   const t = (JSON.parse((await page.evaluate(() => sessionStorage.getItem('open-pairing-demo-zh')))!) as Tournament[])[0];

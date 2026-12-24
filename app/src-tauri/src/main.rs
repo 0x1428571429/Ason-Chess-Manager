@@ -214,10 +214,7 @@ fn set_options(
     tie_breaks: Vec<TieBreakSpec>,
     rate_special: bool,
 ) -> Reply {
-    store.edit(index, |t| {
-        t.set_options(info, rounds, cycles, protect_club, accelerated, tie_breaks, rate_special);
-        Ok(())
-    })
+    store.edit(index, |t| t.set_options(info, rounds, cycles, protect_club, accelerated, tie_breaks, rate_special))
 }
 
 #[tauri::command(async)]
@@ -345,6 +342,12 @@ fn main() {
             rounds::reinstate,
             rounds::set_bye_rules,
             rounds::set_prize_table,
+            rounds::set_categories,
+            rounds::pair_preview,
+            rounds::pair_conflicts,
+            rounds::set_system,
+            rounds::cancel_pair,
+            rounds::category_view,
             set_ranking,
             draw_lots,
             undo_lots,

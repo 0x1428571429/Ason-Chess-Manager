@@ -1,3 +1,4 @@
+import { CategoryPick } from './CategoryPick';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Tournament } from '../lib/api';
 import { invoke } from '../lib/api';
@@ -204,6 +205,7 @@ export function PrintCenter({ t, language, index, tournament, ask, onClose, onOu
   const groupName = (value: string) => {
     const [kind, name] = value.split(':');
     if (kind === 'player') return tournament.players[Number(name) - 1].name;
+    if (kind === 'category') return tournament.categories?.list.find((c) => String(c.id) === name)?.name ?? '';
     const label = kind === 'sex' ? t('sex') : kind === 'age' ? t('colAgeGroup') : kind === 'federation' ? t('federation') : t('club');
     return `${label}: ${name}`;
   };
@@ -245,15 +247,7 @@ export function PrintCenter({ t, language, index, tournament, ask, onClose, onOu
                 </select>
               </label>
             )}
-            {grouped && (
-              <label>{t('category')}
-                <select aria-label={t('category')} value={group} onChange={(e) => { setGroup(e.target.value); setPage(1); }}>
-                  <option value="">{t('everyone')}</option>
-                  {ask.group && !known?.groups.includes(ask.group) && <option value={ask.group}>{groupName(ask.group)}</option>}
-                  {known?.groups.map((g) => <option key={g} value={g}>{groupName(g)}</option>)}
-                </select>
-              </label>
-            )}
+            {grouped && <CategoryPick {...{ t, tournament, list, known, groupName }} asked={ask.group} value={group} onChange={(next) => { setGroup(next); setPage(1); }} />}
             <fieldset>
               <legend>{t('outputTo')}</legend>
               {OUTPUTS.map(({ value, key: name }) => (

@@ -2,7 +2,7 @@
 // forty players, rounds 1 to 4 played, round 5 paired with nothing entered.
 import { expect, test, type Page } from '@playwright/test';
 import type { GameResult, Tournament } from '../src/lib/api';
-import { entry, f7, focused, open, progress, result, row } from './event';
+import { entry, f7, focused, open, progress, result, row, confirmPair } from './event';
 import { at, fx } from './fx';
 
 type Made = Awaited<ReturnType<typeof fx>>;
@@ -54,6 +54,7 @@ test('S01-N02: pairing from the banner leaves the result window open (the S10 di
   await ready(page, { prepare: fill(20) });
   await f7(page);
   await done(page).getByRole('button', { name: '编排第 6 轮（F6）' }).click();
+  await confirmPair(page);
   await question(page).getByRole('button', { name: '直接编排' }).click();
   await expect(question(page)).toBeHidden();
   await expect(entry(page)).toBeVisible();
@@ -84,6 +85,7 @@ test('S01-N03: the list of steps reads back what each one changed', async ({ pag
 test('S01-N04: before pairing, a ranking not yet put out is offered once', async ({ page }) => {
   await ready(page, { prepare: fill(20) });
   await page.keyboard.press('F6');
+  await confirmPair(page);
   await expect(question(page).locator('p')).toHaveText('编排第 6 轮后，第 5 轮的排名会变（未赛对局按 0 计）。要先打印或导出第 5 轮排名吗？');
   await expect(question(page).getByRole('button')).toHaveText(['先打印', '直接编排', '取消']);
   await question(page).getByRole('button', { name: '直接编排' }).click();
@@ -340,6 +342,7 @@ test('S01-E10: two results missing hold pairing back and lead to those two', asy
 test('S01-E11: an adjourned game lets the next round be paired, not the one after', async ({ page }) => {
   await ready(page, { prepare: (m) => { fill(20, [12])(m); m.set(5, 12, 'adjourned'); } });
   await page.keyboard.press('F6');
+  await confirmPair(page);
   await question(page).getByRole('button', { name: '继续编排' }).click();
   await question(page).getByRole('button', { name: '直接编排' }).click();
   await expect.poll(async () => (await kept(page)).rounds.length).toBe(6);

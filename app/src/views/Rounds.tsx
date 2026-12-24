@@ -115,9 +115,11 @@ export function Rounds({ t, index, tournament, run, exportFile, onEnter, byHand,
     <section>
       {summary}
       {!isFide(tournament.scoring) && <p className="hint">{t('notFideScoring')}</p>}
+      {round === 0 && tournament.colourDrawn && <p className="hint">{t(tournament.blackFirst ? 'drawnBlack' : 'drawnWhite')}</p>}
       <div className="toolbar">
         {roundButtons}
         <span className="spacer" />
+        {last && current.partial && <Btn variant="primary" onClick={onPair}>{t('pairRest', round + 1)}</Btn>}
         <Btn variant="primary" onClick={() => onEnter(round)}>{t('enterResults')}</Btn>
         <Btn selected={onlyOpen} onClick={() => setOnlyOpen(!onlyOpen)}>{t('viewMissing')}</Btn>
         <Btn onClick={() => onPrint('pairings', round + 1)}>{t('print')}</Btn>

@@ -62,6 +62,8 @@ fn column(heading: &str) -> Option<&'static str> {
         // Only the registration page writes this column.
         "form" => "form",
         "latinname" | "pinyin" | "拼音" => "latin",
+        "type" | "类型" => "type",
+        "group" | "组别" => "group",
         _ => return None,
     })
 }
@@ -106,6 +108,8 @@ pub fn parse_players(text: &str) -> Vec<Player> {
                         Some("contact") => player.contact = value.clone(),
                         Some("reference") => player.reference = value.clone(),
                         Some("latin") => player.latin_name = value.clone(),
+                        Some("type") => player.player_type = value.clone(),
+                        Some("group") => player.group = value.clone(),
                         // "question: answer; …", as the registration page writes it.
                         Some("answers") => {
                             // The page sends JSON; a list kept by hand says "question: answer; …".
@@ -177,6 +181,10 @@ impl Tournament {
         let latin = self.players.iter().any(|p| !p.latin_name.is_empty());
         let mut head = head.map(String::from).to_vec();
         head.extend(latin.then(|| "latin name".to_owned()));
+        let typed = self.players.iter().any(|p| !p.player_type.is_empty());
+        let grouped = self.players.iter().any(|p| !p.group.is_empty());
+        head.extend(typed.then(|| "type".to_owned()));
+        head.extend(grouped.then(|| "group".to_owned()));
         csv_line(&mut out, &head);
         for p in &self.players {
             let mut fields = vec![
@@ -193,6 +201,8 @@ impl Tournament {
                 p.reference.clone(),
             ];
             fields.extend(latin.then(|| p.latin_name.clone()));
+            fields.extend(typed.then(|| p.player_type.clone()));
+            fields.extend(grouped.then(|| p.group.clone()));
             csv_line(&mut out, &fields);
         }
         out

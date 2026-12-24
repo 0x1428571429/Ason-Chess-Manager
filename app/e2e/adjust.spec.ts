@@ -2,7 +2,7 @@
 // Board numbers here count from 1, as the spec does.
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import type { Tournament } from '../src/lib/api';
-import { event, open } from './event';
+import { event, open, confirmPair } from './event';
 import { at, fx, json } from './fx';
 
 type Side = 'w' | 'b';
@@ -260,6 +260,7 @@ test('S04-N03 S04-N04: games set before pairing are kept, and again when paired 
     await expect(page.getByRole('checkbox', { name: new RegExp(`^${pair[0]}\\. `) })).toHaveCount(0);
   }
   await press(page, '编排第 6 轮 (F6)');
+  await confirmPair(page);
   const asked = page.getByRole('alertdialog');
   await expect(asked).toContainText('有 2 对手工预设，本轮配对不完全是 FIDE 引擎结果，将记入偏差记录。');
   await asked.getByRole('button', { name: '编排', exact: true }).click();

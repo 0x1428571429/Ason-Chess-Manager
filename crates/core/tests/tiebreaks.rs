@@ -37,6 +37,7 @@ fn round(t: &mut Tournament, games: &[(u32, u32, GameResult)], byes: &[(u32, Bye
             .map(|&(player, kind)| Bye { player, kind, source: Default::default(), note: String::new() })
             .collect(),
         vacated: Vec::new(),
+        partial: false,
     });
 }
 

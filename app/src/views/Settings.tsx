@@ -1,9 +1,11 @@
+import { RoundsField } from './RoundsField';
 import { PgnImport } from './PgnImport';
 import { RatingRules } from './rating/Rules';
 import { points, type ByeRules, type Numbering, type Scoring, type Tournament } from '../lib/api';
 import { isFide, presetOf, sameList, SCORINGS, chosenTies } from '../lib/ties';
 import { TieBreaks } from './TieBreaks';
 import { Forbid } from './Forbid';
+import { Categories } from './Categories';
 import { Translated, type Asked } from '../components/Ask';
 import type { Key, Translate } from '../lib/i18n';
 import type { ViewProps } from './Players';
@@ -182,7 +184,7 @@ export function Settings({ t, index, tournament, run, exportFile, onDelete, onIm
         <label className="tall">{t('deputyArbiters')}<textarea name="deputyArbiters" rows={2} defaultValue={tournament.info.deputyArbiters} /></label>
         {tournament.system === 'swiss' ? (
           <>
-            <label>{t('rounds')}<input name="rounds" type="number" min={1} max={30} defaultValue={tournament.roundsPlanned} /></label>
+            <RoundsField {...{ t, index, tournament, run }} />
             <label className="check"><input name="accelerated" type="checkbox" defaultChecked={tournament.accelerated} disabled={tournament.rounds.length > 0} />{t('accelerated')}</label>
           </>
         ) : (
@@ -233,6 +235,9 @@ export function Settings({ t, index, tournament, run, exportFile, onDelete, onIm
       </form>
       {sorting && <SortNumbers {...{ t, index, tournament, run }} onClose={() => setSorting(false)} />}
       {tournament.system === 'swiss' && <Forbid {...{ t, index, tournament, run }} />}
+      {/* No checker ships with the app yet (S10, 6). */}
+      {tournament.system === 'swiss' && <p className="hint">{t('checkerMissing')}</p>}
+      <Categories {...{ t, index, tournament, run }} />
       <h2>{t('exportTitle')}</h2>
       <div className="toolbar">
         <Btn onClick={() => exportFile('trf26')}>{t('trfDraft')}</Btn>

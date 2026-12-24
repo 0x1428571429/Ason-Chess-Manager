@@ -103,6 +103,7 @@ tr.out { opacity: .45; }
 .jump input { width: 100%; }
 .ask { position: fixed; inset: 0; z-index: 30; display: grid; place-items: center; background: #0006; }
 .ask > div { width: min(420px, 90vw); padding: 20px; background: var(--surface); border-radius: calc(var(--radius) * 1.5); box-shadow: 0 16px 48px #0004; }
+.ask p { white-space: pre-line; }
 .ask h2 { margin: 0 0 8px; font-size: 18px; }
 .ask .column { display: flex; flex-direction: column; gap: 8px; margin-top: 16px; }
 /* PGN: the import and viewer windows and the mark on a disagreeing board. */
@@ -407,3 +408,13 @@ td button.value { background: none; border: 0; padding: 0; font: inherit; color:
 .sort-keys li[aria-selected='true'] { background: color-mix(in srgb, var(--accent) 16%, transparent); }
 .initial-order .hint { flex-basis: 100%; }
 td.marked { background: color-mix(in srgb, var(--accent) 16%, transparent); }
+
+/* The pairing window (S10) and the hints under the round count. */
+.pair-form { display: grid; gap: 10px; margin-top: 8px; }
+.pair-form .row, .pair-form [role="radiogroup"] { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; margin: 0; }
+.pair-form label { display: flex; align-items: center; gap: 6px; }
+.pair-form input[type="number"] { width: 64px; }
+.pair-form p { margin: 0; }
+input[aria-invalid="true"] { outline: 2px solid #d70015; outline-offset: -1px; }
+.round-hint { margin: 0; padding: 8px 10px; border-radius: var(--radius); background: color-mix(in srgb, #ffcc00 22%, transparent); }
+.round-hint p { margin: 0 0 8px; }

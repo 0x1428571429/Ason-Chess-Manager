@@ -1,4 +1,5 @@
 // S14 in the web app: undo that lasts, the list of steps and the copies kept.
+import { confirmPair } from '../event';
 import { expect, test, type Page } from '@playwright/test';
 import { close, event, boot, fill, historyOf, keep, like, pairings, result, rows, seeded, side, stored, zh } from './s14';
 
@@ -75,6 +76,7 @@ test('T-C-39 S14-N04: going back to a step asks what goes with it, takes one lin
   for (let board = 0; board < 4; board++) await result(page, board).selectOption('draw');
   await page.evaluate(() => localStorage.setItem('standingsOutput:秋季公开赛', '1'));
   await page.getByRole('button', { name: fill(zh.pairNext, 2) }).first().click();
+  await confirmPair(page);
   await expect.poll(() => stored(page).then((s) => JSON.parse(s)[0].rounds.length)).toBe(2);
   const window = await historyOf(page);
   const list = rows(window, zh.versionsTab);
@@ -97,6 +99,7 @@ test('S14-N03 T-C-50 S14-E10: back to the end of a round, and a paired round wit
   for (let board = 0; board < 4; board++) await result(page, board).selectOption('draw');
   await page.evaluate(() => localStorage.setItem('standingsOutput:秋季公开赛', '1'));
   await page.getByRole('button', { name: fill(zh.pairNext, 2) }).first().click();
+  await confirmPair(page);
   await expect.poll(() => stored(page).then((s) => JSON.parse(s)[0].rounds.length)).toBe(2);
   await result(page, 0).selectOption('draw');
   const window = await historyOf(page);
@@ -117,6 +120,7 @@ test('S14-E09 T-C-49: a result the next round was paired on warns, with three wa
   for (let board = 0; board < 4; board++) await result(page, board).selectOption('draw');
   await page.evaluate(() => localStorage.setItem('standingsOutput:秋季公开赛', '1'));
   await page.getByRole('button', { name: fill(zh.pairNext, 2) }).first().click();
+  await confirmPair(page);
   await expect.poll(() => stored(page).then((s) => JSON.parse(s)[0].rounds.length)).toBe(2);
   const second = await stored(page).then((s) => JSON.stringify(JSON.parse(s)[0].rounds[1].boards));
   const window = await historyOf(page);

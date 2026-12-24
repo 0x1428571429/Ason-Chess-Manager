@@ -7,6 +7,8 @@ mod ratings;
 
 use std::sync::Mutex;
 
+use op_core::categories::Categories;
+use op_core::pair_options::PairOptions;
 use op_core::numbers::{Late, Numbering};
 use op_core::adjust::{Consent, Op, TagRule};
 use op_core::checks::Known;
@@ -70,7 +72,12 @@ enum Call {
         ignored: Vec<String>,
         #[serde(default)]
         at: String,
+        #[serde(default)]
+        options: Option<PairOptions>,
     },
+    PairPreview { index: usize },
+    PairConflicts { index: usize },
+    SetSystem { index: usize, system: System },
     MarkPaid { index: usize, text: String },
     PairByHand { index: usize, boards: Vec<(u32, u32)>, byes: Vec<(u32, ByeType)> },
     DeleteLastRound { index: usize },
@@ -92,6 +99,8 @@ enum Call {
     LeavePairedRound { index: usize, number: u32, kind: ByeType, withdraw: bool, repair: Repair, overrule: bool },
     SetByeRules { index: usize, rules: ByeRules },
     SetPrizeTable { index: usize, table: PrizeTable, excluded: Vec<u32> },
+    SetCategories { index: usize, categories: Categories },
+    CategoryView { index: usize, draft: Option<Categories>, rounds: u32, year: i32 },
     CorrectResult { index: usize, round: usize, board: usize, result: GameResult },
     SwapPlayers { index: usize, a: u32, b: u32 },
     DecideRegistration { index: usize, place: usize, accept: bool },
@@ -168,7 +177,7 @@ fn run(call: Call, all: &mut Vec<Tournament>) -> Result<Value, Error> {
         Call::UpdatePlayer { index, number, player } => at(all, index)?.update_player(number, player)?,
         Call::RemovePlayer { index, number } => at(all, index)?.remove_player(number)?,
         Call::SetOptions { index, info, rounds, cycles, protect_club, accelerated, tie_breaks, rate_special } => {
-            at(all, index)?.set_options(info, rounds, cycles, protect_club, accelerated, tie_breaks, rate_special)
+            at(all, index)?.set_options(info, rounds, cycles, protect_club, accelerated, tie_breaks, rate_special)?
         }
         Call::QrCode { text } => return Ok(json!(qr::svg(&text).map_err(|_| Error::BadFile)?)),
         Call::BenchAbsent { index } => at(all, index)?.bench_absent()?,
@@ -176,7 +185,10 @@ fn run(call: Call, all: &mut Vec<Tournament>) -> Result<Value, Error> {
         Call::MarkPaid { index, text } => {
             at(all, index)?.mark_paid(&text);
         }
-        Call::Pair { index, ignored, at: time } => at(all, index)?.pair_past(&ignored, &time)?,
+        Call::Pair { index, ignored, at: time, options } => at(all, index)?.pair_with(options.as_ref(), &ignored, &time)?,
+        Call::PairPreview { index } => return Ok(json!(at(all, index)?.pair_preview())),
+        Call::PairConflicts { index } => return Ok(json!(at(all, index)?.pair_conflicts())),
+        Call::SetSystem { index, system } => at(all, index)?.set_system(system)?,
         Call::PairByHand { index, boards, byes } => at(all, index)?.pair_by_hand(&boards, &byes)?,
         Call::RenameTournament { index, name } => at(all, index)?.rename(&name)?,
         Call::SetCancelled { index, cancelled } => at(all, index)?.cancelled = cancelled,
@@ -205,6 +217,8 @@ fn run(call: Call, all: &mut Vec<Tournament>) -> Result<Value, Error> {
         }
         Call::SetByeRules { index, rules } => at(all, index)?.set_bye_rules(rules)?,
         Call::SetPrizeTable { index, table, excluded } => at(all, index)?.set_prizes(table, &excluded),
+        Call::SetCategories { index, categories } => at(all, index)?.set_categories(categories),
+        Call::CategoryView { index, draft, rounds, year } => return Ok(json!(at(all, index)?.category_view(draft, rounds, year))),
         Call::CorrectResult { index, round, board, result } => at(all, index)?.correct_result(round, board, result)?,
         Call::SwapPlayers { index, a, b } => at(all, index)?.swap_players(a, b)?,
         Call::DecideRegistration { index, place, accept } => at(all, index)?.decide_registration(place, accept)?,
