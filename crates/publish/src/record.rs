@@ -19,6 +19,10 @@ pub fn prepare(all: &[Tournament], index: usize, now: u64) -> Result<Ready, even
     let taken = |id: &str| all[..index].iter().any(|t| t.publication.as_ref().is_some_and(|p| p.id == id));
     // A file opened twice is there twice. The first one stays what it was.
     let last = t.publication.as_ref().filter(|p| event::valid_id(&p.id) && !taken(&p.id));
+    if let Some(down) = last.filter(|p| p.withdrawn) {
+        let event = Event::withdrawn(&down.id, down.revision, &down.updated_at)?;
+        return Ok(Ready { event, record: None });
+    }
     let mut next = match last {
         Some(last) => last.clone(),
         None => Published { id: event::new_id().map_err(|_| event::Error::BadId)?, next: 1, ..Published::default() },
@@ -50,9 +54,12 @@ pub fn prepare(all: &[Tournament], index: usize, now: u64) -> Result<Ready, even
 /// a tournament that never was published.
 pub fn withdraw(t: &Tournament, now: u64) -> Option<(Result<Event, event::Error>, Published)> {
     let mut next = t.publication.clone()?;
-    next.revision = (next.revision + 1).max(now);
-    next.updated_at = utc(now);
-    next.digest.clear();
+    if !next.withdrawn {
+        next.withdrawn = true;
+        next.revision = (next.revision + 1).max(now);
+        next.updated_at = utc(now);
+        next.digest.clear();
+    }
     Some((Event::withdrawn(&next.id, next.revision, &next.updated_at), next))
 }
 

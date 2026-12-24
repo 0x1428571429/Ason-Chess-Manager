@@ -174,8 +174,9 @@ shows "Put on the web". The file is never committed or shared:
   only the newest version goes out. After a failure it waits longer, up to a
   minute.
 - Taking down writes the withdrawn copy over the event. Nothing is deleted, so
-  that phones and caches learn of it. Sharing the tournament on the local network
-  afterwards hands out the event again, with a higher revision.
+  that phones and caches learn of it. The local network, saved files and relays
+  give the same withdrawn copy until the arbiter puts the event on the web again.
+  The button is there only with `publish-upload.json`.
 - Take an event down before deleting its tournament; afterwards there is no
   button for it.
 - Two computers that both have one event chosen overwrite each other. Phones keep

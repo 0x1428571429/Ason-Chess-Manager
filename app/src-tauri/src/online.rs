@@ -224,6 +224,10 @@ pub fn set_online(app: tauri::AppHandle, store: State<Store>, online: State<Onli
 
 fn choose(store: &Store, online: &Online, index: usize, on: bool, now: u64) -> Result<(), String> {
     if on {
+        store.publish(index, |all| {
+            let back = all[index].publication.clone().filter(|p| p.withdrawn).map(|p| op_core::Published { withdrawn: false, ..p });
+            Ok(((), back))
+        })?;
         let (id, ..) = events::current(store, index)?;
         return online.choose(&id, None);
     }
@@ -438,6 +442,15 @@ mod tests {
     }
 
     #[test]
+    fn settings_that_are_missing_or_damaged_are_told_apart() {
+        let desk = Desk::new("settings");
+        fs::write(desk.dir.join(SETTINGS), "{").unwrap();
+        assert!(target(&desk.dir).is_err());
+        fs::remove_file(desk.dir.join(SETTINGS)).unwrap();
+        assert!(target(&desk.dir).unwrap().is_none());
+    }
+
+    #[test]
     fn waits_longer_after_each_failure() {
         let desk = Desk::new("wait");
         desk.fault(503);
@@ -470,6 +483,11 @@ mod tests {
         assert_eq!(down["status"], "withdrawn");
         assert!(down["revision"].as_u64() > first["revision"].as_u64());
         assert!(!down.to_string().contains("Ann"));
+        // The local network, a saved file and relays all take it from here, also
+        // after a restart.
+        assert_eq!(desk.here(), down);
+        let reopened = Store::open(desk.dir.join("tournaments.json")).unwrap();
+        assert_eq!(serde_json::from_slice::<serde_json::Value>(&events::current(&reopened, 0).unwrap().2).unwrap(), down);
         // Changes made while it is down stay here.
         desk.score(0, Some(GameResult::WhiteWins));
         desk.pass();

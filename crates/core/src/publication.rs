@@ -19,6 +19,9 @@ pub struct Published {
     pub next: u32,
     /// Whether a round was paired, and so whether starting numbers were fixed.
     pub started: bool,
+    /// Taken down. Whatever hands the event out says only that, until the
+    /// arbiter publishes it again.
+    pub withdrawn: bool,
     /// In starting order. Not published: only for finding the same people again.
     pub players: Vec<Known>,
 }
