@@ -6,6 +6,11 @@ use crate::{Error, Player, Tournament, TieBreakSpec};
 
 /// Splits CSV (or semicolon / tab separated) text, honouring quotes.
 fn rows(text: &str) -> Vec<Vec<String>> {
+    numbered_rows(text).into_iter().map(|(_, row)| row).collect()
+}
+
+/// The same, with each row's number as a spreadsheet shows it.
+pub(crate) fn numbered_rows(text: &str) -> Vec<(u32, Vec<String>)> {
     let text = text.trim_start_matches('\u{feff}');
     let head = text.lines().next().unwrap_or("");
     let separator = *['\t', ';', ',', '，']
@@ -39,24 +44,25 @@ fn rows(text: &str) -> Vec<Vec<String>> {
     row.push(field);
     rows.push(row);
     rows.iter_mut().flatten().for_each(|f| *f = f.trim().to_owned());
-    rows.retain(|r| r.iter().any(|f| !f.is_empty()));
-    rows
+    (1..).zip(rows).filter(|(_, r)| r.iter().any(|f| !f.is_empty())).collect()
 }
 
 /// The column a heading names, in the wordings registration forms use.
-fn column(heading: &str) -> Option<&'static str> {
+pub(crate) fn column(heading: &str) -> Option<&'static str> {
     let heading: String = heading.to_lowercase().chars().filter(|c| c.is_alphanumeric()).collect();
     Some(match heading.as_str() {
-        "name" | "player" | "playername" | "fullname" | "姓名" | "名字" | "棋手" => "name",
+        "name" | "nachname" | "player" | "playername" | "fullname" | "姓名" | "名字" | "棋手" => "name",
         "rating" | "rtg" | "elo" | "ratingint" | "standard" | "等级分" | "积分" => "rating",
         "fideid" | "fideno" | "fide" | "fide编号" | "棋联编号" => "fide",
         "nationalrating" | "ratingnat" | "natrating" | "国家等级分" | "国内等级分" => "national",
-        "title" | "称号" => "title",
-        "fed" | "federation" | "country" | "协会" | "国家" => "federation",
-        "birth" | "birthday" | "born" | "birthyear" | "dob" | "yearofbirth" | "出生" | "出生日期" | "出生年份" => "birth",
-        "sex" | "gender" | "性别" => "sex",
-        "club" | "school" | "team" | "俱乐部" | "学校" | "单位" => "club",
+        "title" | "titel" | "称号" => "title",
+        "fed" | "federation" | "land" | "country" | "协会" | "国家" => "federation",
+        "birth" | "birthday" | "geburtsjahr" | "geboren" | "jahrgang" | "出生年" | "born" | "birthyear" | "dob" | "yearofbirth" | "出生" | "出生日期" | "出生年份" => "birth",
+        "sex" | "gender" | "geschlecht" | "性别" => "sex",
+        "club" | "verein" | "school" | "team" | "俱乐部" | "学校" | "单位" => "club",
         "contact" | "phone" | "email" | "mobile" | "联系方式" | "手机" | "邮箱" => "contact",
+        "nationalid" | "国家id" | "会员号" | "协会编号" => "nationalid",
+        "uid" | "chessresultsuid" => "uid",
         "answers" => "answers",
         "reference" => "reference",
         // Only the registration page writes this column.
@@ -110,6 +116,8 @@ pub fn parse_players(text: &str) -> Vec<Player> {
                         Some("latin") => player.latin_name = value.clone(),
                         Some("type") => player.player_type = value.clone(),
                         Some("group") => player.group = value.clone(),
+                        Some("nationalid") => player.national_id = value.clone(),
+                        Some("uid") => player.uid = value.clone(),
                         // "question: answer; …", as the registration page writes it.
                         Some("answers") => {
                             // The page sends JSON; a list kept by hand says "question: answer; …".

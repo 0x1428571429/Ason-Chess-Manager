@@ -8,7 +8,7 @@ use crate::{live, Reply};
 
 /// Events that come or go move the others, so whatever points at one by its
 /// place is closed, as on deletion.
-fn close_pointers(app: &AppHandle) -> Result<(), String> {
+pub(crate) fn close_pointers(app: &AppHandle) -> Result<(), String> {
     live::set_sharing(app.clone(), None, false)?;
     if let Some(window) = app.get_webview_window("screen") {
         window.close().map_err(|e| e.to_string())?;

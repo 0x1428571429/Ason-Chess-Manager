@@ -14,8 +14,9 @@ use op_core::adjust::{Consent, Op, TagRule};
 use op_core::checks::Known;
 use op_core::prizes::PrizeTable;
 use op_core::trf::{self, Points};
+use op_core::organize;
 use op_core::shelf::Shelf;
-use op_core::{file_name, pgn, split, SplitBy, views, ByeRules, ByeType, Repair, Card, Form, Error, GameResult, Info, Player, Ranking, Scoring, System, TieBreakSpec, Tournament};
+use op_core::{file_name, pgn, views, ByeRules, ByeType, Repair, Card, Form, Error, GameResult, Info, Player, Ranking, Scoring, System, TieBreakSpec, Tournament};
 use serde::Deserialize;
 use serde_json::{json, Value};
 
@@ -43,6 +44,8 @@ enum Call {
     Stamp { at: u64 },
     Shelf { call: op_core::shelf::Call },
     ShelfRead { call: op_core::shelf::Call },
+    Organize { call: organize::Call },
+    OrganizeRead { call: organize::Call },
     Save {},
     Create { name: String, system: System, rounds: u32 },
     ImportTournament { text: String },
@@ -84,7 +87,6 @@ enum Call {
     PairAgain { index: usize },
     RenameTournament { index: usize, name: String },
     SetCancelled { index: usize, cancelled: bool },
-    SplitTournament { index: usize, by: SplitBy, size: u32 },
     DeleteTournament { index: usize },
     SetResult { index: usize, round: usize, board: usize, result: Option<GameResult> },
     /// `SetResult` without the reply: working out every table takes longer
@@ -196,7 +198,10 @@ fn run(call: Call, all: &mut Vec<Tournament>) -> Result<Value, Error> {
             at(all, index)?;
             all.remove(index);
         }
-        Call::SplitTournament { index, by, size } => split(all, index, by, size)?,
+        Call::Organize { call } | Call::OrganizeRead { call } => {
+            let lists = if call.wants_lists() { Some(ratings::lists()?) } else { None };
+            return organize::run(all, call, lists.as_ref().and_then(|l| l.as_ref()));
+        }
         Call::PairAgain { index } => at(all, index)?.pair_again()?,
         Call::DeleteLastRound { index } => {
             at(all, index)?.delete_last_round();

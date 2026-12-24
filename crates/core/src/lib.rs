@@ -22,7 +22,7 @@ mod form;
 mod history;
 mod pinyin;
 pub mod prizes;
-mod split;
+pub mod organize;
 pub mod pgn;
 mod publish;
 pub mod ratings;
@@ -36,7 +36,7 @@ pub use pinyin::latin_name;
 pub use trf::{TrfCheck, TrfError};
 pub use history::{Change, Delta, History, Item, Listed, Seg, Stamp, Step, Warning};
 pub mod shelf;
-pub use split::{split, SplitBy};
+pub use organize::split::{SplitBy, SplitPlan};
 pub use form::{Card, Form, Need, Question, FIELDS};
 
 pub use op_pairing::ByeKind;
@@ -173,6 +173,9 @@ pub struct Player {
     /// Takes no prize: an organizer, a guest, a prize already had.
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub no_prize: bool,
+    /// chess-results' own number (S11 R73): matches a list read again, never published.
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub uid: String,
     /// The number the national federation gave (S08).
     #[serde(skip_serializing_if = "String::is_empty")]
     pub national_id: String,
@@ -437,6 +440,8 @@ pub enum Error {
     Undecided,
     /// An archived event is read only (S14).
     Archived,
+    /// An Excel 97–2003 file (S11).
+    OldExcel,
     /// Written by a later version of the program: read only (S14).
     NewerFormat,
     /// The name typed to delete for good does not match.

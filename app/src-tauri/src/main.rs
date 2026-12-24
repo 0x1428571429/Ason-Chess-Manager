@@ -3,6 +3,7 @@
 mod download;
 mod files;
 mod live;
+mod organize;
 mod pgn;
 mod printing;
 mod qr;
@@ -145,16 +146,6 @@ fn delete_tournament(app: tauri::AppHandle, store: State<Store>, index: usize) -
         all.remove(index);
         Ok(())
     })
-}
-
-#[tauri::command(async)]
-fn split_tournament(app: tauri::AppHandle, store: State<Store>, index: usize, by: op_core::SplitBy, size: u32) -> Reply {
-    // The places in the list move, as they do on a delete.
-    live::set_sharing(app.clone(), None, false)?;
-    if let Some(window) = app.get_webview_window("screen") {
-        window.close().map_err(|e| e.to_string())?;
-    }
-    store.change(|all| op_core::split(all, index, by, size))
 }
 
 #[tauri::command(async)]
@@ -331,7 +322,8 @@ fn main() {
             rename_tournament,
             set_cancelled,
             delete_tournament,
-            split_tournament,
+            organize::organize,
+            organize::organize_read,
             rounds::set_result,
             rounds::record_result,
             changes,

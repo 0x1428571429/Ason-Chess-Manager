@@ -172,6 +172,11 @@ impl Store {
         self.state()?.all.get(index).map(f).ok_or_else(|| Error::NoSuchEntry.code())
     }
 
+    /// Every event as it is, for a command that only looks.
+    pub fn events(&self) -> Result<Vec<Tournament>, String> {
+        Ok(self.state()?.all.clone())
+    }
+
     /// Applies a change to a copy; it is kept, and answered for once on disk.
     pub fn change(
         &self,

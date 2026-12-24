@@ -28,6 +28,11 @@ fn library() -> Result<MutexGuard<'static, Option<Library>>, &'static str> {
     Ok(held)
 }
 
+/// The lists, for a command of another module.
+pub fn lists() -> Result<std::sync::MutexGuard<'static, Option<Library>>, op_core::Error> {
+    LIBRARY.lock().map_err(|_| op_core::Error::Engine)
+}
+
 pub fn query(event: Option<&Tournament>, query: Query) -> Result<Value, &'static str> {
     library()?.as_ref().ok_or("engine")?.query(event, query)
 }
