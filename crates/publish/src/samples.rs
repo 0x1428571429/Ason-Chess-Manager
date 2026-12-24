@@ -140,6 +140,18 @@ fn the_samples_are_up_to_date_and_open() {
     }
 }
 
+/// Files made on 2026-12-24. They are never written again: whatever the program
+/// becomes, it opens them. A new version of the format gets a folder of its own.
+#[test]
+fn files_from_the_first_day_still_open() {
+    let folder = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("samples/frozen-v3");
+    for name in ["scheduled", "ongoing", "finished", "cancelled", "withdrawn", "list"] {
+        let opened = open(&std::fs::read(folder.join(format!("{name}.asonevent"))).unwrap(), &reader()).unwrap();
+        let plain = std::fs::read(folder.join(format!("{name}.json"))).unwrap();
+        assert_eq!(serde_json::from_slice::<Value>(&opened).unwrap(), serde_json::from_slice::<Value>(&plain).unwrap(), "{name}");
+    }
+}
+
 #[test]
 fn nothing_private_is_published() {
     for t in [ongoing(), finished()] {

@@ -1,0 +1,24 @@
+{
+  "events": [
+    {
+      "city": "杭州",
+      "endDate": "2026-10-02",
+      "federation": "CHN",
+      "fideIds": [
+        99000001,
+        99000002,
+        99000004,
+        99000005,
+        99000006
+      ],
+      "id": "samp1e00000000000000000000",
+      "name": "示例公开赛",
+      "startDate": "2026-10-01",
+      "status": "ongoing"
+    }
+  ],
+  "format": "open-pairing.list",
+  "revision": 1,
+  "updatedAt": "2026-10-01T02:00:00Z",
+  "version": 1
+}

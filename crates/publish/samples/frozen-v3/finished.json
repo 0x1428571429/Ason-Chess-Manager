@@ -1,0 +1,266 @@
+{
+  "city": "杭州",
+  "endDate": "2026-10-02",
+  "federation": "CHN",
+  "format": "open-pairing.share",
+  "id": "samp1e00000000000000000000",
+  "name": "示例公开赛",
+  "organizer": "示例棋院",
+  "players": [
+    {
+      "federation": "CHN",
+      "fideId": 99000001,
+      "id": 101,
+      "latinName": "Shili, Jia",
+      "name": "示例甲",
+      "number": 1,
+      "rating": 2100,
+      "title": "FM"
+    },
+    {
+      "federation": "CHN",
+      "fideId": 99000002,
+      "id": 102,
+      "name": "示例乙",
+      "number": 2,
+      "rating": 1900
+    },
+    {
+      "hidden": true,
+      "id": 103,
+      "number": 3
+    },
+    {
+      "federation": "CHN",
+      "fideId": 99000004,
+      "id": 104,
+      "name": "示例丁",
+      "number": 4,
+      "rating": 1700
+    },
+    {
+      "federation": "CHN",
+      "fideId": 99000005,
+      "id": 105,
+      "name": "示例戊",
+      "number": 5,
+      "rating": 1600
+    },
+    {
+      "federation": "CHN",
+      "fideId": 99000006,
+      "id": 106,
+      "name": "示例己",
+      "number": 6,
+      "rating": 1500
+    },
+    {
+      "federation": "CHN",
+      "id": 107,
+      "name": "示例庚",
+      "number": 7
+    }
+  ],
+  "revision": 3,
+  "rounds": [
+    {
+      "boards": [
+        {
+          "black": 104,
+          "blackPoints": -0.0,
+          "result": "whiteWins",
+          "table": 1,
+          "white": 101,
+          "whitePoints": -0.0
+        },
+        {
+          "black": 102,
+          "blackPoints": -0.0,
+          "result": "draw",
+          "table": 2,
+          "white": 105,
+          "whitePoints": -0.0
+        },
+        {
+          "black": 106,
+          "blackPoints": -0.0,
+          "result": "blackForfeitWin",
+          "table": 3,
+          "white": 103,
+          "whitePoints": -0.0
+        }
+      ],
+      "byes": [
+        {
+          "kind": "pairing",
+          "player": 107
+        }
+      ],
+      "date": "2026-10-01",
+      "number": 1
+    },
+    {
+      "boards": [
+        {
+          "black": 106,
+          "blackPoints": 1.0,
+          "result": "halfZero",
+          "table": 1,
+          "white": 107,
+          "whitePoints": 1.0
+        },
+        {
+          "black": 101,
+          "blackPoints": 1.0,
+          "result": "whiteWins",
+          "table": 2,
+          "white": 102,
+          "whitePoints": 0.5
+        },
+        {
+          "black": 105,
+          "blackPoints": 0.5,
+          "result": "draw",
+          "table": 3,
+          "white": 103,
+          "whitePoints": 0.0
+        }
+      ],
+      "byes": [
+        {
+          "kind": "pairing",
+          "player": 104
+        }
+      ],
+      "number": 2
+    },
+    {
+      "boards": [
+        {
+          "black": 107,
+          "blackPoints": 1.5,
+          "result": "draw",
+          "table": 1,
+          "white": 102,
+          "whitePoints": 1.5
+        },
+        {
+          "black": 101,
+          "blackPoints": 1.0,
+          "result": "blackWins",
+          "table": 2,
+          "white": 106,
+          "whitePoints": 1.0
+        },
+        {
+          "black": 105,
+          "blackPoints": 1.0,
+          "result": "whiteWins",
+          "table": 3,
+          "white": 104,
+          "whitePoints": 1.0
+        }
+      ],
+      "byes": [
+        {
+          "kind": "pairing",
+          "player": 103
+        }
+      ],
+      "date": "2026-10-02",
+      "number": 3
+    }
+  ],
+  "roundsPlanned": 3,
+  "standings": [
+    {
+      "player": 102,
+      "points": 2.0,
+      "rank": 1,
+      "values": [
+        4.0,
+        5.0,
+        3.5,
+        1.0
+      ]
+    },
+    {
+      "player": 101,
+      "points": 2.0,
+      "rank": 2,
+      "values": [
+        4.0,
+        5.0,
+        3.0,
+        2.0
+      ]
+    },
+    {
+      "player": 107,
+      "points": 2.0,
+      "rank": 3,
+      "values": [
+        3.5,
+        4.5,
+        3.0,
+        1.0
+      ]
+    },
+    {
+      "player": 104,
+      "points": 2.0,
+      "rank": 4,
+      "values": [
+        3.5,
+        4.5,
+        2.5,
+        2.0
+      ]
+    },
+    {
+      "player": 103,
+      "points": 1.5,
+      "rank": 5,
+      "values": [
+        2.5,
+        3.5,
+        2.0,
+        1.0
+      ]
+    },
+    {
+      "player": 105,
+      "points": 1.0,
+      "rank": 6,
+      "values": [
+        4.0,
+        5.5,
+        1.75,
+        0.0
+      ]
+    },
+    {
+      "player": 106,
+      "points": 1.0,
+      "rank": 7,
+      "values": [
+        4.0,
+        5.0,
+        1.0,
+        1.0
+      ]
+    }
+  ],
+  "startDate": "2026-10-01",
+  "status": "finished",
+  "system": "swiss",
+  "tieBreaks": [
+    "BH-C1",
+    "BH",
+    "SB",
+    "WIN"
+  ],
+  "timeControl": "60+30",
+  "updatedAt": "2026-10-01T03:00:00Z",
+  "version": 3
+}

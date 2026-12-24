@@ -40,3 +40,19 @@ export function newer(have: Copy | undefined, got: Copy, asked: string): Copy | 
   if (!have || got.revision > have.revision) return got;
   return got.revision === have.revision && got.updatedAt > have.updatedAt ? got : have;
 }
+
+/**
+ * Asks every place at once and keeps the best copy: the web, computers on the
+ * local network, whatever is there. One that is off, slow, out of date or lying
+ * changes nothing as long as one good copy is found, or was there before.
+ */
+export async function fetchBest(places: string[], id: string, keys: Keys, have?: Copy, wait = 3000): Promise<Copy | undefined> {
+  const found = await Promise.allSettled(
+    places.map(async (place) => {
+      const answer = await fetch(`${place}/v1/events/${id}`, { signal: AbortSignal.timeout(wait) });
+      if (!answer.ok) throw new Error(`${answer.status}`);
+      return open(new Uint8Array(await answer.arrayBuffer()), keys);
+    }),
+  );
+  return found.reduce((best, f) => (f.status === 'fulfilled' ? newer(best, f.value, id) : best), have);
+}

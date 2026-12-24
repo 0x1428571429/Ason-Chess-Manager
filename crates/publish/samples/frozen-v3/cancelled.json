@@ -1,0 +1,158 @@
+{
+  "city": "杭州",
+  "endDate": "2026-10-02",
+  "federation": "CHN",
+  "format": "open-pairing.share",
+  "id": "samp1e00000000000000000000",
+  "name": "示例公开赛",
+  "organizer": "示例棋院",
+  "players": [
+    {
+      "federation": "CHN",
+      "fideId": 99000001,
+      "id": 101,
+      "latinName": "Shili, Jia",
+      "name": "示例甲",
+      "number": 1,
+      "rating": 2100,
+      "title": "FM"
+    },
+    {
+      "federation": "CHN",
+      "fideId": 99000002,
+      "id": 102,
+      "name": "示例乙",
+      "number": 2,
+      "rating": 1900
+    },
+    {
+      "hidden": true,
+      "id": 103,
+      "number": 3
+    },
+    {
+      "federation": "CHN",
+      "fideId": 99000004,
+      "id": 104,
+      "name": "示例丁",
+      "number": 4,
+      "rating": 1700
+    },
+    {
+      "federation": "CHN",
+      "fideId": 99000005,
+      "id": 105,
+      "name": "示例戊",
+      "number": 5,
+      "rating": 1600
+    },
+    {
+      "federation": "CHN",
+      "fideId": 99000006,
+      "id": 106,
+      "name": "示例己",
+      "number": 6,
+      "rating": 1500
+    },
+    {
+      "federation": "CHN",
+      "id": 107,
+      "name": "示例庚",
+      "number": 7
+    }
+  ],
+  "revision": 4,
+  "rounds": [],
+  "roundsPlanned": 3,
+  "standings": [
+    {
+      "player": 101,
+      "points": -0.0,
+      "rank": 1,
+      "values": [
+        -0.0,
+        -0.0,
+        -0.0,
+        -0.0
+      ]
+    },
+    {
+      "player": 102,
+      "points": -0.0,
+      "rank": 2,
+      "values": [
+        -0.0,
+        -0.0,
+        -0.0,
+        -0.0
+      ]
+    },
+    {
+      "player": 103,
+      "points": -0.0,
+      "rank": 3,
+      "values": [
+        -0.0,
+        -0.0,
+        -0.0,
+        -0.0
+      ]
+    },
+    {
+      "player": 104,
+      "points": -0.0,
+      "rank": 4,
+      "values": [
+        -0.0,
+        -0.0,
+        -0.0,
+        -0.0
+      ]
+    },
+    {
+      "player": 105,
+      "points": -0.0,
+      "rank": 5,
+      "values": [
+        -0.0,
+        -0.0,
+        -0.0,
+        -0.0
+      ]
+    },
+    {
+      "player": 106,
+      "points": -0.0,
+      "rank": 6,
+      "values": [
+        -0.0,
+        -0.0,
+        -0.0,
+        -0.0
+      ]
+    },
+    {
+      "player": 107,
+      "points": -0.0,
+      "rank": 7,
+      "values": [
+        -0.0,
+        -0.0,
+        -0.0,
+        -0.0
+      ]
+    }
+  ],
+  "startDate": "2026-10-01",
+  "status": "cancelled",
+  "system": "swiss",
+  "tieBreaks": [
+    "BH-C1",
+    "BH",
+    "SB",
+    "WIN"
+  ],
+  "timeControl": "60+30",
+  "updatedAt": "2026-10-01T04:00:00Z",
+  "version": 3
+}

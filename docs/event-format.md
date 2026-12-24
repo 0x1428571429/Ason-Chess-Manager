@@ -105,6 +105,36 @@ one; hidden players have no FIDE ID there. The higher `revision` wins.
 then the web. It accepts only addresses of a private network there, and checks
 the signature as always.
 
+## What must keep working
+
+If the web, or everyone who looked after it, is gone, an event still reaches a
+phone. Several computers may serve the same event; a reader asks all it knows
+and keeps the best copy.
+
+Tested on every change, without internet (`crates/publish/src/samples.rs`,
+`app/tests/event-nodes.test.ts`):
+
+- files made on the first day open, in Rust and in TypeScript. The folder
+  `samples/frozen-v3` is never changed.
+- the web does not answer, one computer does
+- of several computers the newest copy wins
+- forged, cut or foreign answers, errors and sign-in pages are passed over
+- a computer that never answers does not hold up the others
+- with no computer left, the phone keeps what it had
+- an old copy does not bring back a withdrawn event
+- a file passed on twice is still the same event
+
+Can only be tested once the parts are built, before each release, on real
+iPhones and Android phones:
+
+- F1: no internet, phone and computer on one router: scan, read, see a new
+  result
+- F2: the same through the computer's or a phone's hotspot
+- F3: the first computer is switched off, a second one takes over
+- F4: AirDrop, Quick Share, e-mail and WeChat hand the file to the app
+- F5: the date on the phone is ten years ahead: files still open
+- F6: the web is back: a correction and a withdrawal arrive
+
 ## Not built or tried yet
 
 Publishing, serving these files on the local network, and everything in the
