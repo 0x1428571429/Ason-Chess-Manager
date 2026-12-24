@@ -1,0 +1,150 @@
+//! The commands that pair rounds and change them: results, byes and what the
+//! arbiter does by hand.
+
+use op_core::adjust::{Consent, Difference, Op, TagRule, Verdict};
+use op_core::checks::{Finding, Known};
+use op_core::prizes::PrizeTable;
+use op_core::{ByeRules, ByeType, Check, GameResult, Repair};
+use tauri::State;
+
+use crate::{Reply, Store};
+
+#[tauri::command(async)]
+pub fn checks(store: State<Store>, index: usize, known: Known) -> Result<Vec<Finding>, String> {
+    store.read(index, |t| t.checks(&known))
+}
+
+#[tauri::command(async)]
+pub fn pair(store: State<Store>, index: usize, ignored: Option<Vec<String>>, at: Option<String>) -> Reply {
+    store.edit(index, |t| t.pair_past(&ignored.unwrap_or_default(), &at.unwrap_or_default()))
+}
+
+#[tauri::command(async)]
+pub fn pair_by_hand(store: State<Store>, index: usize, boards: Vec<(u32, u32)>, byes: Vec<(u32, ByeType)>) -> Reply {
+    store.edit(index, |t| t.pair_by_hand(&boards, &byes))
+}
+
+#[tauri::command(async)]
+pub fn delete_last_round(store: State<Store>, index: usize) -> Reply {
+    store.edit(index, |t| {
+        t.delete_last_round();
+        Ok(())
+    })
+}
+
+#[tauri::command(async)]
+pub fn pair_again(store: State<Store>, index: usize) -> Reply {
+    store.edit(index, |t| t.pair_again())
+}
+
+#[tauri::command(async)]
+pub fn set_result(store: State<Store>, index: usize, round: usize, board: usize, result: Option<GameResult>) -> Reply {
+    store.edit(index, |t| t.set_result(round, board, result))
+}
+
+#[tauri::command(async)]
+pub fn record_result(store: State<Store>, index: usize, round: usize, board: usize, result: Option<GameResult>) -> Result<(), String> {
+    store.record(index, |t| t.set_result(round, board, result))
+}
+
+#[tauri::command(async)]
+pub fn swap_colors(store: State<Store>, index: usize, round: usize, board: usize) -> Reply {
+    store.edit(index, |t| t.swap_colors(round, board))
+}
+
+#[tauri::command(async)]
+pub fn flip_colors(store: State<Store>, index: usize, round: usize, board: usize) -> Reply {
+    store.edit(index, |t| t.flip_colors(round, board))
+}
+
+#[tauri::command(async)]
+pub fn set_absences(store: State<Store>, index: usize, number: u32, changes: Vec<(u32, Option<ByeType>)>, note: String, overrule: bool) -> Reply {
+    store.edit(index, |t| t.set_absences(number, &changes, &note, overrule))
+}
+
+#[tauri::command(async)]
+pub fn withdraw(store: State<Store>, index: usize, number: u32, from: u32, counts: bool) -> Reply {
+    store.edit(index, |t| t.withdraw(number, from, counts))
+}
+
+#[tauri::command(async)]
+pub fn reinstate(store: State<Store>, index: usize, number: u32) -> Reply {
+    store.edit(index, |t| t.reinstate(number))
+}
+
+#[tauri::command(async)]
+pub fn leave_paired_round(store: State<Store>, index: usize, number: u32, kind: ByeType, withdraw: bool, repair: Repair, overrule: bool) -> Reply {
+    store.edit(index, |t| t.leave_paired_round(number, kind, withdraw, repair, overrule))
+}
+
+#[tauri::command(async)]
+pub fn set_bye_rules(store: State<Store>, index: usize, rules: ByeRules) -> Reply {
+    store.edit(index, |t| t.set_bye_rules(rules))
+}
+
+#[tauri::command(async)]
+pub fn verify_result(store: State<Store>, index: usize, round: usize, board: usize, matched: bool) -> Result<(), String> {
+    store.mark(index, |t| t.verify_result(round, board, matched))
+}
+
+#[tauri::command(async)]
+pub fn correct_result(store: State<Store>, index: usize, round: usize, board: usize, result: GameResult) -> Reply {
+    store.edit(index, |t| t.correct_result(round, board, result))
+}
+
+#[tauri::command(async)]
+pub fn swap_players(store: State<Store>, index: usize, a: u32, b: u32) -> Reply {
+    store.edit(index, |t| t.swap_players(a, b))
+}
+
+#[tauri::command(async)]
+pub fn set_prize_table(store: State<Store>, index: usize, table: PrizeTable, excluded: Vec<u32>) -> Reply {
+    store.edit(index, |t| {
+        t.set_prizes(table, &excluded);
+        Ok(())
+    })
+}
+
+#[tauri::command(async)]
+pub fn adjust(store: State<Store>, index: usize, round: u32, op: Op, consent: Consent) -> Reply {
+    store.edit(index, |t| t.adjust(round, &op, &consent))
+}
+
+#[tauri::command(async)]
+pub fn check_adjust(store: State<Store>, index: usize, round: u32, op: Op) -> Result<Verdict, String> {
+    store.read(index, |t| t.check_adjust(round, &op))?.map_err(|e| e.code())
+}
+
+#[tauri::command(async)]
+pub fn repair_round(store: State<Store>, index: usize, round: u32, keep_presets: bool, discard_results: bool, at: String) -> Reply {
+    store.edit(index, |t| t.repair_round(round, keep_presets, discard_results, &at))
+}
+
+#[tauri::command(async)]
+pub fn swap_rounds(store: State<Store>, index: usize, a: u32, b: u32, at: String) -> Reply {
+    store.edit(index, |t| t.swap_rounds(a, b, &at))
+}
+
+#[tauri::command(async)]
+pub fn verify_round(store: State<Store>, index: usize, round: u32) -> Result<Vec<Difference>, String> {
+    store.read(index, |t| t.verify_round(round))?.map_err(|e| e.code())
+}
+
+#[tauri::command(async)]
+pub fn set_pairing_desk(store: State<Store>, index: usize, casual: bool, forbidden: Vec<[u32; 2]>, avoid_tags: bool, tag_rules: Vec<TagRule>, club_rounds: u32) -> Reply {
+    store.edit(index, |t| t.set_pairing_desk(casual, forbidden, avoid_tags, tag_rules, club_rounds))
+}
+
+#[tauri::command(async)]
+pub fn publish_round(store: State<Store>, index: usize, round: u32) -> Reply {
+    store.edit(index, |t| t.publish_round(round))
+}
+#[tauri::command(async)]
+pub fn bench_absent(store: State<Store>, index: usize) -> Reply {
+    store.edit(index, |t| t.bench_absent())
+}
+
+#[tauri::command(async)]
+pub fn checklist(store: State<Store>, index: usize) -> Result<Vec<Check>, String> {
+    store.read(index, |t| t.checklist())
+}

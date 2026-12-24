@@ -1,7 +1,7 @@
 import { boardNumber } from '../lib/seats';
 import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from 'react';
-import { call, invoke, points, RESULTS, shownResult, type ByeType, type GameResult, type Tournament } from '../lib/api';
-import { changed, jump, listed, pastCase, nextMissing, readKey, SPECIAL, tally, type Results } from '../lib/entry';
+import { call, invoke, points, shownResult, type ByeType, type GameResult, type Tournament } from '../lib/api';
+import { changed, jump, listed, pastCase, nextMissing, readKey, SPECIAL, tally } from '../lib/entry';
 import { entryOf } from '../lib/byes';
 import { preference, type Key, type Translate } from '../lib/i18n';
 import { actionOf, chordOf, digitOf, keyOf, loadBindings, type Action } from '../lib/shortcuts';
@@ -9,32 +9,9 @@ import { Ask, Translated, type Asked } from '../components/Ask';
 import { Btn } from '../components/ui';
 import { UndoList } from './UndoList';
 import { beep } from '../lib/beep';
-
-const ROW = 40;
-const BYES: Record<ByeType, 'bye' | 'byeFull' | 'byeHalf' | 'byeZero'> = { pairing: 'bye', full: 'byeFull', half: 'byeHalf', zero: 'byeZero' };
-const BYE_ORDER: ByeType[] = ['pairing', 'full', 'half', 'zero'];
-/** The letters of the TRF codes change a bye that is not the pairing's own. */
-const BYE_KEYS: Record<string, ByeType> = { KeyH: 'half', KeyZ: 'zero', KeyF: 'full' };
-const UNRATED = new Set<GameResult>(['whiteWinUnrated', 'drawUnrated', 'blackWinUnrated']);
-
-type Write = { round: number; board: number; value: GameResult | null };
-type Model = {
-  round: number; focus: number; missing: boolean;
-  /** Written here and not yet on disk, by "round:board". */
-  pending: Record<string, GameResult | null>;
-};
-
-const resultsOf = (t: Tournament, round: number, pending: Model['pending']): Results =>
-  t.rounds[round].boards.map((board, i) => {
-    const key = `${round}:${i}`;
-    return key in pending ? pending[key] : board.result;
-  });
-
-/** The first game still to enter, or else the first board. */
-function opening(t: Tournament, round: number, missing: boolean, pending: Model['pending']) {
-  const first = nextMissing(resultsOf(t, round, pending), -1);
-  return first >= 0 ? first : missing || !t.rounds[round].boards.length ? -1 : 0;
-}
+import { BYE_KEYS, BYE_ORDER, keyHint, opening, resultsOf, ROW, UNRATED, type Again, type Find, type Model, type Write } from './entryModel';
+import { EntryGames } from './EntryGames';
+import { EntryHeader, EntryJump } from './EntryTop';
 
 type Props = {
   t: Translate; index: number; tournament: Tournament; start?: { round: number; missing: boolean; board?: number };
@@ -51,7 +28,7 @@ export function Entry({ t, index, tournament, start, onData, onClose, onPair, bl
   });
   const [ask, setAsk] = useState<{ round: number; run: () => void } | null>(null);
   const [failed, setFailed] = useState('');
-  const [find, setFind] = useState<{ text: string; matches: number[]; at: number; problem: string } | null>(null);
+  const [find, setFind] = useState<Find | null>(null);
   const [menu, setMenu] = useState(-1);
   const [listing, setListing] = useState(false);
   /** Set to the number of rounds while the one after them is looked at. */
@@ -65,7 +42,7 @@ export function Entry({ t, index, tournament, start, onData, onClose, onPair, bl
   const [jumps] = useState(() => preference('jumpToMissing') === '1');
   const [confirms] = useState(() => preference('confirmOverwrite') === '1');
   /** A game already entered, waiting for the same key a second time. */
-  const [again, setAgain] = useState<{ round: number; board: number; value: GameResult; chord: string | null; label: string } | null>(null);
+  const [again, setAgain] = useState<Again | null>(null);
   const [bindings] = useState(loadBindings);
   const [undone, setUndone] = useState<(Write & { was: GameResult | null }) | null>(null);
   const [scroll, setScroll] = useState({ top: 0, height: 600 });
@@ -97,19 +74,10 @@ export function Entry({ t, index, tournament, start, onData, onClose, onPair, bl
   const before = (n: number) => points((tournament.roundPoints[n - 1] ?? []).slice(0, round).reduce((sum, p) => sum + p, 0));
   const shown = (result: GameResult | null) => (result ? shownResult(result, t('adjournedMark')) : '');
 
+
   // The keys as they are bound now, under the table.
   const [hinted] = useState(() => preference('keyHint') !== '0');
-  const hint = hinted && ([
-    ...(['whiteWins', 'draw', 'blackWins', 'whiteForfeitWin', 'blackForfeitWin', 'doubleForfeit', 'adjourned'] as const)
-      .map((action) => [keyOf(bindings, action), shown(action)]),
-    [keyOf(bindings, 'special'), '½-0 / 0-½ / 0-0'],
-    [`Shift+${(['whiteWins', 'draw', 'blackWins'] as const).map((a) => keyOf(bindings, a)).join('/')}`, t('unratedShort')],
-    [keyOf(bindings, 'skip'), t('skipGame')],
-    [keyOf(bindings, 'clear'), t('clearResult')],
-    [keyOf(bindings, 'swapColors'), t('playedOtherColors')],
-    [keyOf(bindings, 'missing'), t('viewMissing')],
-    [keyOf(bindings, 'find'), t('jumpButton')],
-  ] as const).filter(([key]) => key).map(([key, what]) => `${key} = ${what}`).join(' · ');
+  const hint = hinted && keyHint(t, bindings, shown);
   const verifiedOf = (i: number): boolean | undefined => marks[`${round}:${i}`] ?? current?.boards[i]?.verified;
   // A game still being played has no result to check.
   const toCheck = results.map((r, i) => (r && r !== 'adjourned' ? i : -1)).filter((i) => i >= 0);
@@ -480,113 +448,11 @@ export function Entry({ t, index, tournament, start, onData, onClose, onPair, bl
   const end = Math.min(rows.length, Math.ceil((scroll.top + scroll.height) / ROW) + 10);
   return (
     <div className="entry" ref={window_} tabIndex={-1} role="dialog" aria-modal="true" aria-label={t('enterResults')}>
-      <header>
-        <Btn variant="ghost" label={t('round', Math.max(1, round))} disabled={round === 0 && !beyond} onClick={() => showRound(beyond ? round : round - 1)}>‹</Btn>
-        <h2>{t('round', shownRound + 1)}</h2>
-        <Btn variant="ghost" label={t('round', shownRound + 2)} disabled={beyond || (last && tournament.rounds.length >= tournament.roundsPlanned)} onClick={() => showRound(round + 1)}>›</Btn>
-        {!beyond && (
-          <output>
-            {t('progress', entered, total)}
-            {adjourned > 0 && ` · ${t('adjournedPending', adjourned)}`}
-          </output>
-        )}
-        <span className="spacer" />
-        <Btn selected={!model.missing} onClick={() => model.missing && flip()}>{t('viewAll')}</Btn>
-        <span ref={toggle}><Btn selected={model.missing} onClick={() => !model.missing && flip()}>{t('viewMissing')}{keyOf(bindings, 'missing') && ` (${keyOf(bindings, 'missing')})`}</Btn></span>
-        <Btn selected={checking} disabled={!checking && !canCheck} onClick={toggleCheck}>{t('verifyButton')}</Btn>
-        <Btn onClick={open}>{t('jumpButton')}{keyOf(bindings, 'find') && ` (${keyOf(bindings, 'find')})`}</Btn>
-        <span title={t('publishLater')}><Btn disabled>{t('publishRound')}</Btn></span>
-        <Btn onClick={() => setListing(true)}>{t('undoList')}</Btn>
-        <Btn onClick={() => leave()}>{t('close')}</Btn>
-      </header>
-      {failed && <p className="banner error" role="alert">{t('notSaved', failed)}</p>}
-      {complete && !beyond && (
-        <div className="banner" role="status">
-          <b>{t('roundDone', round + 1)}</b>
-          <span className="spacer" />
-          <Btn variant="primary" onClick={() => leave('standings')}>{t('withKey', t('seeStandings'), keyOf(bindings, 'standings'))}</Btn>
-          {last && tournament.rounds.length < tournament.roundsPlanned && (
-            <Btn onClick={onPair}>{t('withKey', t('nextPairing', round + 2), keyOf(bindings, 'pair'))}</Btn>
-          )}
-        </div>
-      )}
-      {checking && toCheck.length > 0 && matched + held === toCheck.length && (
-        <p className="banner" role="status"><b>{t('verifyDone', matched, held)}</b></p>
-      )}
-      {find && (
-        <div className="jump">
-          <input type="text" autoFocus aria-label={t('jumpButton')} placeholder={t('jumpHint')} value={find.text}
-            onChange={(e) => setFind({ text: e.target.value, matches: [], at: 0, problem: '' })} />
-          {find.problem && <p className="error">{find.problem}</p>}
-          {find.matches.length > 0 && (
-            <ul>
-              {find.matches.map((board, i) => (
-                <li key={board}>
-                  <Btn variant="ghost" className={i === find.at ? 'row current' : 'row'} onClick={() => jumpTo(board)}>
-                    {boardNumber(current, board)} · {name(current.boards[board].white)} · {name(current.boards[board].black)}
-                  </Btn>
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
-      )}
-      <div className="games" hidden={beyond} ref={scroller} onScroll={(e) => setScroll({ top: e.currentTarget.scrollTop, height: e.currentTarget.clientHeight })}>
-        <div className="game head">
-          <span>{t('board')}</span><span>#</span><span>{t('white')}</span><span>{t('points')}</span>
-          <span>{t('result')}</span><span>{t('points')}</span><span>{t('black')}</span><span>#</span>
-        </div>
-        {model.missing && !rows.length && <p className="hint empty">{t('noneMissing')}</p>}
-        <div style={{ height: first * ROW }} />
-        {rows.slice(first, end).map((i) => {
-          const board = current.boards[i];
-          const result = results[i];
-          const checked = verifiedOf(i);
-          const hidden = checking && result !== 'adjourned' && checked !== true;
-          const waiting = again && again.round === round && again.board === i && i === model.focus ? again : null;
-          return (
-            <div key={i} className={`game${i === model.focus && byeAt === null ? ' current' : ''}${checked === false ? ' held' : ''}${checking && checked === true ? ' matched' : ''}`} aria-current={i === model.focus && byeAt === null} aria-selected={i === model.focus && byeAt === null} onClick={() => { focusRow(i); setFind(null); }}
-              onContextMenu={(e) => { e.preventDefault(); focusRow(i); setMenu(i); }}>
-              <span>{boardNumber(current, i)}</span><span>{board.white}</span><span className="clip">{name(board.white)}</span><span>{before(board.white)}</span>
-              <span className="result">
-                <button type="button" tabIndex={-1} className={waiting ? 'waiting' : undefined} aria-label={t('result')} title={!hidden && result && unratedOf(result) ? t('unratedHint') : undefined}
-                  onClick={(e) => { e.stopPropagation(); focusRow(i); setMenu(menu === i ? -1 : i); }}>
-                  {hidden ? '?' : `${checking && checked ? '✓ ' : ''}${shown(result) || '–'}`}
-                </button>
-                {waiting && <span className="again" role="status">{t('pressAgain', waiting.label, shown(waiting.value))}</span>}
-                {menu === i && (
-                  <ul>
-                    {RESULTS.map((value) => (
-                      <li key={value}><button type="button" onClick={(e) => { e.stopPropagation(); setMenu(-1); enter(i, value, true); }}>{shown(value)}</button></li>
-                    ))}
-                    {!checking && (
-                      <>
-                        <li><button type="button" onClick={(e) => { e.stopPropagation(); setMenu(-1); enter(i, null, false); }}>{t('clearResult')}</button></li>
-                        <li><button type="button" onClick={(e) => { e.stopPropagation(); setMenu(-1); flipColors(i); }}>{t('playedOtherColors')}</button></li>
-                      </>
-                    )}
-                  </ul>
-                )}
-              </span>
-              <span>{before(board.black)}</span><span className="clip">{name(board.black)}</span><span>{board.black}</span>
-            </div>
-          );
-        })}
-        <div style={{ height: (rows.length - end) * ROW }} />
-        {current.byes.length > 0 && (
-          <>
-            <h3>{t('byesAndAbsent')}</h3>
-            {byes.map((bye) => (
-              <div key={bye.player} className={`game bye${byeAt === bye.player ? ' current' : ''}`} aria-current={byeAt === bye.player}
-                ref={byeAt === bye.player ? (row) => row?.scrollIntoView({ block: 'nearest' }) : undefined}
-                onClick={() => { if (bye.kind !== 'pairing') { setByeAt(bye.player); setMenu(-1); setSpecial(false); } }}>
-                <span /><span>{bye.player}</span><span className="clip">{name(bye.player)}</span><span />
-                <span>{t(BYES[bye.kind])}</span><span>{points(worth(bye.kind))}</span><span /><span />
-              </div>
-            ))}
-          </>
-        )}
-      </div>
+      <EntryHeader {...{ t, tournament, round, shownRound, model, bindings, beyond, last, checking, canCheck, complete, failed,
+        entered, adjourned, total, toCheck, matched, held, toggle, showRound, flip, toggleCheck, open, setListing, leave, onPair }} />
+      {find && <EntryJump {...{ t, find, current, name, setFind, jumpTo }} />}
+      <EntryGames {...{ t, current, round, model, beyond, checking, rows, first, end, results, byes, again, menu, byeAt, scroller, setScroll,
+        verifiedOf, unratedOf, name, before, shown, worth, focusRow, enter, flipColors, setFind, setMenu, setByeAt, setSpecial }} />
       {beyond && (
         <div className="not-paired">
           <p>{t('notYetPaired', shownRound + 1)}</p>
