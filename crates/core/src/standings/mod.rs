@@ -11,6 +11,7 @@ mod values;
 use serde::Serialize;
 
 use crate::{System, Tournament};
+pub(crate) use rating_tables::rating_difference;
 use placing::drawn_last_round;
 use table::Table;
 

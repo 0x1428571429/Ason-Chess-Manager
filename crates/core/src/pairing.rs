@@ -36,6 +36,9 @@ impl Tournament {
         if self.cancelled {
             return Err(Error::Cancelled);
         }
+        if self.teams.is_some() {
+            return self.pair_team_round();
+        }
         if self.players.len() < 2 {
             return Err(Error::TooFewPlayers);
         }
@@ -85,6 +88,9 @@ impl Tournament {
             return Err(Error::Cancelled);
         }
         self.ready_to_pair()?;
+        if self.teams.is_some() {
+            return Err(Error::TeamEvent);
+        }
         if self.system == System::RoundRobin || self.rounds.len() as u32 >= self.rounds_planned {
             return Err(Error::AllRoundsPaired);
         }
@@ -116,6 +122,10 @@ impl Tournament {
         let round = self.paired();
         let Some(popped) = self.rounds.pop() else { return };
         self.desk.forget_round(round);
+        if let Some(event) = self.teams.as_deref_mut() {
+            event.matches.truncate(self.rounds.len());
+            event.lineups.retain(|l| l.round != round || l.submitted);
+        }
         for bye in popped.byes {
             // A withdrawal and a late entry are derived from the player.
             if bye.source != Source::Arbiter || bye.kind == ByeType::Pairing {
@@ -286,7 +296,7 @@ impl Tournament {
 }
 
 /// One round of the Berger table as (white, black); `None` is the free round.
-fn berger_round(players: u32, round: u32) -> Vec<(u32, Option<u32>)> {
+pub(crate) fn berger_round(players: u32, round: u32) -> Vec<(u32, Option<u32>)> {
     let size = players + players % 2;
     let cycle = size - 1;
     // The player paired with the fixed last number moves by half a cycle each round.

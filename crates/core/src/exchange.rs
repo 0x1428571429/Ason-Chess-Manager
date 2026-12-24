@@ -243,6 +243,7 @@ impl Tournament {
     pub fn consistent(&self) -> bool {
         let known = |n: u32| n >= 1 && n as usize <= self.players.len();
         !self.name.trim().is_empty()
+            && self.teams_consistent()
             && self.rounds.iter().all(|r| {
                 r.boards.iter().all(|b| known(b.white) && known(b.black) && b.white != b.black)
                     && r.byes.iter().all(|b| known(b.player))

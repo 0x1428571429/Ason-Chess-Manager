@@ -29,7 +29,9 @@ impl Tournament {
         rate_special: bool,
     ) -> Result<(), Error> {
         // Only a number newly typed is held to what the field allows.
-        if self.system == System::Swiss && rounds != self.rounds_planned && self.players.len() >= 2 && rounds > self.most_rounds() {
+        let teams = self.teams.as_deref().map(|e| e.teams.len());
+        let most = if teams.is_some() { self.most_team_rounds() } else { self.most_rounds() };
+        if self.system == System::Swiss && rounds != self.rounds_planned && teams.unwrap_or(self.players.len()) >= 2 && rounds > most {
             return Err(Error::TooManyRounds);
         }
         self.rate_special = rate_special;
@@ -156,6 +158,7 @@ impl Tournament {
             .map(|n| if n == number { 0 } else { n - u32::from(n > number) })
             .collect();
         self.desk.renumber(&to);
+        self.renumber_teams(&to);
         Ok(())
     }
 }

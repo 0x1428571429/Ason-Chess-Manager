@@ -174,6 +174,7 @@ impl Tournament {
             }
         }
         self.desk.renumber(&to);
+        self.renumber_teams(&to);
         (1..).zip(&to).filter(|(old, new)| old != *new).map(|(old, &new)| (old, new)).collect()
     }
 

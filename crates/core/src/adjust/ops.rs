@@ -35,6 +35,9 @@ impl Tournament {
 
     /// Carries out `op` on a copy of round `round`, without asking anything.
     pub(super) fn apply(&mut self, round: u32, op: &Op) -> Result<(Action, Vec<u32>, u32), Error> {
+        if self.teams.is_some() {
+            return Err(Error::TeamEvent);
+        }
         if self.system != System::Swiss && !matches!(op, Op::Flip { .. } | Op::Move { .. } | Op::Number { .. }) {
             return Err(Error::SwissOnly);
         }

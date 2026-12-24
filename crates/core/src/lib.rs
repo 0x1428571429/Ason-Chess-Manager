@@ -30,6 +30,7 @@ mod publish;
 pub mod ratings;
 pub mod reports;
 pub mod standings;
+pub mod team;
 pub mod trf;
 mod view;
 pub use pairing_trace::{set_recording, Candidate, Explanation, Manual, Side, PairingTrace, ScoreGroup, Seen, TraceBoard, TraceBye, WhyNot};
@@ -355,6 +356,9 @@ pub struct Tournament {
     /// Which rating the event is played on, and the lists it was taken from.
     #[serde(skip_serializing_if = "ratings::RatingRules::is_default")]
     pub rating_rules: ratings::RatingRules,
+    /// Teams, lineups and matches of a team event (S15).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub teams: Option<Box<team::TeamEvent>>,
 }
 
 /// One line of the arbiter's pairing checklist.
@@ -452,6 +456,15 @@ pub enum Error {
     NewerFormat,
     /// The name typed to delete for good does not match.
     NotConfirmed,
+    /// A lineup puts a player above one who stands higher in the team.
+    LineupOrder,
+    /// A lineup names someone who is not in the team, is away or sits twice.
+    LineupPlayer,
+    /// The board order is fixed once round 1 is paired.
+    OrderLocked,
+    TooFewTeams,
+    /// Boards of a team event are changed through the lineups.
+    TeamEvent,
 }
 
 impl Tournament {

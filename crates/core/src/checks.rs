@@ -49,7 +49,8 @@ impl Tournament {
     /// Everything worth saying before round `rounds + 1`, in a fixed order.
     pub fn checks(&self, known: &Known) -> Vec<Finding> {
         let last = self.rounds.len() as u32;
-        let swiss = self.system == System::Swiss;
+        // The individual checks have nothing to say about a team draw.
+        let swiss = self.system == System::Swiss && self.teams.is_none();
         let mut found = Vec::new();
         let mut say = |id, level, round, count: usize, players| found.push(Finding { id, level, round, count: count as u32, players });
 

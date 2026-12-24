@@ -81,6 +81,9 @@ impl Tournament {
     }
 
     pub fn swap_colors(&mut self, round: usize, board: usize) -> Result<(), Error> {
+        if self.teams.is_some() {
+            return Err(Error::TeamEvent);
+        }
         let board = self.board_mut(round, board)?;
         if board.result.is_some() {
             return Err(Error::HasResult);
@@ -109,6 +112,9 @@ impl Tournament {
     /// The game was played with the other colors (players at the wrong board
     /// or seats): the two trade sides and each keeps the result they got.
     pub fn flip_colors(&mut self, round: usize, board: usize) -> Result<(), Error> {
+        if self.teams.is_some() {
+            return Err(Error::TeamEvent);
+        }
         use GameResult::*;
         let board = self.board_mut(round, board)?;
         std::mem::swap(&mut board.white, &mut board.black);
@@ -131,6 +137,9 @@ impl Tournament {
     /// Manual pairing: two players of the last round trade places, whether each
     /// sits at a board or has a bye.
     pub fn swap_players(&mut self, a: u32, b: u32) -> Result<(), Error> {
+        if self.teams.is_some() {
+            return Err(Error::TeamEvent);
+        }
         let round = self.rounds.last_mut().ok_or(Error::NoSuchEntry)?;
         let seated = |n: u32| {
             round.boards.iter().any(|x| x.white == n || x.black == n) || round.byes.iter().any(|x| x.player == n)
