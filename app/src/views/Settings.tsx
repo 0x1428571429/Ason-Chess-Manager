@@ -2,6 +2,7 @@ import { PgnImport } from './PgnImport';
 import { points, type ByeRules, type Scoring, type Tournament } from '../lib/api';
 import { isFide, presetOf, sameList, SCORINGS, chosenTies } from '../lib/ties';
 import { TieBreaks } from './TieBreaks';
+import { Forbid } from './Forbid';
 import { Translated, type Asked } from '../components/Ask';
 import type { Key, Translate } from '../lib/i18n';
 import type { ViewProps } from './Players';
@@ -139,7 +140,7 @@ export function Settings({ t, index, tournament, run, exportFile, onDelete, onIm
       info: Object.fromEntries([...INFO, 'deputyArbiters', 'prizes'].map((key) => [key, text(key)])),
       rounds: Number(data.get('rounds') ?? tournament.roundsPlanned),
       cycles: Number(data.get('cycles') ?? tournament.cycles),
-      protectClub: data.get('protectClub') === 'on',
+      protectClub: tournament.protectClub,
       accelerated: tournament.rounds.length > 0 ? tournament.accelerated : data.get('accelerated') === 'on',
       rateSpecial: data.get('rateSpecial') === 'on',
       // Untouched, the list stays the system's own.
@@ -169,7 +170,6 @@ export function Settings({ t, index, tournament, run, exportFile, onDelete, onIm
         {tournament.system === 'swiss' ? (
           <>
             <label>{t('rounds')}<input name="rounds" type="number" min={1} max={30} defaultValue={tournament.roundsPlanned} /></label>
-            <label className="check"><input name="protectClub" type="checkbox" defaultChecked={tournament.protectClub} />{t('protectClub')}</label>
             <label className="check"><input name="accelerated" type="checkbox" defaultChecked={tournament.accelerated} disabled={tournament.rounds.length > 0} />{t('accelerated')}</label>
           </>
         ) : (
@@ -198,6 +198,7 @@ export function Settings({ t, index, tournament, run, exportFile, onDelete, onIm
         {!isFide(scoring) && <p className="note">{t('notFideScoring')}</p>}
         <Btn variant="primary" type="submit">{t('save')}</Btn>
       </form>
+      {tournament.system === 'swiss' && <Forbid {...{ t, index, tournament, run }} />}
       <h2>{t('exportTitle')}</h2>
       <div className="toolbar">
         <Btn onClick={() => exportFile('trf26')}>{t('trfDraft')}</Btn>

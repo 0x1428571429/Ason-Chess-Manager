@@ -135,7 +135,7 @@ pub struct Consent {
 pub enum Mark {
     Met { a: u32, b: u32, round: u32 },
     /// Third game in a row with one colour, or three more of one than the other.
-    Colour { player: u32, white: bool },
+    Colour { player: u32, white: bool, run: bool },
     Forbidden { a: u32, b: u32 },
     ByeTwice { player: u32 },
     TwoByes,
@@ -913,8 +913,9 @@ impl Marker<'_> {
             for (player, as_white) in [(white, true), (black, false)] {
                 let had = &self.colours[player as usize - 1];
                 let balance: i32 = had.iter().map(|&w| if w { 1 } else { -1 }).sum::<i32>() + if as_white { 1 } else { -1 };
-                if balance.abs() > 2 || had.len() >= 2 && had[had.len() - 2..].iter().all(|&w| w == as_white) {
-                    marks.push(Mark::Colour { player, white: as_white });
+                let run = had.len() >= 2 && had[had.len() - 2..].iter().all(|&w| w == as_white);
+                if run || balance.abs() > 2 {
+                    marks.push(Mark::Colour { player, white: as_white, run });
                 }
             }
         }

@@ -68,7 +68,7 @@ export type Op =
   | { op: 'resort' | 'pairWaiting' };
 export type Mark =
   | { kind: 'met'; a: number; b: number; round: number }
-  | { kind: 'colour'; player: number; white: boolean }
+  | { kind: 'colour'; player: number; white: boolean; run: boolean }
   | { kind: 'forbidden'; a: number; b: number }
   | { kind: 'byeTwice'; player: number }
   | { kind: 'twoByes' | 'manual' }
