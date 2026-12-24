@@ -1,5 +1,4 @@
 import { useDeferredValue, useRef, useState, type KeyboardEvent } from 'react';
-import { readText } from '../lib/text';
 import { Cell } from '../components/Cell';
 import { move, numberOf, typed, type At, type Field } from '../lib/edit';
 import { arrange, type SortKey } from '../lib/arrange';
@@ -18,6 +17,8 @@ import { usePage } from '../components/Pager';
 import { Btn } from '../components/ui';
 import { Registrations } from './Registrations';
 import { Translated, type Asked } from '../components/Ask';
+import { Import } from './organize/Import';
+import { Split } from './organize/Split';
 
 export interface ViewProps {
   t: Translate;
@@ -114,7 +115,7 @@ export function Players({ t, index, tournament, run, exportFile, fail, onAbsence
     setEditing(null); setAt(null); void run('remove_player', { index, number });
   };
   const [statement, setStatement] = useState('');
-  const [split, setSplit] = useState<{ by: 'rating' | 'birth'; size: number } | null>(null);
+  const [organizing, setOrganizing] = useState<'split' | 'import' | null>(null);
   const addRated = async (entry: Entry) => {
     const skip = await asking.confirm(await similar(index, [{ name: entry.name, birth: entry.birth }]));
     if (!skip || skip.length) { box.current?.focus(); return false; }
@@ -187,13 +188,7 @@ export function Players({ t, index, tournament, run, exportFile, fail, onAbsence
         <div className="paste">
           <textarea rows={4} value={text} placeholder={t('pasteHint')} onChange={(e) => setText(e.target.value)} />
           <div className="actions">
-            <label className="file button button--sm button--secondary">{t('importCsv')}
-              <input type="file" accept=".csv,.txt" onChange={(e) => {
-                const file = e.target.files?.[0];
-                if (file) void readText(file).then(add);
-                e.target.value = '';
-              }} />
-            </label>
+            <Btn onClick={() => setOrganizing('import')}>{t('importOpen')}</Btn>
             <Btn variant="primary" onClick={() => void add(text)}>{t('add')}</Btn>
           </div>
         </div>
@@ -218,23 +213,14 @@ export function Players({ t, index, tournament, run, exportFile, fail, onAbsence
         {!tournament.rounds.length && tournament.players.some((p) => p.present) && (
           <Btn onClick={() => void run('bench_absent', { index })}>{t('benchAbsent')}</Btn>
         )}
-        {!tournament.rounds.length && tournament.players.length >= 4 && (
-          <Btn selected={split !== null} onClick={() => setSplit(split ? null : { by: 'rating', size: 2 })}>{t('splitGroups')}</Btn>
+        {tournament.players.length >= 4 && (
+          <span title={started ? t('splitStarted') : undefined}><Btn disabled={started} onClick={() => setOrganizing('split')}>{t('splitGroups')}</Btn></span>
         )}
         <Btn onClick={() => exportFile('cards')}>{t('nameCards')}</Btn>
         <Btn onClick={() => exportFile('players')}>{t('exportCsv')}</Btn>
       </div>
-      {split && !tournament.rounds.length && (
-        <form className="toolbar" onSubmit={(e) => { e.preventDefault(); void run('split_tournament', { index, ...split }).then((ok) => { if (ok) setSplit(null); }); }}>
-          <select aria-label={t('splitGroups')} value={split.by} onChange={(e) => setSplit(e.target.value === 'birth' ? { by: 'birth', size: 2 } : { by: 'rating', size: 2 })}>
-            <option value="rating">{t('splitByRating')}</option>
-            <option value="birth">{t('splitByBirth')}</option>
-          </select>
-          <label>{t(split.by === 'rating' ? 'splitCount' : 'splitYears')} <input type="number" className="number" min={split.by === 'rating' ? 2 : 1} max={26} value={split.size} onChange={(e) => setSplit({ ...split, size: Number(e.target.value) })} /></label>
-          <button type="submit">{t('splitGroups')}</button>
-          <span className="hint">{t('splitNote')}</span>
-        </form>
-      )}
+      {organizing === 'split' && <Split {...{ t, index, tournament }} onData={() => void run('list')} onClose={() => setOrganizing(null)} />}
+      {organizing === 'import' && <Import {...{ t, index, tournament }} onData={() => void run('list')} onClose={() => setOrganizing(null)} />}
       {editing !== null && tournament.players[editing - 1] && (
         <PlayerForm key={editing} t={t} number={editing} tournament={tournament} onClose={() => setEditing(null)} onAbsences={() => onAbsences(editing)}
           onSave={(player) => void run('update_player', { index, number: editing, player }).then((ok) => { if (ok) setEditing(null); })} />

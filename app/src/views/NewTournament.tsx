@@ -5,11 +5,12 @@ import type { Tournament } from '../lib/api';
 import { dataUrl, drawCard } from '../lib/card';
 import { FormPreview } from './FormPreview';
 import { LANGUAGES, materialsLanguage, translator, type Language, type Translate } from '../lib/i18n';
-import { BUILT_IN, createFrom, described, fromTournament, parseTemplate, savedTemplates, storeTemplates, type Template } from '../lib/templates';
+import { BLANK, BUILT_IN, createFrom, described, fromTournament, parseTemplate, savedTemplates, shareTemplate, storeTemplates, type Template } from '../lib/templates';
+import { organize } from '../lib/organize';
+import { change } from '../lib/shelf';
 import { Btn } from '../components/ui';
-import { invoke } from '../lib/api';
 
-interface Choice { id: string; name: string; template: Template; own?: number }
+interface Choice { id: string; name: string; template: Template; own?: number; past?: number }
 
 interface Props {
   t: Translate;
@@ -26,9 +27,10 @@ interface Props {
 export function NewTournament({ t, language, tournaments, onCreated, onClose, onOpenFile, fail }: Props) {
   const [mine, setMine] = useState(savedTemplates);
   const sections: { title: string; choices: Choice[] }[] = [
+    { title: t('startFrom'), choices: [{ id: 'blank', name: t('blankEvent'), template: BLANK }] },
     { title: t('builtIn'), choices: BUILT_IN.map(({ key, template }) => ({ id: key, name: t(key), template })) },
     { title: t('myTemplates'), choices: mine.map((template, own) => ({ id: `own${own}`, name: template.name, template, own })) },
-    { title: t('fromPast'), choices: tournaments.map((item, i) => ({ id: `past${i}`, name: item.name, template: fromTournament(item) })).reverse().slice(0, 6) },
+    { title: t('menuCopy'), choices: tournaments.map((item, i) => ({ id: `past${i}`, name: t('copyName', item.name), template: fromTournament(item), past: i })).filter((c) => !tournaments[c.past].trashed).reverse().slice(0, 6) },
   ];
   const all = sections.flatMap((s) => s.choices);
   const [id, setId] = useState(all[0].id);
@@ -36,6 +38,8 @@ export function NewTournament({ t, language, tournaments, onCreated, onClose, on
   const [typed, setTyped] = useState('');
   const [preview, setPreview] = useState<'card' | 'form'>('card');
   const [busy, setBusy] = useState(false);
+  const [players, setPlayers] = useState(true);
+  const [results, setResults] = useState(false);
   const name = typed.trim() || chosen.name;
   const cards = (template: Template) => (template.card.language || materialsLanguage(language)) as Language;
   const art = (template: Template, title: string) => dataUrl(drawCard(template.card, described(template, title) as Tournament,
@@ -45,7 +49,13 @@ export function NewTournament({ t, language, tournaments, onCreated, onClose, on
   const create = async (choice = chosen) => {
     setBusy(true);
     try {
-      onCreated(await createFrom(choice.template, typed.trim() || choice.name, cards(choice.template)));
+      const given = typed.trim() || choice.name;
+      if (choice.past === undefined) onCreated(await createFrom(choice.template, given, cards(choice.template)));
+      else {
+        const made = await organize({ call: 'copy', index: choice.past, name: given, players, results: players && results });
+        await change({ born: { index: made.length - 1 } });
+        onCreated(made);
+      }
     } catch (e) { fail(String(e)); }
     setBusy(false);
   };
@@ -58,8 +68,7 @@ export function NewTournament({ t, language, tournaments, onCreated, onClose, on
   };
   const share = async () => {
     try {
-      const bytes = new TextEncoder().encode(JSON.stringify({ ...template, name: chosen.name }, null, 1));
-      await invoke('save_card', { name: chosen.name, extension: 'json', bytes });
+      await shareTemplate({ ...template, name: chosen.name });
     } catch (e) { fail(String(e)); }
   };
 
@@ -99,11 +108,17 @@ export function NewTournament({ t, language, tournaments, onCreated, onClose, on
           : <FormPreview tournament={described(template, name)} form={template.form} language={cards(template)} title={t('previewForm')} />}
         <input aria-label={t('name')} placeholder={chosen.name} value={typed} onChange={(e) => setTyped(e.target.value)}
           onKeyDown={(e) => { if (e.key === 'Enter') void create(); }} />
+        {chosen.past !== undefined && (
+          <div className="actions">
+            <label className="check"><input type="checkbox" checked={players} onChange={(e) => setPlayers(e.target.checked)} />{t('copyPlayers')}</label>
+            <label className="check"><input type="checkbox" checked={players && results} disabled={!players} onChange={(e) => setResults(e.target.checked)} />{t('copyResults')}</label>
+          </div>
+        )}
         <div className="actions">
           <Btn onClick={() => void share()}>{t('exportTemplate')}</Btn>
           {chosen.own !== undefined && <Btn onClick={() => { keep(mine.filter((_, i) => i !== chosen.own)); setId(all[0].id); }}>{t('remove')}</Btn>}
           <label className="file button button--sm button--secondary">{t('importTemplate')}
-            <input type="file" accept=".json" onChange={(e) => { const file = e.target.files?.[0]; e.target.value = ''; if (file) void take(file); }} />
+            <input type="file" accept=".osmtpl,.json" onChange={(e) => { const file = e.target.files?.[0]; e.target.value = ''; if (file) void take(file); }} />
           </label>
         </div>
         <div className="actions">

@@ -1,7 +1,7 @@
 // The web demo's core lives here, off the thread that draws: working out the
 // standings of a big event never delays the next key.
 import { loadCore } from './core';
-import { rating } from './ratingWorker';
+import { load, rating, wantsLists } from './ratingWorker';
 import { stamp, withCopy } from './shelfWorker';
 import type { Out } from './browserStore';
 
@@ -28,6 +28,7 @@ self.onmessage = async ({ data }: MessageEvent<ToCore>) => {
     const [command, args] = Object.entries(request)[0] as [string, Record<string, unknown>];
     stamp(call);
     if (command.startsWith('shelf')) await withCopy(args, async (copy) => copies.get(copy));
+    if (wantsLists(command, args)) await load(call, 'demo-ratings');
     const value = command.startsWith('rating_') ? await rating(call, command, args, 'demo-ratings') : call<unknown>(request);
     const out = call<Out>({ out: {} });
     for (const [copy, made] of out.blobs) copies.set(copy, made);

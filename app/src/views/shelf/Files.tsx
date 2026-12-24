@@ -4,10 +4,12 @@ import { errorText, type Translate } from '../../lib/i18n';
 import { change, differenceText, look, type Difference, type Report } from '../../lib/shelf';
 import { Btn } from '../../components/ui';
 import { Modal } from './Modal';
+import type { Organizing } from '../organize/Organizing';
 
 interface Props {
   t: Translate; index: number; tournament?: Tournament; locked: boolean;
   onData: (all: Tournament[]) => void; onOpened: (all: Tournament[], index: number) => void; onClose: () => void;
+  onOrganize: (open: Organizing) => void;
 }
 interface Peek { name: string; same: number | null; newer: boolean }
 
@@ -15,7 +17,7 @@ const read = async (file: File) => Array.from(new Uint8Array(await file.arrayBuf
 const save = (name: string, extension: string, bytes: number[]) => invoke<string>('save_file', { name, extension, bytes });
 
 /** 赛事文件: taking one out, bringing one in, and telling two apart (S14). */
-export function Files({ t, index, tournament, locked, onData, onOpened, onClose }: Props) {
+export function Files({ t, index, tournament, locked, onData, onOpened, onClose, onOrganize }: Props) {
   const [contacts, setContacts] = useState(false);
   const [error, setError] = useState('');
   const [done, setDone] = useState('');
@@ -121,6 +123,15 @@ export function Files({ t, index, tournament, locked, onData, onOpened, onClose 
           </div>
         </section>
       )}
+      <div className="row-end">
+        <Btn disabled={locked || !tournament} onClick={() => onOrganize('copy')}>{t('menuCopy')}</Btn>
+        {/* Refused once paired, and the reason is worth saying. */}
+        <span title={tournament?.rounds.length ? t('splitStarted') : undefined}>
+          <Btn disabled={locked || !tournament || tournament.rounds.length > 0} onClick={() => onOrganize('split')}>{t('menuSplit')}</Btn>
+        </span>
+        <Btn disabled={locked} onClick={() => onOrganize('merge')}>{t('menuMerge')}</Btn>
+        <Btn onClick={() => onOrganize('templates')}>{t('menuTemplates')}</Btn>
+      </div>
       <div className="column"><Btn onClick={onClose}>{t('close')}</Btn></div>
     </Modal>
   );

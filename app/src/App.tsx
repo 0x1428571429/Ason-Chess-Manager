@@ -11,7 +11,7 @@ import { PrintCenter, type Ask as CenterAsk } from './views/PrintCenter';
 import { PrintTemplates } from './views/PrintTemplates';
 import { CHECK_LISTS, LIST_NAMES, LISTS, make, PACKS, save as saveMade, TAB_LISTS, type List } from './lib/print';
 import { NewTournament } from './views/NewTournament';
-import { fromTournament, savedTemplates, storeTemplates } from './lib/templates';
+import { OrganizeWindows, type Organizing } from './views/organize/Organizing';
 import { LANGUAGES, initialLanguage, preference, translator, type Key, type Language } from './lib/i18n';
 import { Prefs } from './views/Prefs';
 import { actionOf, chordOf, keyOf, loadBindings } from './lib/shortcuts';
@@ -60,6 +60,7 @@ export function App() {
   const [collapsed, setCollapsed] = useState(false);
   // 历史与恢复, 赛事文件 or the recycle bin.
   const [drawer, setDrawer] = useState<Drawer>();
+  const [organizing, setOrganizing] = useState<Organizing>();
   // Tournaments are told apart by place; after a deletion the views start over.
   const [epoch, setEpoch] = useState(0);
   // Whether the shared address takes registrations; kept here across sections.
@@ -219,6 +220,8 @@ export function App() {
   }, (reason) => setError(String(reason)));
   const exportFile = (kind: string) => {
     if (kind === 'trf16' || kind === 'trf26') return checkReport(kind);
+    // A list of players with contact details is chosen field by field (S11).
+    if (kind === 'players') return setCenter({ lists: LISTS, list: 'startingList', output: 'csv' });
     if (kind === 'standings' || kind === 'page') putOut();
     if (kind === 'page') publishing(tournament.id);
     save(kind);
@@ -262,7 +265,7 @@ export function App() {
       // The app prints its own lists, never a picture of its window.
       if (actionOf(loadBindings(), chordOf(event)) === 'print') event.preventDefault();
       // The result window, the questions and the PGN windows have their own keys.
-      if (drawer || listing || entering || gate || asking || absent || report || incoming || stuck || center || card || document.querySelector('.pgn-dialog[open]')) return;
+      if (drawer || organizing || listing || entering || gate || asking || absent || report || incoming || stuck || center || card || document.querySelector('.pgn-dialog[open]')) return;
       // The desktop's own shortcut for settings.
       const chord = chordOf(event);
       const action = actionOf(loadBindings(), chord);
@@ -289,7 +292,7 @@ export function App() {
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [drawer, tournament, ask, asking, step, listing, entering, gate, absent, center, enterResults, openCenter, openCard, card, report, incoming, stuck]);
+  }, [drawer, organizing, tournament, ask, asking, step, listing, entering, gate, absent, center, enterResults, openCenter, openCard, card, report, incoming, stuck]);
 
   /** A saved event is opened at once; a report is shown first. */
   const openFile = (file: File) => void file.arrayBuffer().then(async (bytes) => {
@@ -320,12 +323,6 @@ export function App() {
     setNotice(undefined);
     setEpoch((n) => n + 1);
   };
-  const keepTemplate = () => {
-    storeTemplates([...savedTemplates().filter((item) => item.name !== tournament.name), fromTournament(tournament)]);
-    setError('');
-    setNotice({ key: 'templateSaved' });
-  };
-
   // The one message here that names a key.
   const message = error && (error in LANGUAGES.en.text ? t(error as Key, error === 'noRoundsYet' ? keyOf(loadBindings(), 'pair') : undefined) : error);
 
@@ -362,7 +359,7 @@ export function App() {
               <Btn variant="ghost" className="icon" label={t('redo')} onClick={() => void step('redo')}><RedoIcon /></Btn>
               <Btn variant="ghost" onClick={() => setListing(true)}>{t('undoList')}</Btn>
               <ShelfButtons t={t} index={index} tournament={shown} onOpen={setDrawer} onData={setAll} fail={setError} />
-              <Btn variant="ghost" onClick={keepTemplate}>{t('saveAsTemplate')}</Btn>
+              <Btn variant="ghost" onClick={() => setOrganizing('saveTemplate')}>{t('saveAsTemplate')}</Btn>
               <Btn variant="ghost" onClick={() => setCenter({ lists: LISTS, list: 'startingList' })}>{t('allLists')}</Btn>
               {!over(shown) && !next(shown).pair && (
                 <Btn disabled={busy || shown.cancelled || shown.archived} onClick={ask}>{t('pairNext', nextRoundNo(shown))}</Btn>
@@ -446,7 +443,7 @@ export function App() {
                 if (tab === 'pairings') return <Rounds key={`${index}-${tournament.rounds.length}-${byHand}`} byHand={byHand > 0} {...props} onPair={ask} onForbid={() => setTab('settings')} onEnter={(round) => enterResults({ round, missing: false })} onPrint={openCenter} />;
                 if (tab === 'standings') return <Standings key={index} {...props} language={language} onSettings={() => setTab('settings')} onPrint={openCenter} onCsv={csv} view={ranking} onView={setRanking} onCard={openCard} onGame={(round, board) => enterResults({ round: round - 1, missing: false, board })} />;
                 if (tab === 'invite') return <Invite key={index} {...props} {...{ language }} />;
-                if (tab === 'settings') return <Settings key={`${index}-${tournament.name}`} {...props} onDelete={() => void remove()} onImport={openFile} />;
+                if (tab === 'settings') return <Settings key={`${index}-${tournament.name}`} {...props} onDelete={() => void remove()} onImport={openFile} onKeepTemplate={() => setOrganizing('saveTemplate')} />;
                 return <ScreenSettings {...props} {...{ registering, setRegistering }} />;
               })()}
             </>
@@ -455,7 +452,8 @@ export function App() {
       </main>
       {ratings && tournament && <RatingWindow {...{ t, index, tournament }} open={ratings} onData={() => run('list')} onClose={() => setRatings(null)} />}
       {listing && tournament && <UndoList {...{ t, index, tournament }} onClose={() => setListing(false)} />}
-      <Drawers {...{ t, all, index }} open={drawer} tournament={shown} readOnly={shelf.readOnly} onData={setAll} onOpened={opened} onClose={() => setDrawer(undefined)} />
+      <OrganizeWindows {...{ t, all, index, onOpened: opened }} open={organizing} onData={setAll} onClose={() => setOrganizing(undefined)} onSaved={() => { setOrganizing(undefined); setError(''); setNotice({ key: 'templateSaved' }); }} />
+      <Drawers {...{ t, all, index }} onOrganize={(next) => { setDrawer(undefined); setOrganizing(next); }} open={drawer} tournament={shown} readOnly={shelf.readOnly} onData={setAll} onOpened={opened} onClose={() => setDrawer(undefined)} />
       {entering && tournament && (
         <Entry {...{ t, index, tournament }} start={entering.start} onData={setAll} onClose={leaveEntry}
           onPair={ask} blocked={!!(gate || asking || stuck)} />

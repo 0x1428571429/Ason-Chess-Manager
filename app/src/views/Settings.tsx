@@ -110,7 +110,7 @@ function ScoringSettings({ t, value, onChange }: { t: Translate; value: Scoring;
   );
 }
 
-export function Settings({ t, index, tournament, run, exportFile, onDelete, onImport }: ViewProps & { onDelete: () => void; onImport: (file: File) => void }) {
+export function Settings({ t, index, tournament, run, exportFile, onDelete, onImport, onKeepTemplate }: ViewProps & { onDelete: () => void; onImport: (file: File) => void; onKeepTemplate: () => void }) {
   const [prizes, setPrizes] = useState(() => tournament.prizeTable ?? NO_PRIZES);
   const setAside = () => tournament.players.flatMap((p, i) => (p.noPrize ? [i + 1] : []));
   const [excluded, setExcluded] = useState(setAside);
@@ -266,6 +266,7 @@ export function Settings({ t, index, tournament, run, exportFile, onDelete, onIm
         {tournament.cancelled
           ? <Btn onClick={() => cancel(false)}>{t('restoreTournament')}</Btn>
           : <Btn onClick={() => setQuestion({ text: 'confirmCancel', n: tournament.name, action: 'cancelTournament', run: () => cancel(true) })}>{t('cancelTournament')}</Btn>}
+        <Btn onClick={onKeepTemplate}>{t('keepTemplateAs')}</Btn>
         <Btn variant="danger-soft" onClick={() => setQuestion({ text: 'confirmDelete', n: tournament.name, action: 'deleteTournament', run: onDelete })}>{t('deleteTournament')}</Btn>
       </div>
       {question && <Confirm t={t} question={question} onClose={() => setQuestion(undefined)} />}
