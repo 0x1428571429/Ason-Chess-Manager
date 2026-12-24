@@ -187,7 +187,8 @@ fn words() -> BTreeMap<String, String> {
         ("prize.overall", "总排名"), ("prize.female", "女子"), ("prize.place", "{category}第 {place}"), ("prize.places", "{category}第 {from}–{to}"),
         ("prize.final", "第 {n} 轮后（最终）"), ("prize.provisional", "第 {n} 轮后（预计）"), ("prize.noSplit", "不均分"), ("prize.mode", "分配方式：{mode}"),
         ("prize.excluded", "不参与"), ("prize.vacant", "空缺"), ("prize.remainder", "取整差额 {amount} {currency}"), ("prize.yuan", "元"),
-        ("prize.unawarded", "{name} {points} 分，{tie} {value}，低于{winner}的 {other}"), ("prize.buchholz", "Buchholz"),
+        ("prize.unawarded", "{name} {points} 分，{tie} {value}，低于{winner}的 {other}"), ("prize.buchholz", "Buchholz"), ("prize.splitNote", "均分：{pool} ÷ {n}"), ("prize.hortNote", "霍特制：{own} + 池 {pool}"),
+        ("prize.passedLower", "{category}奖 {amount} 较低，已改发此奖"), ("prize.joiner", "；"),
         ("prize.missingBirth", "{n} 人没有出生年，未参加年龄组奖项"), ("empty.prizes", "还没有设置奖金。"),
     ].iter().map(|(k, v)| (k.to_string(), v.to_string())).collect()
 }
@@ -275,13 +276,12 @@ fn s12_n02_the_line_under_the_list_says_which_tie_break_and_by_how_much() {
     assert!(notes.contains(&line), "{notes:?}");
 }
 
-/// Seven rounds of results drawn from a seed, if two neighbours on 5 points
-/// have Buchholz 29 and 28.5.
-fn level_at_five(seed: u64) -> Option<(Tournament, Standing, Standing)> {
-    let mut t = Tournament::new("Harbour Open", System::Swiss, 7);
+/// An event with its results drawn from a seed, ranked by points and Buchholz.
+fn seeded(seed: u64, rounds: u32) -> (Tournament, Vec<Standing>) {
+    let mut t = Tournament::new("Harbour Open", System::Swiss, rounds);
     t.add_players(players(40)).unwrap();
     let mut r = seed;
-    for round in 0..7 {
+    for round in 0..rounds as usize {
         t.pair_next_round().unwrap();
         for board in 0..t.rounds[round].boards.len() {
             r = (r * 1_103_515_245 + 12_345) % (1 << 31);
@@ -291,6 +291,12 @@ fn level_at_five(seed: u64) -> Option<(Tournament, Standing, Standing)> {
     }
     t.set_tie_breaks(vec![TieBreakSpec::new(Code::BH)]);
     let rows = t.standings();
+    (t, rows)
+}
+
+/// Seven rounds, if two neighbours on 5 points have Buchholz 29 and 28.5.
+fn level_at_five(seed: u64) -> Option<(Tournament, Standing, Standing)> {
+    let (t, rows) = seeded(seed, 7);
     let pair = rows.windows(2).find(|w| w[0].points == 5.0 && w[1].points == 5.0 && w[0].values[0] == 29.0 && w[1].values[0] == 28.5)?;
     let copy = |s: &Standing| Standing { rank: s.rank, number: s.number, points: s.points, values: s.values.clone(), tied: s.tied };
     let (first, next) = (copy(&pair[0]), copy(&pair[1]));
@@ -333,4 +339,37 @@ fn s12_states_no_table_provisional_and_saved() {
     assert!(!plain.contains("prizeTable") && !plain.contains("noPrize"));
     let request = Request { labels: words(), ..Request::of(List::PrizeList) };
     assert!(t.report(&request, Format::Json).text.starts_with('['));
+}
+
+/// Places two to four level, the first ahead of them.
+fn three_level_behind_one() -> Tournament {
+    (1..5000).find_map(|seed| {
+        let (t, rows) = seeded(seed, 7);
+        (rows[0].points > rows[1].points && rows[1].points == rows[3].points && rows[3].points > rows[4].points).then_some(t)
+    }).expect("such an event")
+}
+
+#[test]
+fn s12_t08_and_t04_as_the_prize_list_words_them() {
+    let mut t = three_level_behind_one();
+    let mut set = table(SplitMode::SplitEqual, overall(&[8000.0, 3000.0, 2000.0, 1001.0]));
+    set.round_to = 0.01;
+    t.set_prizes(set.clone(), &[]);
+    let list = report(&t, List::PrizeList);
+    assert_eq!(column(&list, "amount"), ["8000", "2000.33", "2000.33", "2000.33"]);
+    assert_eq!(column(&list, "prize")[1], "总排名第 2–4");
+    assert_eq!(column(&list, "note")[1], "均分：6001 ÷ 3");
+    assert!(list.notes.contains(&"取整差额 0.01 元".to_owned()), "{:?}", list.notes);
+    set.split_mode = SplitMode::Hort;
+    set.round_to = 1.0;
+    t.set_prizes(set, &[]);
+    assert_eq!(column(&report(&t, List::PrizeList), "note")[1], "霍特制：1500 + 池 1000.16");
+    // The girls' prize is worth more than second overall.
+    let second = t.standings()[1].number;
+    t.players.iter_mut().for_each(|p| p.sex = "m".into());
+    t.players[second as usize - 1].sex = "f".into();
+    let mut prizes = overall(&[5000.0, 600.0]);
+    prizes.push(prize("sex:f", 1, 1000.0));
+    t.set_prizes(table(SplitMode::NoSplit, prizes), &[]);
+    assert!(column(&report(&t, List::PrizeList), "note").contains(&"总排名奖 600 较低，已改发此奖".to_owned()));
 }
