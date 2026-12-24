@@ -44,8 +44,11 @@ function Batch({ t, language, index, tournament, onClose, onOutput }: {
   // In the order they were checked.
   const items: Item[] = lists.flatMap((list) =>
     (OF_A_ROUND.includes(list) ? [...rounds].sort((a, b) => a - b) : [0]).map((round) => ({ list, round })));
+  const [unprintable, setUnprintable] = useState<Made['unprintable']>([]);
   const go = async () => {
     const made = await make(index, tournament, t, language, items, 'html');
+    setUnprintable(made.unprintable);
+    if (made.unprintable.length) return;
     printPages(made.text);
     onOutput(lists, items.map((item) => item.round));
     onClose();
@@ -64,6 +67,7 @@ function Batch({ t, language, index, tournament, onClose, onOutput }: {
           <label key={i}><input type="checkbox" checked={rounds.includes(i + 1)} onChange={() => setRounds(toggle(rounds, i + 1))} />{t('round', i + 1)}</label>
         ))}
       </fieldset>
+      {unprintable.map((u) => <p key={u.name} className="error" role="alert">{t('nameUnprintable', u.name, u.row)}</p>)}
       <Btn variant="primary" disabled={!items.length} onClick={() => void go()}>{t('batchPrint')}</Btn>
     </div>
   );
@@ -74,8 +78,9 @@ const TEXTS = [['headerText', 'headerLine'], ['footerText', 'footerLine']] as co
 const SWITCHES = [
   ['header', 'pageHeader'], ['footer', 'pageFooter'], ['serif', 'serifFont'], ['signature', 'signatureLine'],
   ['pageNumbers', 'pageNumbers'], ['generatedBy', 'generatedByLine'], ['groupPerPage', 'groupPerPage'],
+  ['binding', 'printBinding'], ['duplex', 'printDuplex'], ['color', 'printColor'], ['poster', 'printPoster'],
 ] as const;
-const NUMBERS = [['margin', 'margin', 0, 30], ['size', 'fontSize', 6, 24], ['rowsPerPage', 'rowsPerPage', 0, 200]] as const;
+const NUMBERS = [['margin', 'margin', 0, 30], ['size', 'fontSize', 7, 24], ['rowsPerPage', 'rowsPerPage', 0, 200]] as const;
 const LOGOS = [['logoLeft', 'logoLeft'], ['logoRight', 'logoRight']] as const;
 
 export function PrintTemplates({ t, language, index, tournament, onClose, onOutput }: {

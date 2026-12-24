@@ -44,6 +44,21 @@ test('S27 T06: E opens the explanation and Esc closes it', async ({ page }) => {
   await expect(explain(page)).toHaveCount(0);
 });
 
+test('S07-N04: one absent from round 1 is told the colours follow the draw', async ({ page }) => {
+  const start = structuredClone(at(0));
+  start.players[0].name = '张三';
+  const made = await fx(start);
+  made.send('set_absences', { index: 0, number: 1, changes: [[1, 'zero']], note: '', overrule: false });
+  made.send('pair', { index: 0 });
+  (made.saved()[0] as Tournament).rounds[0].boards.forEach((_, board) => made.send('set_result', { index: 0, round: 0, board, result: 'whiteWins' }));
+  made.send('pair', { index: 0 });
+  await open(page, made);
+  const second = (made.saved()[0] as Tournament).rounds[1].boards;
+  const board = second.findIndex((b) => b.white === 1 || b.black === 1);
+  await why(page, board);
+  await expect(explain(page)).toContainText('张三：第 1 轮缺席，无颜色记录，按初始颜色抽签结果分配');
+});
+
 test('S27-E01: two who met in round 3 are answered with that round', async ({ page }) => {
   const made = await sixth(page);
   const t = stored(made);

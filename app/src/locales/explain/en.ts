@@ -9,6 +9,7 @@ export const en = {
   xpShouldWhite: "{n} has had Black {m} times and White {k} times and is due White",
   xpShouldBlack: "{n} has had Black {m} times and White {k} times and is due Black",
   xpNoPref: "{n} has no colour preference",
+  xpNoHistory: "{n}: absent in round {m}, so there is no colour record; colour given by the draw for the initial colour",
   xpR522: "(the stronger preference goes first)",
   xpR523: "(colours alternate from the last time the two differed)",
   xpR524: "(the higher-ranked player’s preference goes first)",

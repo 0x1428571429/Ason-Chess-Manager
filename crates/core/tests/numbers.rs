@@ -257,3 +257,19 @@ fn s07_the_rules_can_be_set_before_anyone_has_entered() {
     t.sort_numbers(rules.clone(), true, "", "").unwrap();
     assert_eq!(t.numbering, rules);
 }
+
+#[test]
+fn s07_n04_one_absent_from_round_1_has_no_colour_record() {
+    let mut t = fx::fx02();
+    t.set_absences(1, &[(1, Some(op_core::ByeType::Zero))], "", false).unwrap();
+    t.pair_next_round().unwrap();
+    for board in 0..t.rounds[0].boards.len() {
+        t.set_result(0, board, Some(op_core::GameResult::WhiteWins)).unwrap();
+    }
+    t.pair_next_round().unwrap();
+    let board = t.rounds[1].boards.iter().position(|g| g.white == 1 || g.black == 1).unwrap();
+    let told = t.explain_pairing(2, board, false).unwrap();
+    for side in told.sides {
+        assert_eq!(side.absent, if side.tpn == 1 { vec![1] } else { Vec::new() });
+    }
+}

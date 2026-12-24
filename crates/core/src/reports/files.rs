@@ -52,16 +52,29 @@ pub(super) fn text(tables: &[Table]) -> String {
     out
 }
 
-pub(super) fn csv(tables: &[Table], comments: bool) -> String {
+/// The names S34 §5.2 gives the same things in the published JSON; a column it
+/// has no name for keeps its own key, and the tie-breaks are tb1, tb2, …
+fn machine_name(key: &str) -> String {
+    match key {
+        "number" => "startNo",
+        "federation" => "fed",
+        "rating" => "ratingFide",
+        "nationalRating" => "ratingNational",
+        "birth" => "birthYear",
+        key => return key.strip_prefix("tie").and_then(|n| n.parse::<u32>().ok()).map_or_else(|| key.to_owned(), |n| format!("tb{}", n + 1)),
+    }.to_owned()
+}
+
+pub(super) fn csv(tables: &[Table], comments: bool, machine: bool) -> String {
     let mut out = String::from("\u{feff}");
     for (n, table) in tables.iter().enumerate() {
         if n > 0 {
             out += "\r\n";
         }
         let grouped = !table.groups.is_empty();
-        let mut head: Vec<String> = table.columns.iter().map(|c| c.label.clone()).collect();
+        let mut head: Vec<String> = table.columns.iter().map(|c| if machine { machine_name(&c.key) } else { c.label.clone() }).collect();
         if grouped {
-            head.insert(0, String::new());
+            head.insert(0, if machine { "group".to_owned() } else { String::new() });
         }
         csv_line(&mut out, &head);
         let mut groups = table.groups.iter().peekable();
@@ -70,14 +83,18 @@ pub(super) fn csv(tables: &[Table], comments: bool) -> String {
             while let Some(next) = groups.next_if(|g| g.start <= i) {
                 group.clone_from(&next.title);
             }
-            let mut fields: Vec<String> = row.iter().map(Cell::show).collect();
+            let mut fields: Vec<String> = row.iter().zip(&table.columns).map(|(cell, col)| {
+                let text = cell.show();
+                // S34 publishes the year alone.
+                if machine && col.key == "birth" { text.chars().take(4).collect() } else { text }
+            }).collect();
             if grouped {
                 fields.insert(0, group.clone());
             }
             csv_line(&mut out, &fields);
         }
         // How the tie-breaks were counted closes the list (S13-N02).
-        if comments {
+        if comments && !machine {
             for note in &table.notes {
                 csv_line(&mut out, &[note.replace(['\r', '\n'], " ")]);
             }
@@ -188,13 +205,18 @@ fn list_sheet(table: &Table) -> Sheet {
     Sheet { name: table.title.clone(), rows, data: Some((frozen, last)) }
 }
 
-/// The event itself, ahead of its lists.
-fn info_sheet(t: &Tournament, r: &Request) -> Sheet {
+/// What a win, a draw and a loss are worth: "1-½-0".
+pub(crate) fn scoring(t: &Tournament) -> String {
     let half = |n: u8| match (n / 2, n % 2) {
         (whole, 0) => whole.to_string(),
         (0, _) => "½".to_owned(),
         (whole, _) => format!("{whole}½"),
     };
+    format!("{}-{}-{}", half(t.scoring.win), half(t.scoring.draw), half(t.scoring.loss))
+}
+
+/// The event itself, ahead of its lists.
+fn info_sheet(t: &Tournament, r: &Request) -> Sheet {
     let day = |date: &str| serial(date).map_or_else(|| (Cell::text(date), 0), |n| (Cell::Number(n as f64), DATE));
     let text = |value: String| (Cell::text(value), 0);
     let planned = t.rounds_planned.max(t.rounds.len() as u32);
@@ -205,7 +227,7 @@ fn info_sheet(t: &Tournament, r: &Request) -> Sheet {
         ("info.organizer", vec![text(t.info.organizer.clone())]),
         ("info.arbiter", vec![text(t.info.arbiter.clone())]),
         ("info.rounds", vec![(Cell::number(planned), WHOLE)]),
-        ("info.scoring", vec![text(format!("{}-{}-{}", half(t.scoring.win), half(t.scoring.draw), half(t.scoring.loss)))]),
+        ("info.scoring", vec![text(scoring(t))]),
         ("info.tieBreaks", vec![text(lists::tie_names(t, r).join(&r.word("note.separator")))]),
         ("info.software", vec![text(format!("Ason Chess Manager {}", r.version).trim().to_owned())]),
         ("info.time", vec![text(format!("{} {} {}", r.date, r.time, r.zone).trim().to_owned())]),

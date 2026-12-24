@@ -213,7 +213,6 @@ for (const [rounds, chosen, text] of [[3, '不计入', '已赛 3/9 盘，不到�
 
 for (const [id, rules, key, round, words] of [
   ['S02-E01', { halfAllowed: false }, 'H', 6, '本赛事未开启请假半分。'],
-  ['S02-E04', { fullAllowed: false }, 'F', 6, '本赛事未开启全分轮空。'],
 ] as const) {
   test(`${id}: ${words} Nothing is saved`, async ({ page }) => {
     await ready(page, { rules });
@@ -223,6 +222,14 @@ for (const [id, rules, key, round, words] of [
     expect(await requested(page)).toEqual({});
   });
 }
+
+test('S02-E04: with full-point byes off, F for round 6 is refused and nothing is saved', async ({ page }) => {
+  await ready(page, { rules: { fullAllowed: false } });
+  await enter(page, 6, 'F');
+  await expect(sheet(page).getByRole('alert')).toHaveText('本赛事未开启全分轮空。');
+  await page.keyboard.press('Escape');
+  expect(await requested(page)).toEqual({});
+});
 
 test('S02-E02: a third half-point bye asks, and going back saves nothing', async ({ page }) => {
   await ready(page, { prepare: (send) => { send('set_absences', { index: 0, number: 5, changes: [[2, 'half'], [3, 'half']], note: '', overrule: false }); } });

@@ -32,7 +32,7 @@ import { Entry } from './views/Entry';
 import { UndoList } from './views/UndoList';
 import { presetCount } from './lib/adjust';
 import { firstAdjourned, pairingBlock } from './lib/entry';
-import type { Finding } from './lib/checks';
+import { minutesSinceBackup, type Finding } from './lib/checks';
 import { PairGate, type Gate } from './views/PairGate';
 import { Drawers, ShelfButtons, type Drawer } from './views/shelf/Drawers';
 import { Banners } from './views/shelf/Banners';
@@ -172,8 +172,8 @@ export function App() {
     if (!anyway && !past) {
       ignored.current = [];
       const over = tournament.system === 'swiss' && tournament.rounds.length >= tournament.roundsPlanned;
-      const known = { printed: localStorage.getItem(pairingsKey(tournament.name)) === String(tournament.rounds.length) };
-      const findings = over && !held ? [] : await invoke<Finding[]>('checks', { index, known });
+      const printed = localStorage.getItem(pairingsKey(tournament.name)) === String(tournament.rounds.length);
+      const findings = over && !held ? [] : await invoke<Finding[]>('checks', { index, known: { printed, backupMinutes: await minutesSinceBackup() } });
       if (findings.some((f) => f.level !== 'info') || (findings.length && preference('showChecks') === '1')) { setGate({ findings }); return; }
     }
     const unchecked = !anyway && preference('requireCheck') === '1'

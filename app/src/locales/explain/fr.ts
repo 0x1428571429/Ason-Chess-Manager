@@ -11,6 +11,7 @@ export const fr: Record<Key, string> = {
   xpShouldWhite: "{n} a eu {m} fois les Noirs et {k} fois les Blancs, les Blancs lui reviennent",
   xpShouldBlack: "{n} a eu {m} fois les Noirs et {k} fois les Blancs, les Noirs lui reviennent",
   xpNoPref: "{n} n’a pas de préférence de couleur",
+  xpNoHistory: "{n} : absence à la ronde {m}, aucun historique de couleur ; couleur d’après le tirage de la couleur initiale",
   xpR522: "(la préférence la plus forte l’emporte)",
   xpR523: "(les couleurs alternent depuis leur dernière différence)",
   xpR524: "(le mieux classé a la priorité)",

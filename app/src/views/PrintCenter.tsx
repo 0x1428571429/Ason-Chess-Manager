@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Tournament } from '../lib/api';
 import { invoke } from '../lib/api';
 import type { Key, Language, Translate } from '../lib/i18n';
-import {
+import { POSTERS,
   blurryLogo, catalog, CARDS, columnName, columnsFor, fieldsFor, keepFields, PLAYER_LISTS, PRIVATE_COLUMNS, keepColumns, keepLayout, keepOptions, keepPack, layoutFor, LIST_NAMES, make,
   OF_A_RANKING, OF_A_ROUND, options, packFor, PACKS, presetColumns, printPages, save,
   type Catalog, type Item, type Layout, type List, type Made, type Output, type Pack,
@@ -119,6 +119,7 @@ export function PrintCenter({ t, language, index, tournament, ask, onClose, onOu
   const [output, setOutput] = useState<Output>(() => ask.output ?? options().output);
   const [gbk, setGbk] = useState(() => options().gbk);
   const [comments, setComments] = useState(() => options().comments);
+  const [machine, setMachine] = useState(() => options().machine);
   const [copies, setCopies] = useState(1);
   const [choosing, setChoosing] = useState(false);
   const [changed, setChanged] = useState(0);
@@ -156,7 +157,10 @@ export function PrintCenter({ t, language, index, tournament, ask, onClose, onOu
   // With a whole set each list keeps its own paper.
   const items = (): Item[] => lists.map((l) => ({
     list: l, round, group: grouped ? group : '', ...(data && { columns: fields() }),
-    layout: ask.pack ? { ...layoutFor(l), header: layout.header, footer: layout.footer } : layout,
+    layout: ask.pack ? {
+      ...layoutFor(l), header: layout.header, footer: layout.footer,
+      color: layout.color, binding: layout.binding, duplex: layout.duplex, poster: layout.poster,
+    } : layout,
   }));
   const key = JSON.stringify([lists, round, group, layout, changed, data, language, tournament.rounds, tournament.players.length]);
 
@@ -198,11 +202,13 @@ export function PrintCenter({ t, language, index, tournament, ask, onClose, onOu
     try {
       const paper = output === 'printer' || output === 'pdf';
       const format = paper ? 'html' : output as 'html' | 'text' | 'csv' | 'xlsx';
-      const result = await make(index, tournament, t, language, items(), format, { copies: output === 'printer' ? copies : 1, comments });
+      const result = await make(index, tournament, t, language, items(), format, { copies: output === 'printer' ? copies : 1, comments, machine: output === 'csv' && machine });
       if (mine !== run.current) return;
-      keepOptions({ output, gbk, comments });
+      keepOptions({ output, gbk, comments, machine });
       if (paper) {
-        printPages(result.text);
+        if (result.unprintable.length) return;
+        const of = OF_A_ROUND.includes(list) || OF_A_RANKING.includes(list) || ask.pack;
+        printPages(result.text, [tournament.name, ask.pack ? t('printSet') : t(LIST_NAMES[list]), of && round ? t('round', round) : ''].filter(Boolean).join('_'));
         onOutput(lists, items().map((item) => item.round));
         onClose();
         return;
@@ -278,6 +284,7 @@ export function PrintCenter({ t, language, index, tournament, ask, onClose, onOu
             {output === 'pdf' && <p className="hint">{t('pdfHint')}</p>}
             {output === 'text' && <label><input type="checkbox" checked={gbk} onChange={(e) => setGbk(e.target.checked)} />{t('textGbk')}</label>}
             {output === 'csv' && <label><input type="checkbox" checked={comments} onChange={(e) => setComments(e.target.checked)} />{t('csvComments')}</label>}
+            {output === 'csv' && <label><input type="checkbox" checked={machine} onChange={(e) => setMachine(e.target.checked)} />{t('csvMachine')}</label>}
             {!ask.pack && (
               <>
                 <label>{t('paper')}
@@ -288,7 +295,7 @@ export function PrintCenter({ t, language, index, tournament, ask, onClose, onOu
                 </label>
                 <label>{t('fontSize')}
                   <select aria-label={t('fontSize')} value={layout.size} onChange={(e) => change({ size: Number(e.target.value) })}>
-                    {[8, 9, 10, 11, 12, 14].map((n) => <option key={n} value={n}>{n}</option>)}
+                    {[7, 8, 8.5, 9, 10, 11, 12, 14].map((n) => <option key={n} value={n}>{n}</option>)}
                   </select>
                 </label>
                 {!data && !CARDS.includes(list) && <Btn onClick={() => setChoosing(!choosing)}>{t('chooseColumns')}</Btn>}
@@ -298,12 +305,18 @@ export function PrintCenter({ t, language, index, tournament, ask, onClose, onOu
             )}
             <label><input type="checkbox" checked={layout.header} onChange={(e) => change({ header: e.target.checked })} />{t('pageHeader')}</label>
             <label><input type="checkbox" checked={layout.footer} onChange={(e) => change({ footer: e.target.checked })} />{t('pageFooter')}</label>
+            {([['binding', 'printBinding'], ['duplex', 'printDuplex'], ['color', 'printColor'], ['poster', 'printPoster']] as const)
+              .filter(([name]) => name !== 'poster' || lists.some((l) => POSTERS.includes(l)))
+              .map(([name, label]) => (
+                <label key={name}><input type="checkbox" checked={layout[name]} onChange={(e) => change({ [name]: e.target.checked })} />{t(label)}</label>
+              ))}
             <label>{t('copies')}
               <input type="number" min={1} max={99} value={copies} disabled={output !== 'printer'}
                 onChange={(e) => setCopies(Math.max(1, Math.min(99, Number(e.target.value) || 1)))} />
             </label>
             {blurry && <p className="hint" role="status">{t('logoLow')}</p>}
             {empty && <p className="hint" role="status">{empty}</p>}
+            {made?.unprintable.map((u) => <p key={u.name} className="error" role="alert">{t('nameUnprintable', u.name, u.row)}</p>)}
             {error && <p className="error" role="alert">{error}</p>}
             {saved && <p className="hint" role="status">{t('saved')} {saved}</p>}
             {working && (
@@ -315,7 +328,7 @@ export function PrintCenter({ t, language, index, tournament, ask, onClose, onOu
             <div className="row">
               <span className="spacer" />
               <Btn onClick={onClose}>{t('cancel')}</Btn>
-              <Btn variant="primary" type="submit" disabled={!lists.length || !!empty}>
+              <Btn variant="primary" type="submit" disabled={!lists.length || !!empty || (!!made?.unprintable.length && (output === 'printer' || output === 'pdf'))}>
                 {output === 'printer' || output === 'pdf' ? t('print') : t('save')}
               </Btn>
             </div>

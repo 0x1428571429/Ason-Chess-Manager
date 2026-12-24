@@ -15,6 +15,17 @@ use op_core::{views, Error, Listed, Player, Tournament, View};
 use serde::Serialize;
 use serde_json::{json, Value};
 
+/// When the newest backup in `folder` was written, in milliseconds since 1970.
+fn newest_backup(folder: &Path) -> u64 {
+    let Ok(files) = fs::read_dir(folder) else { return 0 };
+    files.flatten()
+        .filter(|file| file.file_name().to_string_lossy().starts_with("ason-backup-"))
+        .filter_map(|file| file.metadata().ok()?.modified().ok()?.duration_since(std::time::UNIX_EPOCH).ok())
+        .map(|since| since.as_millis() as u64)
+        .max()
+        .unwrap_or(0)
+}
+
 /// How soon a write that failed is tried again.
 const RETRY: Duration = Duration::from_secs(5);
 
@@ -45,6 +56,8 @@ pub struct Status {
     pub backup_failed: bool,
     /// When the events were last written, by this copy or the other.
     pub saved_at: u64,
+    /// When the newest backup was written; 0 when there is none.
+    pub backup_at: u64,
 }
 
 fn now() -> u64 {
@@ -403,6 +416,7 @@ impl Store {
             backup: self.backup(),
             backup_failed: state.backup_failed,
             saved_at,
+            backup_at: self.backup().map_or(0, |folder| newest_backup(Path::new(&folder))),
         })
     }
 

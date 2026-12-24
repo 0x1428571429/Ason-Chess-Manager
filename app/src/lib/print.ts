@@ -48,11 +48,16 @@ export interface Layout {
   margin: number; serif: boolean; size: number; header: boolean; footer: boolean;
   headerText: string; footerText: string; signature: boolean; pageNumbers: boolean; generatedBy: boolean;
   logoLeft: string; logoRight: string; rowsPerPage: number; groupPerPage: boolean;
+  /** Logos in colour, a wider edge to bind, both sides of the leaf, a list for the wall. */
+  color: boolean; binding: boolean; duplex: boolean; poster: boolean;
 }
 export const LAYOUT: Layout = {
-  paper: '', orientation: '', margin: 10, serif: false, size: 10, header: true, footer: true, headerText: '', footerText: '',
+  paper: '', orientation: '', margin: 15, serif: false, size: 8.5, header: true, footer: true, headerText: '', footerText: '',
   signature: true, pageNumbers: true, generatedBy: true, logoLeft: '', logoRight: '', rowsPerPage: 0, groupPerPage: false,
+  color: false, binding: false, duplex: false, poster: false,
 };
+/** The lists a wall poster is made of. */
+export const POSTERS: List[] = ['pairings', 'results', 'standings'];
 
 export interface PrintTemplate {
   format: 'open-pairing.print';
@@ -93,7 +98,15 @@ export function mapTemplate(list: List, name: string) {
 }
 
 /** The paper for a list: its template, and what was last changed by hand. */
-export const layoutFor = (list: List): Layout => ({ ...templateFor(list).layout, ...read<Partial<Layout>>(`layout.${list}`, {}) });
+export const layoutFor = (list: List): Layout => {
+  const template = templateFor(list);
+  return {
+    ...template.layout,
+    // Signed by default where a ranking is certified, not on every list (S13 F5).
+    ...(template === BUILT_IN_PRINT && { signature: list === 'standings' || list === 'crossTable' }),
+    ...read<Partial<Layout>>(`layout.${list}`, {}),
+  };
+};
 export const keepLayout = (list: List, change: Partial<Layout>) => write(`layout.${list}`, { ...read(`layout.${list}`, {}), ...change });
 /** The columns chosen for a list, in order; none chosen is the usual set. */
 export const columnsFor = (list: List) => read<string[] | null>(`columns.${list}`, null) ?? templateFor(list).columns[list] ?? [];
@@ -115,8 +128,8 @@ export const presetColumns = (preset: 'sm' | 'compact' | 'full', all: string[], 
 };
 
 export type Output = 'printer' | 'pdf' | 'html' | 'xlsx' | 'text' | 'csv';
-export interface Saved { output: Output; comments: boolean; gbk: boolean }
-export const options = (): Saved => ({ output: 'printer', comments: true, gbk: false, ...read<Partial<Saved>>('options', {}) });
+export interface Saved { output: Output; comments: boolean; gbk: boolean; machine: boolean }
+export const options = (): Saved => ({ output: 'printer', comments: true, gbk: false, machine: false, ...read<Partial<Saved>>('options', {}) });
 export const keepOptions = (change: Partial<Saved>) => write('options', { ...options(), ...change });
 
 export type Pack = 'pairings' | 'standings';
@@ -207,6 +220,7 @@ export function words(t: Translate): Record<string, string> {
   out['empty.pairings'] = t('noPairingsYet', '{n}');
   out.round = t('round', '{n}');
   out.afterRound = t('afterRound', '{n}');
+  out.part = t('printPart', '{n}', '{m}');
   out['note.unrated'] = t('noteUnrated', '{n}');
   out['note.manual'] = t('noteManual', '{n}');
   out['footer.page'] = t('footerPage', '{n}', '{m}');
@@ -217,7 +231,7 @@ export function words(t: Translate): Record<string, string> {
 }
 
 export interface Item { list: List; round?: number; group?: string; columns?: string[]; layout?: Layout }
-export interface Made { extension: string; text: string; bytes: number[]; pages: number; empty: string | null }
+export interface Made { extension: string; text: string; bytes: number[]; pages: number; empty: string | null; unprintable: { name: string; row: number }[] }
 
 const today = () => {
   const now = new Date();
@@ -227,8 +241,16 @@ const today = () => {
 export const catalog = async (index: number) =>
   JSON.parse((await invoke<Made>('report', { index, request: { items: [], date: today() }, format: 'catalog' })).text) as Catalog;
 
-/** Where Letter is the paper in the printer; elsewhere it is A4. */
-export const usualPaper = (locale: string): Layout['paper'] => (/[-_](US|CA|MX|PH)\b/i.test(locale) ? 'Letter' : '');
+/** Where Letter is the paper in the printer (S13 F1); elsewhere it is A4. */
+const LETTER_LOCALE = /[-_](BZ|CA|CL|CO|CR|GT|MX|NI|PA|PH|PR|SV|US|VE)\b/i;
+const LETTER_FEDERATIONS = ['BIZ', 'CAN', 'CHI', 'COL', 'CRC', 'GUA', 'MEX', 'NCA', 'PAN', 'PHI', 'PUR', 'ESA', 'USA', 'VEN'];
+/** The event's federation decides; without one, the reader's region. */
+export const usualPaper = (locale: string, federation = ''): Layout['paper'] =>
+  (federation ? LETTER_FEDERATIONS.includes(federation.trim().toUpperCase()) : LETTER_LOCALE.test(locale)) ? 'Letter' : '';
+
+/** The sign between a number and its fraction, with the digits the lists use. */
+const decimalMark = (language: Language) =>
+  new Intl.NumberFormat(language, { numberingSystem: 'latn' }).formatToParts(1.5).find((p) => p.type === 'decimal')?.value ?? '.';
 
 /** The clock the time was read from: "UTC+4", "UTC-3:30". */
 export function zone(when: Date) {
@@ -249,14 +271,14 @@ export async function blurryLogo(source: string) {
 }
 
 export async function make(index: number, tournament: Tournament, t: Translate, language: Language, items: Item[],
-  format: 'html' | 'text' | 'csv' | 'xlsx' | 'json', more: { copies?: number; maxPages?: number; comments?: boolean } = {}) {
+  format: 'html' | 'text' | 'csv' | 'xlsx' | 'json', more: { copies?: number; maxPages?: number; comments?: boolean; machine?: boolean } = {}) {
   const now = new Date();
   const two = (n: number) => String(n).padStart(2, '0');
   const order = new Intl.Collator(language);
   const full = items.map((item) => ({
     list: item.list, round: item.round ?? 0, group: item.group ?? '',
     columns: item.columns ?? columnsFor(item.list), layout: item.layout ?? layoutFor(item.list),
-  })).map((item) => ({ ...item, layout: { ...item.layout, paper: item.layout.paper || usualPaper(navigator.language) } }));
+  })).map((item) => ({ ...item, layout: { ...item.layout, paper: item.layout.paper || usualPaper(navigator.language, tournament.info?.federation) } }));
   const qrText = items.map((item) => templateFor(item.list).qrText).find(Boolean);
   return invoke<Made>('report', {
     index, format,
@@ -266,6 +288,7 @@ export async function make(index: number, tournament: Tournament, t: Translate, 
       date: today(), time: `${two(now.getHours())}:${two(now.getMinutes())}`, zone: zone(now),
       version: import.meta.env?.VITE_APP_VERSION ?? '',
       rtl: language === 'ar', copies: more.copies ?? 1, maxPages: more.maxPages ?? 0, comments: more.comments ?? options().comments,
+      machine: more.machine ?? false, decimal: decimalMark(language),
       qr: qrText ? await invoke<string>('qr_code', { text: qrText }) : '',
     },
   });
@@ -309,7 +332,7 @@ export function save(name: string, made: Made, asGbk = false) {
  * Hands the pages to the system's print window, where "save as PDF" is too.
  * They sit beside the app in their own shadow tree, so neither styles the other.
  */
-export function printPages(html: string) {
+export function printPages(html: string, name?: string) {
   const page = new DOMParser().parseFromString(html, 'text/html');
   document.getElementById('print-host')?.remove();
   document.getElementById('print-style')?.remove();
@@ -325,7 +348,11 @@ export function printPages(html: string) {
   root.innerHTML = `<style>${page.getElementById('look')?.textContent ?? ''}${page.getElementById('pages')?.textContent ?? ''}</style>${page.body.innerHTML}`;
   document.head.append(style);
   document.body.append(host);
+  // The print window offers the page's title as the PDF's file name (S13 F7).
+  const title = document.title;
+  if (name) document.title = name.replace(/[\\/:*?"<>|]+/g, '-');
   const done = () => {
+    document.title = title;
     host.remove();
     style.remove();
     window.removeEventListener('afterprint', done);

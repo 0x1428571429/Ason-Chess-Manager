@@ -105,6 +105,15 @@ impl Context<'_> {
     /// The columns asked for that this list has, else its usual ones.
     pub(super) fn keys(&self) -> Vec<String> {
         let (all, usual) = columns(self.item.list);
+        // A wall list holds the few columns that are read standing (S13 F12).
+        if self.item.layout.poster {
+            match self.item.list {
+                List::Pairings => return ["board", "white", "black", "result"].map(str::to_owned).to_vec(),
+                List::Results => return ["board", "white", "result", "black"].map(str::to_owned).to_vec(),
+                List::Standings => return ["rank", "name", "points"].map(str::to_owned).to_vec(),
+                _ => {}
+            }
+        }
         // A card has its places for everything: nothing to choose.
         if matches!(self.item.list, List::Scoresheets | List::TableTents | List::GameCards | List::ResultSlips | List::Certificates) {
             return all.iter().map(|c| (*c).to_owned()).collect();

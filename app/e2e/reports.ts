@@ -31,6 +31,7 @@ export const printed = (page: Page) => page.evaluate(() => (window as unknown as
 /** What went to the system's print window: each page's list and its text. */
 export async function paper(page: Page) {
   await expect.poll(() => printed(page)).toBeGreaterThan(0);
+  await page.locator('#print-host').waitFor({ state: 'attached' });
   return page.evaluate(() => Array.from(document.getElementById('print-host')!.shadowRoot!.querySelectorAll('section'),
     (s) => ({ list: s.dataset.list!, orientation: s.dataset.orientation!, text: s.textContent! })));
 }

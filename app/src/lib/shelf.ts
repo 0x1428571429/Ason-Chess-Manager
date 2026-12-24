@@ -43,7 +43,7 @@ export type Warning =
   | { kind: 'laterChanged'; seq: number; at: number; who: string; now: Item; was: Item }
   | { kind: 'paired'; round: number }
   | { kind: 'entered'; round: number; results: number };
-export interface Status { readOnly: boolean; unsaved: boolean; damaged: number | null; backup: string | null; backupFailed: boolean; savedAt: number }
+export interface Status { readOnly: boolean; unsaved: boolean; damaged: number | null; backup: string | null; backupFailed: boolean; savedAt: number; backupAt: number }
 
 /** A change; answers every event as it then is. */
 export const change = (call: unknown) => invoke<Tournament[]>('shelf', { call });

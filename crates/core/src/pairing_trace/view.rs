@@ -1,5 +1,6 @@
 //! What the explanation window is told about one game.
 
+use op_pairing::{ByeKind, Round as Played};
 use serde::Serialize;
 
 use super::{PairingTrace, TraceBoard, TraceBye};
@@ -18,6 +19,9 @@ pub struct Side {
     pub black: u32,
     pub preference: String,
     pub strength: u8,
+    /// The rounds missed by one who was absent from every round so far, and so
+    /// has no colour behind them.
+    pub absent: Vec<u32>,
 }
 
 /// A game that is not what the engine said.
@@ -94,12 +98,16 @@ impl Tournament {
             told.manual = Some(Manual { engine, reason });
         }
         let seen = self.seen_before(round);
+        let histories = self.histories();
         let side = |n: u32| {
+            let before: &[Played] = histories.get(n as usize - 1).map_or(&[], |h| &h[..(round as usize - 1).min(h.len())]);
+            let never = before.iter().all(|r| matches!(r, Played::Bye(ByeKind::Zero)));
+            let absent = if never { (1..=before.len() as u32).collect() } else { Vec::new() };
             let s = &seen[n as usize - 1];
             let group = trace.score_groups.iter().find(|g| g.players.contains(&n)).map_or(0, |g| g.players.len() as u32);
             // What was recorded is what counts; the history may have changed.
             let kept = trace.boards.iter().flat_map(|b| [&b.white, &b.black]).find(|p| p.tpn == n).unwrap_or(s);
-            Side { tpn: n, score: f64::from(kept.score) / 2.0, group, white: kept.white, black: kept.black, preference: kept.preference.clone(), strength: kept.strength }
+            Side { tpn: n, score: f64::from(kept.score) / 2.0, group, white: kept.white, black: kept.black, preference: kept.preference.clone(), strength: kept.strength, absent }
         };
         told.sides = vec![side(game.white), side(game.black)];
         if let Some(board) = exact {
