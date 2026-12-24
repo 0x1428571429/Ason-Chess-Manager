@@ -184,20 +184,21 @@ test('T03 the columns chosen for a list are remembered for that list only', asyn
   await start(page, await harbour());
   await tab(page, '排名');
   await menu(page, '排名表');
-  const heads = () => sheet(page).locator('th').allTextContents();
+  // The preview's frame loads again after each change, so only a waiting check is safe.
+  const first = () => sheet(page).locator('th').first();
   await expect(sheet(page).locator('th').filter({ hasText: '协会' })).toHaveCount(1);
   await center(page).getByRole('button', { name: '列：选择…' }).click();
   await center(page).locator('li[data-column="federation"] input').uncheck();
   await center(page).locator('li[data-column="club"] input').check();
   await expect(sheet(page).locator('th').filter({ hasText: '俱乐部' })).toHaveCount(1);
   await center(page).locator('li[data-column="name"]').dragTo(center(page).locator('li[data-column="rank"]'));
-  await expect.poll(async () => (await heads())[0]).toBe('名称');
+  await expect(first()).toHaveText('名称');
   await expect(sheet(page).locator('th').filter({ hasText: '协会' })).toHaveCount(0);
   await center(page).getByRole('button', { name: '取消' }).click();
   await page.reload();
   await tab(page, '排名');
   await menu(page, '排名表');
-  await expect.poll(async () => (await heads())[0]).toBe('名称');
+  await expect(first()).toHaveText('名称');
   await expect(sheet(page).locator('th').filter({ hasText: '协会' })).toHaveCount(0);
   // Another list keeps its own.
   await center(page).getByLabel('列表', { exact: true }).selectOption('results');

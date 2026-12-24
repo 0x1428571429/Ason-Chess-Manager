@@ -1,0 +1,3 @@
+# Backlog of G-04, one item a line. It only shrinks: `bun run checks:prune`.
+S05 T09: the result says 等
+S22 S22-E02: the result says 等
