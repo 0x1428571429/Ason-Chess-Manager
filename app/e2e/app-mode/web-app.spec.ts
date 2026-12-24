@@ -37,6 +37,16 @@ test('web app: starts empty, keeps a new tournament, and a second tab cannot wri
   expect(failures).toEqual([]);
 });
 
+test('web app: keys bound in the app are kept from the browser, with nothing open too', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.getByRole('button', { name: /new tournament/i }).first()).toBeVisible();
+  await page.evaluate(() => window.addEventListener('keydown', (e) => { (window as { kept?: boolean }).kept = !e.defaultPrevented; }));
+  for (const chord of ['F5', 'F6', 'F7', 'Control+f', 'Control+s', 'Control+p', 'Control+y', 'Control+i']) {
+    await page.keyboard.press(chord);
+    expect(await page.evaluate(() => (window as { kept?: boolean }).kept), chord).toBe(false);
+  }
+});
+
 test.describe('in Chinese', () => {
   test.use({ locale: 'zh-CN' });
 

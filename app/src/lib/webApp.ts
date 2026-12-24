@@ -2,9 +2,21 @@
 // the same Rust core as WebAssembly, and the data kept in this browser.
 import type { FromApp, ToApp } from './webApp.worker';
 import { answer } from './webShared';
+import { actionOf, chordOf, loadBindings } from './shortcuts';
 import url from '../demo/op_web.wasm?url';
 
 const screen = new URLSearchParams(location.search).get('screen') !== null;
+
+// F5 reloads, Mod+P prints the page, Mod+S saves it: a key bound in the app is
+// the app's, also where it has nothing to do, as in the desktop window.
+window.addEventListener('keydown', (event) => {
+  const chord = chordOf(event);
+  const action = actionOf(loadBindings(), chord);
+  if (!chord || !action || !/^(Mod|Alt)\+|^F\d/.test(chord)) return;
+  const typing = event.target instanceof Element && event.target.matches('textarea, input:not([type=checkbox]):not([type=radio])');
+  // A field keeps its own undo.
+  if (!(typing && (action === 'undo' || action === 'redo'))) event.preventDefault();
+});
 
 // One tab writes. A second one would silently undo the first one's changes.
 const owner = screen ? Promise.resolve(false) : new Promise<boolean>((resolve) => {
