@@ -174,8 +174,8 @@ fn s12_e01_no_year_of_birth_keeps_out_of_age_prizes() {
 #[test]
 fn s12_age_and_rating_categories_take_everyone_within_them() {
     let born = |birth: &str| Player { birth: birth.into(), sex: "f".into(), rating: Some(1700), ..Player::default() };
-    // Under 12 holds the under tens too; over 50 holds the over 65s.
-    assert!(eligible("age:U12", &born("2018"), YEAR) && eligible("age:U12", &born("2015-03-01"), YEAR) && !eligible("age:U12", &born("2014"), YEAR));
+    // Under 12 is eleven or less and holds the under tens; over 50 holds the over 65s.
+    assert!(eligible("age:U12", &born("2018"), YEAR) && eligible("age:U12", &born("2016-01-01"), YEAR) && !eligible("age:U12", &born("2015-12-31"), YEAR));
     assert!(eligible("age:S50", &born("1950"), YEAR) && !eligible("age:S65", &born("1970"), YEAR));
     assert!(eligible("age:U12+sex:f", &born("2018"), YEAR) && !eligible("age:U12+sex:m", &born("2018"), YEAR));
     assert!(eligible("below:1800", &born(""), YEAR) && !eligible("below:1700", &born(""), YEAR));
@@ -186,7 +186,7 @@ fn words() -> BTreeMap<String, String> {
     [
         ("prize.overall", "总排名"), ("prize.female", "女子"), ("prize.place", "{category}第 {place}"), ("prize.places", "{category}第 {from}–{to}"),
         ("prize.final", "第 {n} 轮后（最终）"), ("prize.provisional", "第 {n} 轮后（预计）"), ("prize.noSplit", "不均分"), ("prize.mode", "分配方式：{mode}"),
-        ("prize.excluded", "不参与"), ("prize.vacant", "空缺"), ("prize.remainder", "取整差额 {amount} {currency}"), ("prize.yuan", "元"),
+        ("prize.excluded", "不参与"), ("prize.vacant", "空缺"), ("prize.remainder", "取整差额 {amount} {currency}"), ("prize.remainderYuan", "取整差额 {amount} 元"),
         ("prize.unawarded", "{name} {points} 分，{tie} {value}，低于{winner}的 {other}"), ("prize.buchholz", "Buchholz"), ("prize.splitNote", "均分：{pool} ÷ {n}"), ("prize.hortNote", "霍特制：{own} + 池 {pool}"),
         ("prize.passedLower", "{category}奖 {amount} 较低，已改发此奖"), ("prize.joiner", "；"),
         ("prize.missingBirth", "{n} 人没有出生年，未参加年龄组奖项"), ("empty.prizes", "还没有设置奖金。"),
@@ -360,6 +360,9 @@ fn s12_t08_and_t04_as_the_prize_list_words_them() {
     assert_eq!(column(&list, "prize")[1], "总排名第 2–4");
     assert_eq!(column(&list, "note")[1], "均分：6001 ÷ 3");
     assert!(list.notes.contains(&"取整差额 0.01 元".to_owned()), "{:?}", list.notes);
+    // The prize list prints on an upright sheet.
+    let request = Request { labels: words(), ..Request::of(List::PrizeList) };
+    assert!(t.report(&request, Format::Html).text.contains("data-orientation=\"portrait\""));
     set.split_mode = SplitMode::Hort;
     set.round_to = 1.0;
     t.set_prizes(set, &[]);

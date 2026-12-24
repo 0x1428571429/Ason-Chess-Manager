@@ -158,7 +158,7 @@ export const columnName = (t: Translate, key: string) => t(COLUMNS[key] ?? (key 
 
 const PRIZE_WORDS = [
   'overall', 'female', 'male', 'below', 'place', 'places', 'final', 'provisional', 'mode', 'noSplit', 'splitEqual', 'hort',
-  'excluded', 'vacant', 'remainder', 'yuan', 'missingBirth', 'passed', 'passedLower', 'joiner', 'hortNote', 'splitNote',
+  'excluded', 'vacant', 'remainder', 'remainderYuan', 'missingBirth', 'passed', 'passedLower', 'joiner', 'hortNote', 'splitNote',
   'deriveRank', 'deriveGroup', 'deriveOwn', 'deriveRest', 'deriveShare', 'unawarded', 'unawardedOther', 'unawardedLevel', 'buchholz',
 ];
 

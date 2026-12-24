@@ -84,14 +84,6 @@ impl Sheet<'_, '_> {
         (self.c.t.prize_table.hort_share.clamp(0.0, 1.0) * 100.0).round() as u32
     }
 
-    /// "元" for yuan, the code for other money.
-    fn unit(&self) -> String {
-        match self.c.t.prize_table.currency.as_str() {
-            "CNY" => self.word("prize.yuan"),
-            code => code.to_owned(),
-        }
-    }
-
     fn mode(&self) -> String {
         let mode = match self.c.t.prize_table.split_mode {
             SplitMode::NoSplit => self.word("prize.noSplit"),
@@ -162,7 +154,9 @@ impl Sheet<'_, '_> {
     }
 
     fn remainder(&self) -> String {
-        self.fill("prize.remainder", &[("amount", money(self.all.remainder)), ("currency", self.unit())])
+        let currency = &self.c.t.prize_table.currency;
+        let key = if currency == "CNY" { "prize.remainderYuan" } else { "prize.remainder" };
+        self.fill(key, &[("amount", money(self.all.remainder)), ("currency", currency.clone())])
     }
 }
 

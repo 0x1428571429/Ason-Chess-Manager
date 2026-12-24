@@ -184,7 +184,7 @@ export function Settings({ t, index, tournament, run, exportFile, onDelete, onIm
         {tournament.system === 'swiss' && <ByeSettings t={t} tournament={tournament} />}
         <fieldset>
           <legend>{t('prizeTab')}</legend>
-          <label className="tall">{t('prizes')}<textarea name="prizes" rows={4} maxLength={500} placeholder={t('prizesHint')} defaultValue={tournament.info.prizes} /></label>
+          <label className="tall">{t('prizeNote')}<textarea name="prizes" rows={4} maxLength={500} placeholder={t('prizesHint')} defaultValue={tournament.info.prizes} /></label>
           <PrizeEditor t={t} tournament={tournament} table={prizes} onChange={setPrizes} excluded={excluded} onExcluded={setExcluded} />
         </fieldset>
         <label className="check"><input name="rateSpecial" type="checkbox" defaultChecked={tournament.rateSpecial} />{t('rateSpecial')}</label>

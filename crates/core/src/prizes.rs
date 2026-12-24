@@ -93,8 +93,8 @@ fn age_limit(value: &str) -> Option<(bool, i32)> {
 }
 
 /// Whether a player belongs to a category in the year ages are counted in. An
-/// U12 prize is for everyone up to twelve, and not only for those no younger
-/// category holds.
+/// U12 prize is for everyone of eleven or less (as S09 counts), and not only
+/// for those no younger category holds.
 pub fn eligible(category: &str, p: &Player, year: i32) -> bool {
     if category == OVERALL || category.is_empty() {
         return true;
@@ -107,7 +107,7 @@ pub fn eligible(category: &str, p: &Player, year: i32) -> bool {
             "club" => p.club == value,
             "below" => value.parse::<u32>().is_ok_and(|limit| p.rating.is_some_and(|r| r < limit)),
             "age" => match (born(p), age_limit(value)) {
-                (Some(born), Some((true, under))) => year - born <= under,
+                (Some(born), Some((true, under))) => year - born < under,
                 (Some(born), Some((false, from))) => year - born >= from,
                 _ => false,
             },
