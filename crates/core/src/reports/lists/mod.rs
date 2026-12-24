@@ -10,7 +10,7 @@ mod round;
 mod summaries;
 
 pub use ages::{age_group, groups};
-pub(crate) use ages::{age_in, birth_year};
+pub(crate) use ages::{age_in, birth_year, year_of};
 pub use columns::{columns, MISSING_COLUMNS};
 pub(in crate::reports) use context::Context;
 pub(crate) use ranked::performances;
@@ -21,7 +21,6 @@ pub use results::written;
 use super::{Cell, Group, Item, List, Request, Table};
 use crate::Tournament;
 
-use ages::year_of;
 use context::player_row;
 use cross::{cross, player_cards};
 use ranked::{ranking, standings};

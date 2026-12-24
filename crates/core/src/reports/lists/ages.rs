@@ -27,7 +27,7 @@ pub fn age_group(birth: &str, year: i32) -> String {
 }
 
 /// The year ages are counted in: the tournament's, else the day of printing.
-pub(super) fn year_of(t: &Tournament, r: &Request) -> i32 {
+pub(crate) fn year_of(t: &Tournament, r: &Request) -> i32 {
     t.info.start_date.get(..4).or_else(|| r.date.get(..4)).and_then(|y| y.parse().ok()).unwrap_or(0)
 }
 
