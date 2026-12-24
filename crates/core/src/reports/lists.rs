@@ -34,10 +34,13 @@ pub fn columns(list: List) -> (Vec<&'static str>, Vec<&'static str>) {
             vec!["rank", "number", "name", "rating", "rounds", "points", "ties"],
         ),
         List::PlayerCards => (
-            vec!["round", "board", "colour", "opponentNumber", "opponent", "opponentRating", "result", "total"],
-            vec!["round", "board", "colour", "opponentNumber", "opponent", "opponentRating", "result", "total"],
+            vec!["round", "board", "colour", "opponentNumber", "opponent", "opponentRating", "result", "opponentPoints", "total"],
+            vec!["round", "board", "colour", "opponentNumber", "opponent", "opponentRating", "result", "opponentPoints", "total"],
         ),
         List::ClubStandings => (vec!["rank", "club", "players", "points"], vec!["rank", "club", "players", "points"]),
+        List::ResultCheck => (vec!["board", "white", "black", "result"], vec!["board", "white", "black", "result"]),
+        List::MissingResults => (vec!["board", "whiteNumber", "white", "black", "blackNumber"], vec!["board", "whiteNumber", "white", "black", "blackNumber"]),
+        List::RoundStatus => (player(&["state", "note"]), vec!["number", "name", "state", "note"]),
         List::Statistics => (vec!["item", "value"], vec!["item", "value"]),
         List::Scoresheets | List::TableTents | List::GameCards => (
             vec!["board", "whiteNumber", "white", "whiteRating", "black", "blackRating", "blackNumber"],
@@ -66,7 +69,7 @@ pub fn columns(list: List) -> (Vec<&'static str>, Vec<&'static str>) {
 fn numeric(key: &str) -> bool {
     matches!(key, "number" | "rating" | "fideId" | "board" | "whiteNumber" | "blackNumber" | "whiteRating" | "blackRating" | "whitePoints" | "blackPoints"
         | "rank" | "points" | "bonus" | "opponentAverage" | "performance" | "players" | "opponentNumber" | "opponentRating" | "round" | "total"
-        | "whiteDifference" | "blackDifference" | "amount" | "received")
+        | "opponentPoints" | "whiteDifference" | "blackDifference" | "amount" | "received")
 }
 
 /// The age group by the year of the tournament, as youth and senior events count.
@@ -124,7 +127,7 @@ pub fn written(result: GameResult) -> &'static str {
 }
 
 /// One side of a result, as in a cross table.
-fn side(result: GameResult, white: bool) -> &'static str {
+pub(crate) fn side(result: GameResult, white: bool) -> &'static str {
     let text = written(result);
     if result == GameResult::Adjourned {
         return text;
@@ -165,6 +168,7 @@ impl Context<'_> {
             "sex" => p.sex.eq_ignore_ascii_case(value),
             "federation" => p.federation == value,
             "club" => p.club == value,
+            "player" => value.parse() == Ok(number),
             "age" => age_group(&p.birth, self.year) == value,
             _ => true,
         }
@@ -272,8 +276,10 @@ pub(super) fn table(t: &Tournament, r: &Request, item: &Item) -> Table {
                 table.rows.push(player_row(&c, &table.columns, n));
             }
         }
-        List::Pairings | List::Results | List::Scoresheets | List::TableTents | List::GameCards => return games(&c, table),
+        List::Pairings | List::Results | List::Scoresheets | List::TableTents | List::GameCards | List::ResultCheck
+        | List::MissingResults => return games(&c, table),
         List::AlphaPairings => return by_name(&c, table),
+        List::RoundStatus => return sitting_out(&c, table),
         List::Standings => return standings(&c, table),
         List::CrossTable => return cross(&c, table),
         List::PlayerCards => player_cards(&c, &mut table),
@@ -333,6 +339,9 @@ fn games(c: &Context, mut table: Table) -> Table {
         if !c.shown(board.white) && !c.shown(board.black) {
             continue;
         }
+        if list == List::MissingResults && board.result.is_some() {
+            continue;
+        }
         let row = table.columns.iter().map(|col| {
             let side = if col.key.starts_with("black") { board.black } else { board.white };
             let player = c.player(side);
@@ -344,6 +353,7 @@ fn games(c: &Context, mut table: Table) -> Table {
                 "whiteRating" | "blackRating" => Cell::optional(player.rating),
                 "whitePoints" | "blackPoints" => Cell::number(points[side as usize - 1].unwrap_or(0.0)),
                 // A pairing list is for before the game: the result stays blank.
+                "result" if list == List::ResultCheck => Cell::text(""),
                 "result" => Cell::text(board.result.map_or("", written)),
                 _ => Cell::text(""),
             }
@@ -366,7 +376,34 @@ fn games(c: &Context, mut table: Table) -> Table {
         }
     }
     if table.rows.is_empty() {
-        return c.nothing(table, "empty.pairings");
+        return c.nothing(table, if list == List::MissingResults { "empty.missing" } else { "empty.pairings" });
+    }
+    table
+}
+
+/// Who does not play this round, and why. Before round 1 is paired, who has
+/// said so.
+fn sitting_out(c: &Context, mut table: Table) -> Table {
+    let round = c.round.max(1);
+    table.subtitle = c.r.fill("round", &[("n", round.to_string())]);
+    let paired = c.t.rounds.get(round as usize - 1);
+    for number in (1..=c.t.players.len() as u32).filter(|&n| c.shown(n)) {
+        let p = c.player(number);
+        let bye = paired.and_then(|r| r.byes.iter().find(|b| b.player == number));
+        let kind = bye.map(|b| b.kind).or_else(|| if paired.is_none() { p.requested.get(&round).copied() } else { None });
+        let state = match kind {
+            _ if p.out_in(round) => c.r.word("state.withdrawn"),
+            Some(kind) => bye_word(c, kind),
+            None => continue,
+        };
+        table.rows.push(table.columns.iter().map(|col| match col.key.as_str() {
+            "state" => Cell::text(&state),
+            "note" => Cell::text(bye.map_or("", |b| b.note.as_str())),
+            key => c.player_cell(key, number).unwrap_or(Cell::text("")),
+        }).collect());
+    }
+    if table.rows.is_empty() {
+        return c.nothing(table, "empty.status");
     }
     table
 }
@@ -422,13 +459,13 @@ fn ranking(c: &Context) -> Vec<(u32, Standing)> {
 
 /// The average of the opponents' ratings and the performance, worked out by the
 /// same code as the tie-breaks of those names.
-fn performances(c: &Context) -> Vec<(Option<f64>, Option<f64>)> {
-    let mut with = c.t.clone();
+pub(crate) fn performances(t: &Tournament, rounds: u32) -> Vec<(Option<f64>, Option<f64>)> {
+    let mut with = t.clone();
     with.tie_breaks = vec![TieBreakSpec::new(Code::ARO), TieBreakSpec::new(Code::TPR)];
     let dropped = with.dropped_tie_breaks().len() > 0;
-    let mut values = vec![(None, None); c.t.players.len()];
-    if !dropped && c.round > 0 {
-        for row in with.standings_after(c.round) {
+    let mut values = vec![(None, None); t.players.len()];
+    if !dropped && rounds > 0 {
+        for row in with.standings_after(rounds) {
             values[row.number as usize - 1] = (row.values.first().copied(), row.values.get(1).copied());
         }
     }
@@ -519,7 +556,7 @@ fn by_hand(c: &Context, notes: &mut Vec<String>) {
 fn standings(c: &Context, mut table: Table) -> Table {
     with_ties(c, &mut table);
     table.subtitle = if c.round == 0 { String::new() } else { c.r.fill("afterRound", &[("n", c.round.to_string())]) };
-    let rated = if table.columns.iter().any(|col| col.key == "performance" || col.key == "opponentAverage") { performances(c) } else { Vec::new() };
+    let rated = if table.columns.iter().any(|col| col.key == "performance" || col.key == "opponentAverage") { performances(c.t, c.round) } else { Vec::new() };
     for (rank, row) in ranking(c) {
         table.rows.push(table.columns.iter().map(|col| ranked_cell(c, &col.key, rank, &row, &rated)).collect());
     }
@@ -563,7 +600,7 @@ fn cross(c: &Context, mut table: Table) -> Table {
             table.columns.push(col);
         }
     }
-    let rated = if table.columns.iter().any(|col| col.key == "performance" || col.key == "opponentAverage") { performances(c) } else { Vec::new() };
+    let rated = if table.columns.iter().any(|col| col.key == "performance" || col.key == "opponentAverage") { performances(c.t, c.round) } else { Vec::new() };
     let games = &c.t.rounds[..(c.round as usize).min(c.t.rounds.len())];
     let robin_cell = |number: u32, other: u32| -> String {
         if number == other {
@@ -631,13 +668,18 @@ fn cross(c: &Context, mut table: Table) -> Table {
 }
 
 fn player_cards(c: &Context, table: &mut Table) {
+    let after = c.points_after(c.round);
+    let strength = performances(c.t, c.round);
     let points = &c.t.round_points();
     for number in (1..=c.t.players.len() as u32).filter(|&n| c.shown(n)) {
         let p = c.player(number);
         let about = [p.title.clone(), p.name.clone()].iter().filter(|s| !s.is_empty()).cloned().collect::<Vec<_>>().join(" ");
         let more: Vec<String> = [p.rating.map(|r| r.to_string()), Some(p.federation.clone()), Some(p.club.clone())]
             .into_iter().flatten().filter(|s| !s.is_empty()).collect();
-        table.groups.push(Group { title: format!("{number}. {about}{}{}", if more.is_empty() { "" } else { " · " }, more.join(" · ")), start: table.rows.len() });
+        let (average, performance) = strength[number as usize - 1];
+        let summary: String = [("col.opponentAverage", average), ("col.performance", performance)].into_iter()
+            .filter_map(|(key, value)| value.map(|v| format!(" · {} {}", c.r.word(key), v.round()))).collect();
+        table.groups.push(Group { title: format!("{number}. {about}{}{}{summary}", if more.is_empty() { "" } else { " · " }, more.join(" · ")), start: table.rows.len() });
         let mut total = 0.0;
         for (i, round) in c.t.rounds.iter().take(c.round as usize).enumerate() {
             let game = round.boards.iter().enumerate().find(|(_, b)| b.white == number || b.black == number);
@@ -653,6 +695,7 @@ fn player_cards(c: &Context, table: &mut Table) {
                     "opponent" => Cell::text(other.map_or_else(|| bye.map_or(String::new(), |b| bye_word(c, b.kind)), |o| c.player(o).name.clone())),
                     "opponentRating" => Cell::optional(other.and_then(|o| c.player(o).rating)),
                     "result" => Cell::text(game.and_then(|(_, b)| b.result.map(|r| side(r, b.white == number))).unwrap_or("")),
+                    "opponentPoints" => other.and_then(|o| after[o as usize - 1]).map_or(Cell::text(""), Cell::number),
                     "total" => Cell::number(total),
                     _ => Cell::text(""),
                 }
@@ -692,31 +735,38 @@ fn club_standings(c: &Context, table: &mut Table) {
 }
 
 fn statistics(c: &Context, table: &mut Table) {
-    let players = &c.t.players;
-    let rated: Vec<u32> = players.iter().filter_map(|p| p.rating).collect();
-    let mut add = |key: &str, value: Cell| {
-        let label = Cell::text(c.r.word(key));
-        table.rows.push(table.columns.iter().map(|col| if col.key == "item" { label.clone() } else { value.clone() }).collect());
+    let s = c.t.statistics(c.round, &c.r.date);
+    let finished = c.t.rounds.iter().any(|r| r.boards.iter().all(|b| b.result.is_some()));
+    let mut add = |label: String, value: Cell| {
+        table.rows.push(table.columns.iter().map(|col| if col.key == "item" { Cell::text(&label) } else { value.clone() }).collect());
     };
-    add("stat.players", Cell::number(players.len() as u32));
-    add("stat.rated", Cell::number(rated.len() as u32));
-    if !rated.is_empty() {
-        add("stat.averageRating", Cell::number((rated.iter().sum::<u32>() as f64 / rated.len() as f64).round()));
+    add(c.r.word("stat.players"), Cell::number(s.players));
+    for (key, shares) in [("col.sex", &s.sexes), ("col.federation", &s.federations), ("col.title", &s.titles), ("col.ageGroup", &s.ages)] {
+        for share in shares {
+            add(format!("{} · {}", c.r.word(key), share.of.to_uppercase()), Cell::number(share.count));
+        }
     }
-    add("stat.titled", Cell::number(players.iter().filter(|p| !p.title.is_empty()).count() as u32));
-    let mut federations: Vec<&str> = players.iter().map(|p| p.federation.as_str()).filter(|f| !f.is_empty()).collect();
-    federations.sort_unstable();
-    federations.dedup();
-    add("stat.federations", Cell::number(federations.len() as u32));
-    add("stat.rounds", Cell::number(c.t.rounds.len() as u32));
-    use GameResult::*;
-    let results: Vec<GameResult> = c.t.rounds.iter().flat_map(|r| &r.boards).filter_map(|b| b.result).filter(|r| *r != Adjourned).collect();
-    let count = |wanted: &[GameResult]| Cell::number(results.iter().filter(|r| wanted.contains(r)).count() as u32);
-    add("stat.games", Cell::number(results.iter().filter(|r| !r.forfeit()).count() as u32));
-    add("stat.whiteWins", count(&[WhiteWins, WhiteWinUnrated]));
-    add("stat.draws", count(&[Draw, DrawUnrated]));
-    add("stat.blackWins", count(&[BlackWins, BlackWinUnrated]));
-    add("stat.forfeits", count(&[WhiteForfeitWin, BlackForfeitWin, DoubleForfeit]));
+    // Before a round is finished there is only who takes part.
+    if !finished {
+        return;
+    }
+    add(c.r.word("stat.rated"), Cell::number(s.rated));
+    if let (Some(average), Some(highest)) = (s.average, s.highest) {
+        add(c.r.word("stat.averageRating"), Cell::number(average));
+        add(c.r.word("stat.highestRating"), Cell::number(highest));
+    }
+    add(c.r.word("stat.rounds"), Cell::number(s.rounds.len() as u32));
+    add(c.r.word("stat.games"), Cell::number(s.games));
+    // The share stands with the name, so that the values are all numbers.
+    let share = |name: String, n: u32, of: u32| if of == 0 { name } else { format!("{name} · {:.1}%", n as f64 * 100.0 / of as f64) };
+    for (key, n) in [("stat.whiteWins", s.white_wins), ("stat.draws", s.draws), ("stat.blackWins", s.black_wins)] {
+        add(share(c.r.word(key), n, s.games), Cell::number(n));
+    }
+    add(c.r.word("stat.forfeits"), Cell::number(s.forfeits));
+    for (i, round) in s.rounds.iter().enumerate() {
+        let label = format!("{} · {}", c.r.fill("round", &[("n", (i + 1).to_string())]), c.r.word("stat.entered"));
+        add(share(label, round.done, round.boards), Cell::number(round.done));
+    }
 }
 
 /// A strip for each player: where to sit this round and how they stand.

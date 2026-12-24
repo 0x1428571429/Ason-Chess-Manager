@@ -126,3 +126,17 @@ export const SHOWN: Record<Exclude<GameResult, 'adjourned'>, string> = {
 export const RESULTS = [...Object.keys(SHOWN), 'adjourned'] as GameResult[];
 export const shownResult = (result: GameResult, adjourned: string) => (result === 'adjourned' ? adjourned : SHOWN[result]);
 export const points = (value: number) => (Number.isInteger(value) ? String(value) : value.toFixed(2).replace(/0$/, ''));
+
+/** One player's rounds (S06, section 4). */
+export interface Card {
+  number: number; rank: number | null; opponentAverage: number | null; performance: number | null; colours: string;
+  rows: { round: number; board: number | null; white: boolean; opponent: number | null; bye: ByeType | null; score: string; opponentPoints: number | null }[];
+}
+type Shares = { of: string; count: number }[];
+/** The event in numbers (S06, section 6). */
+export interface Statistics {
+  players: number; sexes: Shares; federations: Shares; titles: Shares; ages: Shares;
+  rated: number; average: number | null; highest: number | null;
+  games: number; whiteWins: number; draws: number; blackWins: number; forfeits: number;
+  rounds: { boards: number; done: number; changes: number }[];
+}

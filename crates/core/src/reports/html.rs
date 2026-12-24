@@ -54,8 +54,8 @@ fn lies(list: List, name: &str) -> bool {
 }
 
 fn line_height(table: &Table) -> f64 {
-    // A signature needs room.
-    if table.list == List::SignIn { 2.6 } else { 1.7 }
+    // A signature needs room, and so does a result written by hand.
+    if matches!(table.list, List::SignIn | List::ResultCheck) { 2.6 } else { 1.7 }
 }
 
 fn columns_of(list: List) -> usize {

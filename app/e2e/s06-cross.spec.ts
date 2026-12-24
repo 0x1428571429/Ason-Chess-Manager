@@ -66,7 +66,7 @@ test('S06 the round chosen is the one of the ranking', async ({ page }) => {
   const narrow = await page.locator('table.cross th').count();
   await page.locator('select[name=after]').selectOption('5');
   await expect(page.locator('table.cross th')).toHaveCount(narrow + 3);
-  await page.getByRole('button', { name: '交叉表', exact: true }).click();
+  await page.locator('.toolbar').getByRole('button', { name: '排名', exact: true }).click();
   await expect(page.locator('select[name=after]')).toHaveValue('5');
 });
 

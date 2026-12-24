@@ -5,7 +5,7 @@
 
 mod files;
 mod html;
-mod lists;
+pub(crate) mod lists;
 mod prizes;
 
 pub use lists::{age_group, columns, groups, notes, written, MISSING_COLUMNS};
@@ -40,13 +40,16 @@ pub enum List {
     GameCards,
     PrizeList,
     PrizeAudit,
+    ResultCheck,
+    MissingResults,
+    RoundStatus,
 }
 
-pub const LISTS: [List; 21] = [
+pub const LISTS: [List; 24] = [
     List::StartingList, List::Alphabetical, List::Pairings, List::AlphaPairings, List::Results, List::Standings,
     List::CrossTable, List::PlayerCards, List::Federations, List::Clubs, List::ClubStandings, List::Statistics,
     List::Scoresheets, List::TableTents, List::SignIn, List::Certificates, List::ResultSlips, List::PairingCheck,
-    List::GameCards, List::PrizeList, List::PrizeAudit,
+    List::GameCards, List::PrizeList, List::PrizeAudit, List::ResultCheck, List::MissingResults, List::RoundStatus,
 ];
 
 /// How the paper looks: what a print template keeps.

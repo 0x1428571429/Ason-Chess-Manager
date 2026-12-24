@@ -16,6 +16,7 @@ use op_core::{file_name, TrfCheck};
 use store::Store;
 use op_core::reports::{Format, Output, Request};
 use op_core::checks::{Finding, Known};
+use op_core::stats::{PlayerCard, Statistics};
 use op_core::prizes::PrizeTable;
 use tauri::{Manager, State, WebviewUrl, WebviewWindowBuilder};
 
@@ -221,6 +222,16 @@ fn standings_after(store: State<Store>, index: usize, rounds: u32) -> Result<Vec
 #[tauri::command(async)]
 fn explain(store: State<Store>, index: usize, number: u32, tie: usize, rounds: u32) -> Result<Vec<Detail>, String> {
     store.read(index, |t| t.explain(number, tie, rounds))
+}
+
+#[tauri::command(async)]
+fn player_card(store: State<Store>, index: usize, number: u32, rounds: u32) -> Result<PlayerCard, String> {
+    store.read(index, |t| t.player_card(number, rounds))
+}
+
+#[tauri::command(async)]
+fn statistics(store: State<Store>, index: usize, rounds: u32, today: String) -> Result<Statistics, String> {
+    store.read(index, |t| t.statistics(rounds, &today))
 }
 
 // Not async: saves must land in the order they were made.
@@ -538,6 +549,8 @@ fn main() {
             standings_after,
             checks,
             explain,
+            player_card,
+            statistics,
             leave_paired_round,
             verify_result,
             correct_result,

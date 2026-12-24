@@ -95,6 +95,8 @@ enum Call {
     UndoLots { index: usize },
     StandingsAfter { index: usize, rounds: u32 },
     Explain { index: usize, number: u32, tie: usize, rounds: u32 },
+    PlayerCard { index: usize, number: u32, rounds: u32 },
+    Statistics { index: usize, rounds: u32, today: String },
 }
 
 fn run(call: Call, all: &mut Vec<Tournament>) -> Result<Value, Error> {
@@ -198,6 +200,8 @@ fn run(call: Call, all: &mut Vec<Tournament>) -> Result<Value, Error> {
         Call::Checks { index, known } => return Ok(json!(at(all, index)?.checks(&known))),
         Call::StandingsAfter { index, rounds } => return Ok(json!(at(all, index)?.standings_after(rounds))),
         Call::Explain { index, number, tie, rounds } => return Ok(json!(at(all, index)?.explain(number, tie, rounds))),
+        Call::PlayerCard { index, number, rounds } => return Ok(json!(at(all, index)?.player_card(number, rounds))),
+        Call::Statistics { index, rounds, today } => return Ok(json!(at(all, index)?.statistics(rounds, &today))),
         Call::Report { index, request, format } => return Ok(json!(at(all, index)?.report(&request, format))),
         Call::Export { index, kind } => {
             let t = at(all, index)?;

@@ -149,7 +149,7 @@ export function Players({ t, index, tournament, run, exportFile, fail, onAbsence
             // Entered ahead for rounds further on: marked until it is taken back.
             const later = Object.keys(player.requested).map(Number).filter((r) => r > next).sort((a, b) => a - b);
             return (
-              <tr key={number} className={state === 'withdrawn' ? 'out' : ''}
+              <tr key={number} data-player={number} className={state === 'withdrawn' ? 'out' : ''}
                 onContextMenu={(e) => { e.preventDefault(); setMenu({ number, x: e.clientX, y: e.clientY }); }}>
                 <td>{number}</td>
                 <td><b className="title">{player.title}</b>{cell(player, number, 'name', t('name'))}{state === 'withdrawn' && <span className="mark">{t('outMark')}</span>}</td>

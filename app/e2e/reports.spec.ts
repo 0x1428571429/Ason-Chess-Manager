@@ -27,12 +27,12 @@ for (const name of ['FX-02@R5', 'FX-08'] as const) {
   await page.getByRole('button', { name: '列表', exact: true }).click();
   const lists = center(page).getByLabel('列表', { exact: true });
   const values = await lists.locator('option').evaluateAll((all) => all.map((o) => (o as HTMLOptionElement).value));
-  expect(values).toHaveLength(21);
+  expect(values).toHaveLength(24);
   for (const value of values) {
     await lists.selectOption(value);
     await expect(sheet(page).locator(`section[data-list="${value}"]`).last()).toBeVisible();
-    // Neither event has clubs, and FX-08 has no round played for a prize: those lists say so, the others are filled.
-    const empty = ['clubs', 'clubStandings', ...(name === 'FX-08' ? ['prizeList', 'prizeAudit'] : [])];
+    // Neither event has clubs, and FX-08 has no round played for a prize: those lists say so, the others are filled. All of FX-02 has its results, and nobody sits out.
+    const empty = ['clubs', 'clubStandings', ...(name === 'FX-08' ? ['prizeList', 'prizeAudit', 'roundStatus'] : ['missingResults', 'roundStatus'])];
     await expect(sheet(page).locator('p.empty'), value).toHaveCount(empty.includes(value) ? 1 : 0);
     // A list with nothing in it is not saved, and the window gives the paper's own reason.
     const save = center(page).locator('button[type=submit]');
@@ -60,7 +60,7 @@ test('the print button of each tab offers that tab’s lists, the newer reports 
     await page.getByRole('button', { name: '打印 ▾' }).click();
     return names;
   };
-  expect(await items()).toEqual(['对阵表（按台号）', '对阵表（按姓名）', '成绩表', '记录纸', '台签', '成绩条', '对阵检查表', '对局卡', '打印本轮全套', '模板库']);
+  expect(await items()).toEqual(['对阵表（按台号）', '对阵表（按姓名）', '成绩表', '记录纸', '台签', '成绩条', '对阵检查表', '对局卡', '成绩核对表', '未录清单', '状态清单', '打印本轮全套', '模板库']);
   await tab(page, '排名');
   expect((await items()).slice(0, 3)).toEqual(['排名表', '成绩表', '交叉表']);
   await tab(page, '棋手');

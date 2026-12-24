@@ -108,7 +108,7 @@ export function CrossTable({ t, tournament, language, toggle, ranking, after, ro
             {scored && <tbody>
               {first > 0 && <tr aria-hidden="true" style={{ height: first * LINE }} />}
               {shown.map((row) => (
-                <tr key={row.number}>
+                <tr key={row.number} data-player={row.number}>
                   {!robin && <td>{line.get(row.number)}</td>}
                   <td>{row.number}</td>
                   <td className="held-column">{tournament.players[row.number - 1].name}{gone(row.number) && <span className="mark">{t('outMark')}</span>}</td>

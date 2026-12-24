@@ -14,7 +14,7 @@ const RESULTS = ['whiteWins', 'draw', 'blackWins', 'whiteForfeitWin', 'blackForf
 const NAMES = {
   adjourned: 'adjournedGame', skip: 'skipGame', clear: 'clearResult', swapColors: 'playedOtherColors', verify: 'verifyButton', find: 'jumpButton', missing: 'toggleMissing', absences: 'absences',
   showAll: 'viewAll', showMissing: 'viewMissing', prevRound: 'previousRound', nextRound: 'nextRound', retry: 'retrySave',
-  results: 'enterResults', standings: 'standings', pair: 'pairNextRound', undo: 'undo', redo: 'redo', settings: 'appSettings', print: 'print',
+  results: 'enterResults', standings: 'standings', pair: 'pairNextRound', undo: 'undo', redo: 'redo', settings: 'appSettings', print: 'print', playerCard: 'listPlayerCards',
 } as const;
 
 /** The keys of the app: what they are, changing one, and going back. */

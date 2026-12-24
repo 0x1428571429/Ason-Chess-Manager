@@ -66,8 +66,13 @@ fn unzip(bytes: &[u8]) -> BTreeMap<String, String> {
 #[test]
 fn s13_t01_every_list_comes_out_in_every_format() {
     for system in [System::Swiss, System::RoundRobin] {
-        let t = event(system);
+        let complete = event(system);
+        // With a game still open and a player gone, for the lists of those.
+        let mut open = complete.clone();
+        open.rounds[2].boards[0].result = None;
+        open.players[0].withdrawn_from_round = Some(3);
         for list in LISTS {
+            let t = if matches!(list, List::MissingResults | List::RoundStatus) { &open } else { &complete };
             let request = request(list);
             let table = t.report_table(&request, &request.items[0]);
             assert_eq!(table.empty, None, "{list:?}");
