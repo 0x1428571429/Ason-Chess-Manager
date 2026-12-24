@@ -1,13 +1,71 @@
 import { useEffect, useEffectEvent, useState } from 'react';
-import { points } from '../lib/api';
+import { invoke, points, type Detail, type Standing, type TieBreak, type Tournament } from '../lib/api';
+import type { Translate } from '../lib/i18n';
+import { label, nameKey, params } from '../lib/ties';
 import { CrossTable } from './CrossTable';
 import { usePage } from '../components/Pager';
 import type { ViewProps } from './Players';
 import { Btn } from '../components/ui';
 
-export function Standings({ t, tournament, exportFile, onPrinted, printNow, onPrintNow }: ViewProps & { onPrinted: () => void; printNow: boolean; onPrintNow: () => void }) {
-  const { shown, pager, print } = usePage(tournament.standings);
+/** What each round put into one tie-break value. */
+function Explain({ t, tournament, index, number, tie, rounds, onClose }: {
+  t: Translate; tournament: Tournament; index: number; number: number; tie: number; rounds: number; onClose: () => void;
+}) {
+  const [details, setDetails] = useState<Detail[]>();
+  const spec = tournament.tieBreakList[tie];
+  useEffect(() => { void invoke<Detail[]>('explain', { index, number, tie, rounds }).then(setDetails); }, [index, number, tie, rounds, tournament]);
+  useEffect(() => {
+    const back = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
+    window.addEventListener('keydown', back);
+    return () => window.removeEventListener('keydown', back);
+  }, [onClose]);
+  return (
+    <div className="ask">
+      <div role="dialog" aria-modal="true" aria-label={label(spec)}>
+        <h2>{tournament.players[number - 1].name} · {label(spec)}</h2>
+        <p className="hint">{t(nameKey(spec.code))} {params(spec, t)}</p>
+        {details?.length ? (
+          <table>
+            <thead><tr><th>{t('roundColumn')}</th><th>{t('opponent')}</th><th>{t('countedScore')}</th><th>{t('contribution')}</th><th /></tr></thead>
+            <tbody>
+              {details.map((d) => (
+                <tr key={d.round} className={d.cut ? 'cut' : undefined}>
+                  <td>{d.round}</td>
+                  <td>{d.opponent === null ? '—' : tournament.players[d.opponent - 1].name}</td>
+                  <td>{points(d.base)}</td>
+                  <td>{points(d.value)}</td>
+                  <td>{[d.cut && t('cutValue'), d.rule && t('article', d.rule)].filter(Boolean).join(' · ')}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        ) : <p>{details ? t('noBreakdown') : t('updating')}</p>}
+        <div className="row"><span className="spacer" /><Btn onClick={onClose}>{t('back')}</Btn></div>
+      </div>
+    </div>
+  );
+}
+
+export function Standings({ t, index, tournament, run, exportFile, onPrinted, printNow, onPrintNow }: ViewProps & { onPrinted: () => void; printNow: boolean; onPrintNow: () => void }) {
+  const finished = tournament.rounds.filter((r) => r.boards.every((b) => b.result !== null)).length;
+  const entered = tournament.rounds.at(-1)?.boards.filter((b) => b.result !== null).length ?? 0;
+  const provisional = tournament.rounds.length > finished && entered > 0;
+  const [picked, setPicked] = useState<number>();
+  // By default the last finished round; none yet shows the starting ranking.
+  const after = picked !== undefined && picked <= tournament.rounds.length ? picked : finished || tournament.rounds.length;
+  const [earlier, setEarlier] = useState<{ after: number; rows: Standing[] }>();
+  useEffect(() => {
+    if (after >= tournament.rounds.length) return;
+    let current = true;
+    void invoke<Standing[]>('standings_after', { index, rounds: after }).then((rows) => { if (current) setEarlier({ after, rows }); });
+    return () => { current = false; };
+  }, [after, index, tournament]);
+  const waiting = after < tournament.rounds.length && earlier?.after !== after;
+  const rows = after >= tournament.rounds.length || waiting ? tournament.standings : earlier!.rows;
+
+  const { shown, pager, print } = usePage(rows);
   const [crossed, setCrossed] = useState(false);
+  const [explained, setExplained] = useState<{ number: number; tie: number }>();
   const adjourned = tournament.rounds.reduce((sum, r) => sum + r.boards.filter((b) => b.result === 'adjourned').length, 0);
   const printRanking = () => { onPrinted(); print(); };
   // Asked for from the pairing question: print as soon as the table is there.
@@ -15,37 +73,71 @@ export function Standings({ t, tournament, exportFile, onPrinted, printNow, onPr
   useEffect(() => { if (printNow) start(); }, [printNow]);
   const toggle = <Btn selected={crossed} onClick={() => setCrossed(!crossed)}>{t('crossTable')}</Btn>;
   if (crossed) return <section><CrossTable t={t} tournament={tournament} toggle={toggle} /></section>;
+
+  const tied = rows === tournament.standings && !waiting ? rows.filter((r) => r.tied) : [];
+  const groups = new Set(tied.map((r) => [r.points, ...r.values].join('/'))).size;
+  const toDraw = !tournament.ranking.sharedPlaces && finished > 0 && groups > 0;
+  const full = (spec: TieBreak) => [t(nameKey(spec.code)), params(spec, t)].filter(Boolean).join(' · ');
+  const draw = () => void run('draw_lots', { index, at: Date.now(), seed: crypto.getRandomValues(new Uint32Array(1))[0] });
   return (
     <section>
-      <h2 className="print-only">{tournament.name} · {t('standings')} · {t('round', tournament.rounds.length)}</h2>
+      <h2 className="print-only">{tournament.name} · {t('standings')} · {t('round', after)}</h2>
       <div className="toolbar">
         {toggle}
+        {finished + Number(provisional) > 0 ? (
+          <select name="after" aria-label={t('standingsAfter')} value={after} onChange={(e) => setPicked(Number(e.target.value))}>
+            {Array.from({ length: finished }, (_, i) => <option key={i + 1} value={i + 1}>{t('afterRound', i + 1)}</option>)}
+            {provisional && (
+              <option value={tournament.rounds.length}>{t('roundInProgress', tournament.rounds.length, entered, tournament.rounds.at(-1)!.boards.length)}</option>
+            )}
+          </select>
+        ) : <span className="hint">{t('noFinishedRound')}</span>}
+        {provisional && after === tournament.rounds.length && <span className="mark">{t('provisional')}</span>}
+        {waiting && <span className="mark">{t('updating')}</span>}
         <span className="spacer" />
+        {tournament.lots && <Btn onClick={() => void run('undo_lots', { index })}>{t('undoLots')}</Btn>}
         <Btn variant="primary" onClick={() => exportFile('page')}>{t('publishPage')}</Btn>
         <Btn onClick={() => exportFile('standings')}>{t('exportCsv')}</Btn>
         <Btn onClick={printRanking}>{t('print')}</Btn>
       </div>
+      {toDraw && (
+        <div className="toolbar banner" role="status">
+          <span>{t('lotsNeeded', groups)}</span>
+          <Btn variant="primary" onClick={draw}>{t('drawLots')}</Btn>
+        </div>
+      )}
       {adjourned > 0 && <p className="hint">{t('adjournedNote', adjourned)}</p>}
+      {tournament.droppedTieBreaks.length > 0 && <p className="hint">{t('droppedNote', tournament.droppedTieBreaks.map(label).join(', '))}</p>}
       <table>
         <thead>
           <tr>
-            <th>{t('rank')}</th><th>#</th><th>{t('name')}</th><th>{t('rating')}</th><th>{t('points')}</th>
-            {tournament.tieBreakList.map((key) => <th key={key}>{t(key)}</th>)}
+            <th>{t('rank')}</th><th>#</th><th>{t('title')}</th><th>{t('name')}</th><th>{t('federation')}</th><th>{t('rating')}</th><th>{t('points')}</th>
+            {tournament.tieBreakList.map((spec, i) => <th key={i} title={full(spec)}>{label(spec)}</th>)}
+            {tournament.droppedTieBreaks.map((spec, i) => <th key={`x${i}`} className="dropped" title={t('unratedDrop')}>{label(spec)}</th>)}
           </tr>
         </thead>
         <tbody>
-          {shown.map((row) => (
-            <tr key={row.number}>
-              <td>{row.rank}</td><td>{row.number}</td>
-              <td>{tournament.players[row.number - 1].name}{tournament.players[row.number - 1].withdrawnFromRound !== undefined && <span className="mark">{t('outMark')}</span>}</td>
-              <td>{tournament.players[row.number - 1].rating ?? '—'}</td>
-              <td><b>{points(row.points)}</b></td>
-              {row.values.map((value, i) => <td key={i}>{points(value)}</td>)}
-            </tr>
-          ))}
+          {shown.map((row) => {
+            const player = tournament.players[row.number - 1];
+            return (
+              <tr key={row.number}>
+                <td>{row.rank}{toDraw && row.tied && <span className="mark">?</span>}</td><td>{row.number}</td>
+                <td>{player.title}</td>
+                <td>{player.name}{player.withdrawnFromRound !== undefined && <span className="mark">{t('outMark')}</span>}</td>
+                <td>{player.federation}</td>
+                <td>{player.rating ?? '—'}</td>
+                <td><b>{points(row.points)}</b></td>
+                {row.values.map((value, i) => (
+                  <td key={i}><button type="button" className="value" onClick={() => setExplained({ number: row.number, tie: i })}>{points(value)}</button></td>
+                ))}
+                {tournament.droppedTieBreaks.map((_, i) => <td key={`x${i}`} className="dropped">—</td>)}
+              </tr>
+            );
+          })}
         </tbody>
       </table>
       {pager}
+      {explained && <Explain t={t} tournament={tournament} index={index} rounds={after} {...explained} onClose={() => setExplained(undefined)} />}
     </section>
   );
 }

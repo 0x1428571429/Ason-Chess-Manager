@@ -12,6 +12,7 @@ pub struct View {
     /// The tie-breaks in force, defaults included.
     #[serde(rename = "tieBreakList")]
     tie_break_list: Vec<TieBreakSpec>,
+    #[serde(rename = "droppedTieBreaks")]
     dropped_tie_breaks: Vec<TieBreakSpec>,
     standings: Vec<Standing>,
     #[serde(rename = "roundPoints")]

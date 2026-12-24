@@ -283,3 +283,20 @@ input.cell { border-color: var(--accent); background: var(--background); outline
 .context ul { position: fixed; margin: 0; padding: 4px; min-width: 160px; background: var(--surface); border-radius: var(--radius); box-shadow: 0 8px 24px #0004; }
 .presummary { margin-bottom: 12px; }
 .presummary summary { cursor: pointer; }
+
+/* Tie-break picker */
+.settings .ties { grid-column: 1 / -1; }
+.panes { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; }
+.pane { min-width: 0; }
+.pane.available { max-height: 360px; overflow: auto; }
+.pane h3 { margin: 8px 0 4px; font-size: 12px; font-weight: 600; color: var(--muted); }
+.pane.available button, .chosen li { display: block; width: 100%; text-align: start; padding: 6px 10px; border: 0; border-radius: var(--radius); background: none; color: inherit; font: inherit; cursor: pointer; }
+.pane.available button:hover, .chosen li:hover, .chosen li[aria-selected='true'] { background: color-mix(in srgb, currentColor 10%, transparent); }
+.pane small { display: block; color: var(--muted); font-size: 12px; }
+.chosen { list-style: none; margin: 0 0 8px; padding: 0; }
+.chosen .order { color: var(--muted); }
+.banner { padding: 8px 12px; border: 1px solid var(--separator); border-radius: var(--radius); }
+td button.value { background: none; border: 0; padding: 0; font: inherit; color: inherit; cursor: pointer; text-decoration: underline dotted var(--muted); }
+.dropped, tr.cut td { color: var(--muted); }
+.ask table { margin-top: 8px; }
+.ask > div:has(table) { width: min(640px, 94vw); max-height: 80vh; overflow: auto; }

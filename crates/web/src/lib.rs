@@ -6,7 +6,7 @@ mod qr;
 
 use std::sync::Mutex;
 
-use op_core::{split, SplitBy, views, ByeRules, ByeType, Repair, Card, Form, Error, GameResult, History, Info, Player, System, TieBreakSpec, Tournament};
+use op_core::{split, SplitBy, views, ByeRules, ByeType, Repair, Card, Form, Error, GameResult, History, Info, Player, Ranking, Scoring, System, TieBreakSpec, Tournament};
 use serde::Deserialize;
 use serde_json::{json, Value};
 
@@ -57,6 +57,11 @@ enum Call {
     DecideRegistration { index: usize, place: usize, accept: bool },
     Checklist { index: usize },
     Export { index: usize, kind: String },
+    SetRanking { index: usize, scoring: Scoring, ranking: Ranking },
+    DrawLots { index: usize, at: u64, seed: u64 },
+    UndoLots { index: usize },
+    StandingsAfter { index: usize, rounds: u32 },
+    Explain { index: usize, number: u32, tie: usize, rounds: u32 },
 }
 
 fn run(call: Call, all: &mut Vec<Tournament>) -> Result<Value, Error> {
@@ -126,6 +131,14 @@ fn run(call: Call, all: &mut Vec<Tournament>) -> Result<Value, Error> {
         Call::SwapPlayers { index, a, b } => at(all, index)?.swap_players(a, b)?,
         Call::DecideRegistration { index, place, accept } => at(all, index)?.decide_registration(place, accept)?,
         Call::Checklist { index } => return Ok(json!(at(all, index)?.checklist())),
+        Call::SetRanking { index, scoring, ranking } => {
+            let t = at(all, index)?;
+            (t.scoring, t.ranking) = (scoring, ranking);
+        }
+        Call::DrawLots { index, at: time, seed } => at(all, index)?.draw_lots(time, seed),
+        Call::UndoLots { index } => at(all, index)?.undo_lots(),
+        Call::StandingsAfter { index, rounds } => return Ok(json!(at(all, index)?.standings_after(rounds))),
+        Call::Explain { index, number, tie, rounds } => return Ok(json!(at(all, index)?.explain(number, tie, rounds))),
         Call::Export { index, kind } => {
             let t = at(all, index)?;
             let (text, extension) = t.export(&kind)?;

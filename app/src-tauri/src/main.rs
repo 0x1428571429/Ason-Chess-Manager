@@ -7,7 +7,7 @@ mod store;
 
 use std::{fs, path::Path};
 
-use op_core::{Card, Form, View, ByeRules, ByeType, Repair, Check, Error, GameResult, Info, Player, System, TieBreakSpec, Tournament};
+use op_core::{Detail, Ranking, Scoring, Standing, Card, Form, View, ByeRules, ByeType, Repair, Check, Error, GameResult, Info, Player, System, TieBreakSpec, Tournament};
 use store::Store;
 use tauri::{Manager, State, WebviewUrl, WebviewWindowBuilder};
 
@@ -135,6 +135,40 @@ fn set_options(
         t.set_options(info, rounds, cycles, protect_club, accelerated, tie_breaks, rate_special);
         Ok(())
     })
+}
+
+#[tauri::command(async)]
+fn set_ranking(store: State<Store>, index: usize, scoring: Scoring, ranking: Ranking) -> Reply {
+    store.edit(index, |t| {
+        (t.scoring, t.ranking) = (scoring, ranking);
+        Ok(())
+    })
+}
+
+#[tauri::command(async)]
+fn draw_lots(store: State<Store>, index: usize, at: u64, seed: u64) -> Reply {
+    store.edit(index, |t| {
+        t.draw_lots(at, seed);
+        Ok(())
+    })
+}
+
+#[tauri::command(async)]
+fn undo_lots(store: State<Store>, index: usize) -> Reply {
+    store.edit(index, |t| {
+        t.undo_lots();
+        Ok(())
+    })
+}
+
+#[tauri::command(async)]
+fn standings_after(store: State<Store>, index: usize, rounds: u32) -> Result<Vec<Standing>, String> {
+    store.read(index, |t| t.standings_after(rounds))
+}
+
+#[tauri::command(async)]
+fn explain(store: State<Store>, index: usize, number: u32, tie: usize, rounds: u32) -> Result<Vec<Detail>, String> {
+    store.read(index, |t| t.explain(number, tie, rounds))
 }
 
 // Not async: saves must land in the order they were made.
@@ -368,6 +402,11 @@ fn main() {
             withdraw,
             reinstate,
             set_bye_rules,
+            set_ranking,
+            draw_lots,
+            undo_lots,
+            standings_after,
+            explain,
             leave_paired_round,
             verify_result,
             correct_result,

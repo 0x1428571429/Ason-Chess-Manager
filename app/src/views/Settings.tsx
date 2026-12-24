@@ -1,4 +1,7 @@
-import { TIE_BREAKS, type ByeRules, type TieBreak, type Tournament } from '../lib/api';
+import { points, type ByeRules, type Scoring, type Tournament } from '../lib/api';
+import { isFide, presetOf, sameList, SCORINGS } from '../lib/ties';
+import { TieBreaks } from './TieBreaks';
+import { Translated, type Asked } from '../components/Ask';
 import type { Key, Translate } from '../lib/i18n';
 import type { ViewProps } from './Players';
 import { useState } from 'react';
@@ -51,12 +54,59 @@ function ByeSettings({ t, tournament }: { t: Translate; tournament: Tournament }
   );
 }
 
+/** What a result is worth; values are typed in points and kept in halves. */
+function ScoringSettings({ t, value, onChange }: { t: Translate; value: Scoring; onChange: (value: Scoring) => void }) {
+  const [custom, setCustom] = useState(presetOf(value) === 'custom');
+  const field = (key: keyof Scoring, label: Key, shown: number) => (
+    <label key={key}>{t(label)}
+      <input name={key} type="number" min={0} max={20} step={0.5} value={shown / 2} onChange={(e) => onChange({ ...value, [key]: Math.round(Number(e.target.value) * 2) })} />
+    </label>
+  );
+  return (
+    <fieldset>
+      <legend>{t('scoringTitle')}</legend>
+      <label>{t('scoringTitle')}
+        <select name="scoring" value={custom ? 'custom' : presetOf(value)} onChange={(e) => {
+          const preset = SCORINGS.find((s) => s.value === e.target.value);
+          setCustom(!preset);
+          if (preset) onChange(preset.scoring);
+        }}>
+          {SCORINGS.map((s) => <option key={s.value} value={s.value}>{[s.scoring.win, s.scoring.draw, s.scoring.loss].map((n) => points(n / 2)).join(' / ')}</option>)}
+          <option value="custom">{t('scoringCustom')}</option>
+        </select>
+      </label>
+      {custom && [
+        field('win', 'scoreWin', value.win), field('draw', 'scoreDraw', value.draw), field('loss', 'scoreLoss', value.loss),
+        field('forfeitWin', 'scoreForfeitWin', value.forfeitWin ?? value.win), field('forfeitLoss', 'scoreForfeitLoss', value.forfeitLoss ?? value.loss),
+      ]}
+    </fieldset>
+  );
+}
+
 export function Settings({ t, index, tournament, run, exportFile, onDelete }: ViewProps & { onDelete: () => void }) {
   const [question, setQuestion] = useState<Question>();
+  const [ties, setTies] = useState(tournament.tieBreakList.concat(tournament.droppedTieBreaks));
+  const [scoring, setScoring] = useState(tournament.scoring);
+  const [asked, setAsked] = useState<Asked>();
   const cancel = (cancelled: boolean) => void run('set_cancelled', { index, cancelled });
+  /** Asks before a change that moves places already published. */
+  const confirmed = (title: Key) => new Promise<boolean>((done) => {
+    const answer = (yes: boolean) => () => { setAsked(undefined); done(yes); };
+    setAsked({ title: [title], choices: [{ label: 'confirmChange', run: answer(true) }, { label: 'back', run: answer(false) }] });
+  });
   const save = async (form: HTMLFormElement) => {
     const data = new FormData(form);
     const text = (key: string) => String(data.get(key) ?? '');
+    const shown = tournament.tieBreakList.concat(tournament.droppedTieBreaks);
+    const tiesChanged = !sameList(ties, shown);
+    const scoringChanged = JSON.stringify(scoring) !== JSON.stringify(tournament.scoring);
+    const played = tournament.rounds.some((r) => r.boards.some((b) => b.result !== null));
+    if (tiesChanged && played && !await confirmed('tieChangeWarning')) return;
+    if (scoringChanged && tournament.rounds.length && !await confirmed('scoringChangeWarning')) return;
+    const ranking = { sharedPlaces: text('levelPlayers') === 'shared', unrated: text('unrated') === 'value' ? Number(text('unratedValue') || 1000) : null };
+    if (scoringChanged || JSON.stringify(ranking) !== JSON.stringify(tournament.ranking)) {
+      if (!await run('set_ranking', { index, scoring, ranking })) return;
+    }
     if (text('name') !== tournament.name && !await run('rename_tournament', { index, name: text('name') })) return;
     void run('set_options', {
       index,
@@ -66,7 +116,8 @@ export function Settings({ t, index, tournament, run, exportFile, onDelete }: Vi
       protectClub: data.get('protectClub') === 'on',
       accelerated: tournament.rounds.length > 0 ? tournament.accelerated : data.get('accelerated') === 'on',
       rateSpecial: data.get('rateSpecial') === 'on',
-      tieBreaks: [0, 1, 2, 3, 4, 5].map((i) => text(`tie${i}`) as TieBreak).filter(Boolean),
+      // Untouched, the list stays the system's own.
+      tieBreaks: tiesChanged ? ties : tournament.tieBreaks,
     });
     if (tournament.system !== 'swiss') return;
     const rules: ByeRules = {
@@ -98,17 +149,25 @@ export function Settings({ t, index, tournament, run, exportFile, onDelete }: Vi
         )}
         {tournament.system === 'swiss' && <ByeSettings t={t} tournament={tournament} />}
         <label className="check"><input name="rateSpecial" type="checkbox" defaultChecked={tournament.rateSpecial} />{t('rateSpecial')}</label>
+        <ScoringSettings t={t} value={scoring} onChange={setScoring} />
+        <TieBreaks t={t} system={tournament.system} list={ties} onChange={setTies} />
         <fieldset>
-          <legend>{t('tieBreakOrder')}</legend>
-          {[0, 1, 2, 3, 4, 5].map((i) => (
-            <label key={i}>{i + 1}
-              <select name={`tie${i}`} defaultValue={tournament.tieBreakList[i] ?? ''}>
-                <option value="">–</option>
-                {TIE_BREAKS.map((key) => <option key={key} value={key}>{t(key)}</option>)}
-              </select>
-            </label>
-          ))}
+          <legend>{t('rankingTitle')}</legend>
+          <label>{t('levelPlayers')}
+            <select name="levelPlayers" defaultValue={tournament.ranking.sharedPlaces ? 'shared' : 'lots'}>
+              <option value="lots">{t('drawLots')}</option>
+              <option value="shared">{t('sharedPlace')}</option>
+            </select>
+          </label>
+          <label>{t('unratedPlayers')}
+            <select name="unrated" defaultValue={tournament.ranking.unrated === null ? 'drop' : 'value'}>
+              <option value="drop">{t('dropRating')}</option>
+              <option value="value">{t('countAs')}</option>
+            </select>
+          </label>
+          <label>{t('rating')}<input name="unratedValue" type="number" min={1} max={3000} defaultValue={tournament.ranking.unrated ?? 1000} /></label>
         </fieldset>
+        {!isFide(scoring) && <p className="note">{t('notFideScoring')}</p>}
         <Btn variant="primary" type="submit">{t('save')}</Btn>
       </form>
       <h2>{t('exportTitle')}</h2>
@@ -126,6 +185,7 @@ export function Settings({ t, index, tournament, run, exportFile, onDelete }: Vi
         <Btn variant="danger-soft" onClick={() => setQuestion({ text: 'confirmDelete', n: tournament.name, action: 'deleteTournament', run: onDelete })}>{t('deleteTournament')}</Btn>
       </div>
       {question && <Confirm t={t} question={question} onClose={() => setQuestion(undefined)} />}
+      {asked && <Translated t={t} asked={asked} />}
     </section>
   );
 }

@@ -5,11 +5,22 @@ export type GameResult = 'whiteWins' | 'draw' | 'blackWins' | 'whiteForfeitWin' 
   | 'whiteWinUnrated' | 'drawUnrated' | 'blackWinUnrated'
   | 'halfZero' | 'zeroHalf' | 'zeroZero' | 'adjourned';
 export type ByeType = 'pairing' | 'full' | 'half' | 'zero';
-export const TIE_BREAKS = [
-  'buchholz', 'buchholzCut1', 'sonnebornBerger', 'directEncounter', 'wins', 'gamesWon', 'gamesWithBlack',
-  'winsWithBlack', 'progressive', 'koya', 'averageOpponentRating', 'performance',
+/** The groups the picker shows; team codes wait for team events. */
+export const CODE_GROUPS = [
+  { group: 'groupGames', codes: ['DE', 'WIN', 'WON', 'BPG', 'BWG'] },
+  { group: 'groupOwn', codes: ['PS', 'REP', 'STD', 'TPN'] },
+  { group: 'groupOpponents', codes: ['BH', 'AOB', 'FB', 'SB', 'KS'] },
+  { group: 'groupRating', codes: ['ARO', 'TPR', 'PTP', 'APRO', 'APPO', 'RTNG'] },
+  { group: 'groupHand', codes: ['MANUAL', 'PLAYOFF'] },
 ] as const;
-export type TieBreak = (typeof TIE_BREAKS)[number];
+export type Code = (typeof CODE_GROUPS)[number]['codes'][number];
+export type Modifier = 'NONE' | 'C1' | 'C2' | 'M1' | 'M2';
+/** The same as `op_core::TieBreakSpec`; `limit` is in half points. */
+export interface TieBreak { code: Code; modifier: Modifier; reverse?: boolean; forfeits?: boolean; limit?: number }
+/** In half points. */
+export interface Scoring { win: number; draw: number; loss: number; forfeitWin: number | null; forfeitLoss: number | null }
+export interface Ranking { sharedPlaces: boolean; unrated: number | null }
+export interface Detail { round: number; opponent: number | null; base: number; value: number; cut: boolean; rule: string | null }
 export interface Player {
   name: string; rating: number | null; fideId: number | null; title: string; federation: string;
   birth: string; sex: string; club: string; contact: string; withdrawnFromRound?: number; enteredAtRound?: number; rrWithdrawalCounts?: boolean; requested: Record<string, ByeType>; answers: Record<string, string>; paid: boolean; present: boolean; reference: string;
@@ -30,10 +41,11 @@ export interface Info {
   organizer: string; arbiter: string; city: string; federation: string;
   startDate: string; endDate: string; timeControl: string; prizes: string;
 }
-export interface Standing { rank: number; number: number; points: number; values: number[] }
+export interface Standing { rank: number; number: number; points: number; values: number[]; tied: boolean }
 export interface Tournament {
   name: string; info: Info; system: System; roundsPlanned: number; cycles: number; protectClub: boolean; accelerated: boolean; rateSpecial: boolean;
-  tieBreaks: TieBreak[]; tieBreakList: TieBreak[];
+  tieBreaks: TieBreak[]; tieBreakList: TieBreak[]; droppedTieBreaks: TieBreak[];
+  scoring: Scoring; ranking: Ranking; lots?: { at: number; groups: number[][] } | null;
   players: Player[]; rounds: Round[]; standings: Standing[]; cancelled: boolean;
   registrations: Player[];
   /** Per player, the points of each finished round. */

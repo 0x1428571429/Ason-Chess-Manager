@@ -1,4 +1,5 @@
 import { boardNumber } from '../lib/seats';
+import { isFide } from '../lib/ties';
 import { useCallback, useState } from 'react';
 import { RESULTS, shownResult, type ByeType, type GameResult } from '../lib/api';
 import type { ViewProps } from './Players';
@@ -67,6 +68,7 @@ export function Rounds({ t, index, tournament, run, onEnter }: ViewProps & { onE
     <section className={sheet ? 'printing-sheet' : undefined}>
       <h2 className="print-only">{tournament.name} · {t('round', round + 1)}</h2>
       {summary}
+      {!isFide(tournament.scoring) && <p className="hint">{t('notFideScoring')}</p>}
       <div className="toolbar">
         {tournament.rounds.map((_, i) => (
           <Btn key={i} selected={i === round} onClick={() => setRound(i)}>{t('round', i + 1)}</Btn>
