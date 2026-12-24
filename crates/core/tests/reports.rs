@@ -1,5 +1,7 @@
 //! Lists, printing and export (spec S13): the [R] cases.
 
+mod fx;
+
 use std::collections::BTreeMap;
 
 use op_core::reports::{Format, Item, List, Request, LISTS};
@@ -60,7 +62,7 @@ fn unzip(bytes: &[u8]) -> BTreeMap<String, String> {
 }
 
 #[test]
-fn t01_every_list_comes_out_in_every_format() {
+fn s13_t01_every_list_comes_out_in_every_format() {
     for system in [System::Swiss, System::RoundRobin] {
         let t = event(system);
         for list in LISTS {
@@ -75,21 +77,21 @@ fn t01_every_list_comes_out_in_every_format() {
             assert!(t.report(&request, Format::Text).text.lines().count() > 2, "{list:?}");
             assert!(t.report(&request, Format::Csv).text.starts_with('\u{feff}'), "{list:?}");
             let files = unzip(&t.report(&request, Format::Xlsx).bytes);
-            assert!(files.contains_key("[Content_Types].xml") && files["xl/worksheets/sheet1.xml"].contains("<row r=\"2\""), "{list:?}");
+            assert!(files.contains_key("[Content_Types].xml") && files["xl/worksheets/sheet2.xml"].contains("<row r=\"2\""), "{list:?}");
         }
     }
 }
 
 #[test]
-fn t05_points_in_a_spreadsheet_are_numbers() {
+fn s13_t05_points_in_a_spreadsheet_are_numbers() {
     let t = event(System::Swiss);
     let request = request(List::Standings);
     let table = t.report_table(&request, &request.items[0]);
     let at = table.columns.iter().position(|c| c.key == "points").unwrap();
-    let sheet = &unzip(&t.report(&request, Format::Xlsx).bytes)["xl/worksheets/sheet1.xml"];
+    let sheet = &unzip(&t.report(&request, Format::Xlsx).bytes)["xl/worksheets/sheet2.xml"];
     let column = (b'A' + at as u8) as char;
     for (i, row) in t.standings().iter().enumerate() {
-        assert!(sheet.contains(&format!("<c r=\"{column}{}\"><v>{}</v></c>", i + 2, row.points)));
+        assert!(sheet.contains(&format!("<c r=\"{column}{}\" s=\"3\"><v>{}</v></c>", i + 2, row.points)));
     }
 }
 
@@ -100,11 +102,11 @@ fn t_c_82_every_tie_break_in_csv_and_excel_with_the_unplayed_rule() {
     let request = request(List::Standings);
     let csv = t.report(&request, Format::Csv).text;
     let note = "# Tie-breaks: Buchholz Cut 1, Buchholz, Sonneborn-Berger, wins; unplayed games as in FIDE C.07 article 16.4.1";
-    assert_eq!(csv.trim_start_matches('\u{feff}').lines().next(), Some(note));
-    let lines: Vec<Vec<&str>> = csv.lines().skip(1).map(|l| l.split(',').collect()).collect();
+    assert_eq!(csv.trim_end().lines().last().map(|l| l.trim_matches('"')), Some(note.trim_start_matches("# ")));
+    let lines: Vec<Vec<&str>> = csv.trim_start_matches('\u{feff}').lines().map(|l| l.split(',').collect()).collect();
     let first = lines[0].iter().position(|&h| h == "BH-C1").unwrap();
     assert_eq!(&lines[0][first..], ["BH-C1", "BH", "SB", "WIN"]);
-    let sheet = &unzip(&t.report(&request, Format::Xlsx).bytes)["xl/worksheets/sheet1.xml"];
+    let sheet = &unzip(&t.report(&request, Format::Xlsx).bytes)["xl/worksheets/sheet2.xml"];
     for head in ["BH-C1", "BH", "SB", "WIN"] {
         assert!(sheet.contains(&format!(">{head}</t>")));
     }
@@ -113,7 +115,7 @@ fn t_c_82_every_tie_break_in_csv_and_excel_with_the_unplayed_rule() {
         let shown: Vec<String> = row.values.iter().map(|v| format!("{v}")).collect();
         assert_eq!(&lines[i + 1][first..], shown.as_slice());
         for (j, value) in row.values.iter().enumerate() {
-            assert!(sheet.contains(&format!("<c r=\"{}{}\"><v>{value}</v></c>", (b'A' + (first + j) as u8) as char, i + 2)));
+            assert!(sheet.contains(&format!("<c r=\"{}{}\" s=\"4\"><v>{value}</v></c>", (b'A' + (first + j) as u8) as char, i + 2)));
         }
     }
     // Without comments the file starts with the headings.
@@ -125,7 +127,8 @@ fn t_c_82_every_tie_break_in_csv_and_excel_with_the_unplayed_rule() {
     t.set_tie_breaks(vec![direct]);
     let html = t.report(&request, Format::Html).text;
     assert!(html.contains("Tie-breaks: direct encounter (forfeits count)") && !html.contains("16.4.1"));
-    assert_eq!(op_core::exchange::parse_players(&csv).iter().filter(|p| p.name.starts_with('#')).count(), 0);
+    let read = op_core::exchange::parse_players(&csv);
+    assert!(read.len() == 12 && read.iter().all(|p| !p.name.contains("Tie-breaks")), "{read:?}");
     assert!(event(System::RoundRobin).report(&request, Format::Csv).text.contains("real opponent"));
 }
 
@@ -280,7 +283,7 @@ fn templates_change_the_paper() {
     pack.items.push(Item::new(List::Standings));
     pack.items.push(Item::new(List::CrossTable));
     assert_eq!(t.report(&pack, Format::Html).pages, 3);
-    assert_eq!(unzip(&t.report(&pack, Format::Xlsx).bytes).keys().filter(|k| k.contains("sheets/sheet")).count(), 3);
+    assert_eq!(unzip(&t.report(&pack, Format::Xlsx).bytes).keys().filter(|k| k.contains("sheets/sheet")).count(), 4);
 }
 
 #[test]
@@ -312,4 +315,192 @@ fn the_categories_offered_are_the_ones_that_select() {
 fn born_2014_in_2027_is_under_14() {
     assert_eq!(op_core::reports::age_group("2014-09-15", 2027), "U14");
     assert_eq!(op_core::reports::age_group("2014-09-15", 2026), "U12");
+}
+
+/// FX-02 after round 5 with the tie-breaks of S13-N02, and the Chinese words.
+fn ranking_of_fx02() -> (Tournament, Request) {
+    let mut t = fx::fx02_at(5);
+    t.tie_breaks = vec![TieBreakSpec { modifier: Modifier::C1, ..TieBreakSpec::new(Code::BH) }, TieBreakSpec::new(Code::BH), TieBreakSpec::new(Code::DE)];
+    let mut ask = request(List::Standings);
+    ask.labels.extend([
+        ("note.tieBreaks", "破同分："), ("note.separator", "、"), ("note.joiner", "；"),
+        ("note.unplayedSwiss", "未赛对局按 FIDE C.07 第 16.4.1 条处理"), ("tie.DE", "直接对局"),
+        ("info.sheet", "赛事信息"), ("info.name", "赛事名"), ("info.place", "地点"), ("info.dates", "起止日期"),
+        ("info.organizer", "主办方"), ("info.arbiter", "总裁判"), ("info.rounds", "轮数"), ("info.scoring", "计分制"),
+        ("info.tieBreaks", "破同分顺序"), ("info.software", "生成软件与版本"), ("info.time", "生成时间"), ("footer.page", "第 {n} 页 / 共 {m} 页"),
+    ].map(|(k, v)| (k.to_string(), v.to_string())));
+    (ask.version, ask.zone) = ("1.4.2".into(), "UTC+4".into());
+    (t, ask)
+}
+
+const NOTE: &str = "破同分：Buchholz Cut 1、Buchholz、直接对局；未赛对局按 FIDE C.07 第 16.4.1 条处理";
+
+/// The texts and numbers of one sheet, row by row.
+fn cells(sheet: &str) -> Vec<Vec<(String, usize, String)>> {
+    let between = |s: &str, from: &str, to: &str| s.split_once(from).and_then(|(_, rest)| rest.split_once(to)).map_or(String::new(), |(v, _)| v.to_owned());
+    sheet.split("<row ").skip(1).map(|row| {
+        row.split("</row>").next().unwrap().split("<c ").skip(1).map(|c| {
+            let value = if c.contains("<is>") { between(c, "preserve\">", "</t>") } else { between(c, "<v>", "</v>") };
+            (between(c, "r=\"", "\""), between(c, "s=\"", "\"").parse().unwrap(), value)
+        }).collect()
+    }).collect()
+}
+
+#[test]
+fn s13_n02_the_csv_and_the_workbook_end_with_the_tie_break_line() {
+    let (t, ask) = ranking_of_fx02();
+    let csv = t.report(&ask, Format::Csv).text;
+    assert_eq!(csv.trim_end().lines().last().unwrap(), NOTE);
+    let book = unzip(&t.report(&ask, Format::Xlsx).bytes);
+    let rows = cells(&book["xl/worksheets/sheet2.xml"]);
+    assert_eq!(rows.last().unwrap()[0].2, NOTE);
+}
+
+#[test]
+fn s13_n25_the_workbook_opens_with_the_event_and_keeps_the_ranking_heading() {
+    let (mut t, ask) = ranking_of_fx02();
+    (t.info.city, t.info.organizer, t.info.arbiter) = ("Dubai".into(), "Harbour Club".into(), "Ines Arbiter".into());
+    (t.info.start_date, t.info.end_date) = ("2026-12-20".into(), "2026-12-24".into());
+    let book = unzip(&t.report(&ask, Format::Xlsx).bytes);
+    assert!(book["xl/workbook.xml"].contains("<sheet name=\"赛事信息\" sheetId=\"1\""));
+    let facts = cells(&book["xl/worksheets/sheet1.xml"]);
+    let labels: Vec<&str> = facts.iter().map(|r| r[0].2.as_str()).collect();
+    assert_eq!(labels, ["赛事名", "地点", "起止日期", "主办方", "总裁判", "轮数", "计分制", "破同分顺序", "生成软件与版本", "生成时间"]);
+    let value = |row: usize| facts[row][1].2.as_str();
+    assert_eq!((value(0), value(1), value(3), value(4)), (t.name.as_str(), "Dubai", "Harbour Club", "Ines Arbiter"));
+    // Two date cells: 2026-12-20 is day 46376 of the spreadsheet's calendar.
+    assert_eq!((value(2), facts[2][2].2.as_str(), facts[2][1].1), ("46376", "46380", 5));
+    assert_eq!((value(6), value(7)), ("1-½-0", "Buchholz Cut 1、Buchholz、直接对局"));
+    assert_eq!((value(8), value(9)), ("Ason Chess Manager 1.4.2", "2026-05-02 18:00 UTC+4"));
+
+    let sheet = &book["xl/worksheets/sheet2.xml"];
+    let rows = cells(sheet);
+    let header: Vec<&str> = rows[0].iter().map(|c| c.0.as_str()).collect();
+    assert!(rows[0].iter().all(|c| c.1 == 1), "the header is bold: {header:?}");
+    assert!(book["xl/styles.xml"].contains("<font><b/>"));
+    // Frozen at E2: rank, number, title and name stay; the header stays.
+    assert!(sheet.contains("<pane xSplit=\"4\" ySplit=\"1\" topLeftCell=\"E2\" activePane=\"bottomRight\" state=\"frozen\"/>"), "{sheet}");
+    let players = t.players.len();
+    let last = (b'A' + rows[0].len() as u8 - 1) as char;
+    assert!(sheet.contains(&format!("<autoFilter ref=\"A1:{last}{}\"/>", players + 1)), "{sheet}");
+}
+
+#[test]
+fn s13_n26_each_column_has_the_kind_and_format_of_its_figures() {
+    let (mut t, mut ask) = ranking_of_fx02();
+    for p in &mut t.players {
+        p.club = format!("00{}", p.fide_id.unwrap() % 100);
+        p.birth = "2015-03-09".into();
+    }
+    ask.items[0].columns = ["rank", "number", "name", "federation", "rating", "fideId", "club", "birth", "points", "ties"].map(str::to_owned).to_vec();
+    ask.items[0].list = List::StartingList;
+    ask.items[0].columns = ["number", "name", "federation", "rating", "fideId", "club", "birth"].map(str::to_owned).to_vec();
+    let start = unzip(&t.report(&ask, Format::Xlsx).bytes);
+    let row = cells(&start["xl/worksheets/sheet2.xml"]).swap_remove(1);
+    let styles: Vec<usize> = row.iter().map(|c| c.1).collect();
+    // "0", text, text, "0", "0", text, date.
+    assert_eq!(styles, [2, 0, 0, 2, 2, 0, 5], "{row:?}");
+    let xml = &start["xl/worksheets/sheet2.xml"];
+    for c in &row {
+        let text = [1, 2, 5].contains(&row.iter().position(|x| x == c).unwrap());
+        assert_eq!(xml.contains(&format!("<c r=\"{}\" s=\"{}\" t=\"inlineStr\">", c.0, c.1)), text, "{c:?}");
+    }
+    assert!(row[5].2.starts_with("00"), "leading zeros stay: {row:?}");
+    assert_eq!(row[6].2, "42072", "2015-03-09 as a day");
+
+    let (t, ask) = ranking_of_fx02();
+    let book = unzip(&t.report(&ask, Format::Xlsx).bytes);
+    let rows = cells(&book["xl/worksheets/sheet2.xml"]);
+    let columns: Vec<&str> = rows[0].iter().map(|c| c.2.as_str()).collect();
+    let data = &rows[1];
+    // An empty cell is left out of the file, so cells are found by their column.
+    let at = |name: &str| {
+        let column = (b'A' + columns.iter().position(|c| *c == name).unwrap() as u8) as char;
+        data.iter().find(|c| c.0.starts_with(column)).unwrap().1
+    };
+    assert_eq!(at("Points"), 3, "{columns:?}");
+    // Every tie-break column is "0.00" unless the two had no direct game.
+    assert!(data.iter().filter(|c| c.1 == 4).count() >= 2, "{data:?}");
+    assert_eq!(data[0].1, 2);
+    let formats = &book["xl/styles.xml"];
+    for wanted in ["formatCode=\"0.0\"", "formatCode=\"yyyy-mm-dd\""] {
+        assert!(formats.contains(wanted));
+    }
+}
+
+#[test]
+fn s13_n27_columns_are_wide_enough_and_the_sheet_is_set_up_to_print() {
+    let (t, ask) = ranking_of_fx02();
+    let book = unzip(&t.report(&ask, Format::Xlsx).bytes);
+    let sheet = &book["xl/worksheets/sheet2.xml"];
+    let rows = cells(sheet);
+    let widths: Vec<f64> = sheet.split("<col ").skip(1).filter_map(|c| c.split_once("width=\"")?.1.split_once('"')?.0.parse().ok()).collect();
+    assert_eq!(widths.len(), rows[0].len());
+    for (i, width) in widths.iter().enumerate() {
+        let column = (b'A' + i as u8) as char;
+        let longest = rows[..=t.players.len()].iter().flatten().filter(|c| c.0.starts_with(column)).map(|c| c.2.chars().count()).max().unwrap();
+        let wanted = (longest as f64 * 1.1 + 2.0).clamp(6.0, 50.0);
+        assert!((width - wanted).abs() < 0.06 && *width >= longest.min(50) as f64, "column {column}: {width} for {longest}");
+    }
+    assert!(!sheet.contains("mergeCell"));
+    assert!(book["xl/workbook.xml"].contains("<definedName name=\"_xlnm.Print_Titles\" localSheetId=\"1\">"));
+    assert!(book["xl/workbook.xml"].contains("$1:$1</definedName>"));
+    assert!(sheet.contains("<pageSetUpPr fitToPage=\"1\"/>") && sheet.contains("fitToWidth=\"1\" fitToHeight=\"0\""));
+    assert!(sheet.contains("<oddFooter>&amp;C第 &amp;P 页 / 共 &amp;N 页</oddFooter>"), "{sheet}");
+    assert!(book["xl/styles.xml"].contains("<name val=\"Noto Sans\"/>"));
+}
+
+#[test]
+fn s13_b14_a_very_long_text_wraps_in_a_column_of_fifty() {
+    let (mut t, mut ask) = ranking_of_fx02();
+    t.players[0].club = "x".repeat(60);
+    ask.items[0].list = List::StartingList;
+    ask.items[0].columns = ["number", "club"].map(str::to_owned).to_vec();
+    let book = unzip(&t.report(&ask, Format::Xlsx).bytes);
+    let sheet = &book["xl/worksheets/sheet2.xml"];
+    assert!(sheet.contains("<col min=\"2\" max=\"2\" width=\"50.0\""), "{sheet}");
+    let rows = cells(sheet);
+    // Style 6 and up are the wrapping ones.
+    assert!(rows[1][1].1 >= 6 && rows[1][0].1 < 6, "{:?}", rows[1]);
+    assert!(book["xl/styles.xml"].contains("wrapText=\"1\""));
+}
+
+#[test]
+fn s13_b15_sheet_names_are_cut_to_31_and_never_twice() {
+    let (t, mut ask) = ranking_of_fx02();
+    let long = "An exceedingly long sheet name1234X";
+    assert_eq!(long.chars().count(), 35);
+    ask.labels.insert("list.standings".into(), long.into());
+    ask.items.push(ask.items[0].clone());
+    let book = unzip(&t.report(&ask, Format::Xlsx).bytes);
+    let names: Vec<&str> = book["xl/workbook.xml"].split("<sheet name=\"").skip(1).map(|s| s.split('"').next().unwrap()).collect();
+    assert_eq!(names[1], long.chars().take(31).collect::<String>());
+    assert!(names[2].ends_with(" (2)") && names[2].chars().count() <= 31, "{names:?}");
+}
+
+#[test]
+fn s13_n28_the_csv_is_utf8_with_crlf_dots_and_quotes() {
+    let (mut t, ask) = ranking_of_fx02();
+    t.players[0].name = "Li, Wei".into();
+    let out = t.report(&ask, Format::Csv);
+    assert!(out.bytes.starts_with(&[0xEF, 0xBB, 0xBF]) || out.text.starts_with('\u{FEFF}'));
+    let text = out.text.trim_start_matches('\u{FEFF}');
+    assert_eq!(text.matches('\n').count(), text.matches("\r\n").count());
+    assert!(text.contains("\"Li, Wei\""), "{text}");
+    // Half points use a dot, whatever the reader's language.
+    assert!(text.contains(".5,") && !text.contains(",5\r"), "{text}");
+}
+
+#[test]
+fn s13_b12_the_last_page_of_a_list_has_three_rows_at_least() {
+    let t = event(System::Swiss);
+    let mut ask = request(List::StartingList);
+    let fits = |ask: &Request| t.report(ask, Format::Html).pages;
+    for per_page in 4..=8u32 {
+        ask.items[0].layout.rows_per_page = per_page;
+        let html = t.report(&ask, Format::Html).text;
+        let last = html.rsplit("<section class=\"page").next().unwrap();
+        let rows = last.split("<tbody>").nth(1).unwrap().matches("<tr").count();
+        assert!(rows >= 3, "{per_page} rows a page, {} pages: {rows} on the last", fits(&ask));
+    }
 }

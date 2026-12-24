@@ -3,7 +3,7 @@ import type { Tournament } from '../lib/api';
 import { invoke } from '../lib/api';
 import type { Key, Language, Translate } from '../lib/i18n';
 import {
-  catalog, CARDS, columnName, columnsFor, keepColumns, keepLayout, keepOptions, keepPack, layoutFor, LIST_NAMES, make,
+  blurryLogo, catalog, CARDS, columnName, columnsFor, keepColumns, keepLayout, keepOptions, keepPack, layoutFor, LIST_NAMES, make,
   OF_A_RANKING, OF_A_ROUND, options, packFor, PACKS, presetColumns, printPages, save,
   type Catalog, type Item, type Layout, type List, type Made, type Output, type Pack,
 } from '../lib/print';
@@ -115,6 +115,7 @@ export function PrintCenter({ t, language, index, tournament, ask, onClose, onOu
   const [known, setKnown] = useState<Catalog>();
   const [printer, setPrinter] = useState(true);
   const [made, setMade] = useState<Made>();
+  const [blurry, setBlurry] = useState(false);
   const [page, setPage] = useState(1);
   const [working, setWorking] = useState(false);
   const [saved, setSaved] = useState('');
@@ -153,6 +154,13 @@ export function PrintCenter({ t, language, index, tournament, ask, onClose, onOu
   // `key` stands for everything the pages are made of.
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key, page, index]);
+
+  const logos = items().flatMap((item) => [item.layout!.logoLeft, item.layout!.logoRight]).filter(Boolean).join('\n');
+  useEffect(() => {
+    let current = true;
+    void Promise.all(logos.split('\n').map(blurryLogo)).then((found) => { if (current) setBlurry(found.includes(true)); });
+    return () => { current = false; };
+  }, [logos]);
 
   const change = (next: Partial<Layout>) => {
     setLayout({ ...layout, ...next });
@@ -281,6 +289,7 @@ export function PrintCenter({ t, language, index, tournament, ask, onClose, onOu
               <input type="number" min={1} max={99} value={copies} disabled={output !== 'printer'}
                 onChange={(e) => setCopies(Math.max(1, Math.min(99, Number(e.target.value) || 1)))} />
             </label>
+            {blurry && <p className="hint" role="status">{t('logoLow')}</p>}
             {empty && <p className="hint" role="status">{t(empty === 'players' ? 'noPlayersYet' : 'noPairingsYet', round || 1)}</p>}
             {error && <p className="error" role="alert">{error}</p>}
             {saved && <p className="hint" role="status">{t('saved')} {saved}</p>}

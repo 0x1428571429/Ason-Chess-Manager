@@ -453,13 +453,9 @@ fn ranked_cell(c: &Context, key: &str, rank: u32, row: &Standing, rated: &[(Opti
     }
 }
 
-/// How level players were separated, and what an unplayed game counted as.
-pub fn notes(t: &Tournament, r: &Request) -> Vec<String> {
-    let list = t.tie_break_list();
-    if list.is_empty() {
-        return Vec::new();
-    }
-    let names: Vec<String> = list.iter().map(|spec| {
+/// The tie-breaks in the reader's words, in the order they apply.
+pub fn tie_names(t: &Tournament, r: &Request) -> Vec<String> {
+    t.tie_break_list().iter().map(|spec| {
         let mut name = r.word(&format!("tie.{:?}", spec.code));
         if spec.label().contains('-') {
             name.push(' ');
@@ -470,7 +466,16 @@ pub fn notes(t: &Tournament, r: &Request) -> Vec<String> {
             name.push_str(&r.word("note.forfeitsCount"));
         }
         name
-    }).collect();
+    }).collect()
+}
+
+/// How level players were separated, and what an unplayed game counted as.
+pub fn notes(t: &Tournament, r: &Request) -> Vec<String> {
+    let list = t.tie_break_list();
+    if list.is_empty() {
+        return Vec::new();
+    }
+    let names = tie_names(t, r);
     let mut parts = vec![format!("{}{}", r.word("note.tieBreaks"), names.join(r.word("note.separator").as_str()))];
     let buchholz = list.iter().any(|s| matches!(s.code, Code::BH | Code::AOB | Code::FB | Code::SB));
     if t.system == System::Swiss && buchholz {

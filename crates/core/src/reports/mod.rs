@@ -121,11 +121,14 @@ pub struct Request {
     /// Today, "2026-12-24", and the time printed in the footer.
     pub date: String,
     pub time: String,
+    /// The time's zone, "UTC+4", and the program's version.
+    pub zone: String,
+    pub version: String,
     pub rtl: bool,
     pub copies: u32,
     /// A QR code as SVG, for headers that carry {qr}.
     pub qr: String,
-    /// A CSV file starts with the notes as comment lines.
+    /// A CSV file ends with the notes.
     pub comments: bool,
     /// The preview draws only the first pages; 0 draws all.
     pub max_pages: u32,
@@ -235,7 +238,7 @@ impl Tournament {
             Format::Html => (out.text, out.pages) = html::document(self, request, &tables),
             Format::Text => (out.text, out.extension) = (files::text(&tables), "txt"),
             Format::Csv => (out.text, out.extension) = (files::csv(&tables, request.comments), "csv"),
-            Format::Xlsx => (out.bytes, out.extension) = (files::xlsx(&tables), "xlsx"),
+            Format::Xlsx => (out.bytes, out.extension) = (files::xlsx(self, request, &tables), "xlsx"),
             Format::Catalog => (out.text, out.extension) = (catalog(self, request).to_string(), "json"),
         }
         out

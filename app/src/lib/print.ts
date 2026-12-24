@@ -166,7 +166,10 @@ export function words(t: Translate): Record<string, string> {
     'empty.players': 'noPlayersYet', 'empty.pairings': 'noPairingsYet',
     'note.tieBreaks': 'noteTieBreaks', 'note.separator': 'noteSeparator', 'note.joiner': 'noteJoiner', 'note.unplayedSwiss': 'noteUnplayedSwiss',
     'note.unplayedRoundRobin': 'noteUnplayedRoundRobin', 'note.forfeitsCount': 'countForfeits',
-    'footer.arbiter': 'footerArbiter', 'footer.printed': 'footerPrinted', 'footer.generatedBy': 'footerGenerated', 'card.signature': 'signature',
+    'footer.arbiter': 'signArbiter', 'footer.organizer': 'signOrganizer', 'footer.date': 'signDate', 'footer.made': 'footerMade',
+    'info.sheet': 'infoSheet', 'info.name': 'infoName', 'info.place': 'infoPlace', 'info.dates': 'infoDates', 'info.organizer': 'infoOrganizer',
+    'info.arbiter': 'infoArbiter', 'info.rounds': 'infoRounds', 'info.scoring': 'infoScoring', 'info.tieBreaks': 'infoTieBreaks',
+    'info.software': 'infoSoftware', 'info.time': 'infoTime', 'card.signature': 'signature',
     'cert.title': 'certificateTitle', 'cert.body': 'certificateBody',
   };
   for (const [name, key] of Object.entries(plain)) out[name] = t(key);
@@ -192,6 +195,24 @@ const today = () => {
 export const catalog = async (index: number) =>
   JSON.parse((await invoke<Made>('report', { index, request: { items: [], date: today() }, format: 'catalog' })).text) as Catalog;
 
+/** The clock the time was read from: "UTC+4", "UTC-3:30". */
+export function zone(when: Date) {
+  const minutes = -when.getTimezoneOffset();
+  const [hours, rest] = [Math.floor(Math.abs(minutes) / 60), Math.abs(minutes) % 60];
+  return `UTC${minutes < 0 ? '-' : '+'}${hours}${rest ? `:${String(rest).padStart(2, '0')}` : ''}`;
+}
+
+/** A bitmap logo too small to print sharply at the 12 mm a header gives it. */
+export async function blurryLogo(source: string) {
+  if (!source.startsWith('data:image/') || source.startsWith('data:image/svg')) return false;
+  const image = new Image();
+  image.src = source;
+  await image.decode().catch(() => {});
+  if (!image.naturalHeight) return false;
+  const millimetres = Math.min(12, (30 * image.naturalHeight) / image.naturalWidth);
+  return image.naturalHeight / (millimetres / 25.4) < 300;
+}
+
 export async function make(index: number, tournament: Tournament, t: Translate, language: Language, items: Item[],
   format: 'html' | 'text' | 'csv' | 'xlsx', more: { copies?: number; maxPages?: number; comments?: boolean } = {}) {
   const now = new Date();
@@ -207,7 +228,8 @@ export async function make(index: number, tournament: Tournament, t: Translate, 
     request: {
       items: full, labels: words(t),
       order: tournament.players.map((_, i) => i + 1).sort((a, b) => order.compare(tournament.players[a - 1].name, tournament.players[b - 1].name)),
-      date: today(), time: `${two(now.getHours())}:${two(now.getMinutes())}`,
+      date: today(), time: `${two(now.getHours())}:${two(now.getMinutes())}`, zone: zone(now),
+      version: import.meta.env?.VITE_APP_VERSION ?? '',
       rtl: language === 'ar', copies: more.copies ?? 1, maxPages: more.maxPages ?? 0, comments: more.comments ?? options().comments,
       qr: qrText ? await invoke<string>('qr_code', { text: qrText }) : '',
     },
