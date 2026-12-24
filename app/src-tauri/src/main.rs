@@ -14,6 +14,7 @@ use op_core::trf::{self, Points};
 use op_core::{file_name, TrfCheck};
 use store::Store;
 use op_core::reports::{Format, Output, Request};
+use op_core::prizes::PrizeTable;
 use tauri::{Manager, State, WebviewUrl, WebviewWindowBuilder};
 
 type Reply = Result<Vec<View>, String>;
@@ -310,6 +311,14 @@ fn swap_players(store: State<Store>, index: usize, a: u32, b: u32) -> Reply {
     store.edit(index, |t| t.swap_players(a, b))
 }
 
+#[tauri::command(async)]
+fn set_prize_table(store: State<Store>, index: usize, table: PrizeTable, excluded: Vec<u32>) -> Reply {
+    store.edit(index, |t| {
+        t.set_prizes(table, &excluded);
+        Ok(())
+    })
+}
+
 /// A list as pages, text, CSV or a spreadsheet.
 #[tauri::command(async)]
 fn report(store: State<Store>, index: usize, request: Request, format: Format) -> Result<Output, String> {
@@ -469,6 +478,7 @@ fn main() {
             withdraw,
             reinstate,
             set_bye_rules,
+            set_prize_table,
             set_ranking,
             draw_lots,
             undo_lots,

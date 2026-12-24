@@ -6,6 +6,7 @@ mod qr;
 
 use std::sync::Mutex;
 
+use op_core::prizes::PrizeTable;
 use op_core::trf::{self, Points};
 use op_core::{file_name, pgn, split, SplitBy, views, ByeRules, ByeType, Repair, Card, Form, Error, GameResult, History, Info, Player, Ranking, Scoring, System, TieBreakSpec, Tournament};
 use serde::Deserialize;
@@ -61,6 +62,7 @@ enum Call {
     Reinstate { index: usize, number: u32 },
     LeavePairedRound { index: usize, number: u32, kind: ByeType, withdraw: bool, repair: Repair, overrule: bool },
     SetByeRules { index: usize, rules: ByeRules },
+    SetPrizeTable { index: usize, table: PrizeTable, excluded: Vec<u32> },
     CorrectResult { index: usize, round: usize, board: usize, result: GameResult },
     SwapPlayers { index: usize, a: u32, b: u32 },
     DecideRegistration { index: usize, place: usize, accept: bool },
@@ -151,6 +153,7 @@ fn run(call: Call, all: &mut Vec<Tournament>) -> Result<Value, Error> {
             at(all, index)?.leave_paired_round(number, kind, withdraw, repair, overrule)?
         }
         Call::SetByeRules { index, rules } => at(all, index)?.set_bye_rules(rules)?,
+        Call::SetPrizeTable { index, table, excluded } => at(all, index)?.set_prizes(table, &excluded),
         Call::CorrectResult { index, round, board, result } => at(all, index)?.correct_result(round, board, result)?,
         Call::SwapPlayers { index, a, b } => at(all, index)?.swap_players(a, b)?,
         Call::DecideRegistration { index, place, accept } => at(all, index)?.decide_registration(place, accept)?,

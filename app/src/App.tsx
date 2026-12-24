@@ -354,7 +354,7 @@ export function App() {
                   .then((path) => { putOut(); setNotice({ key: 'saved', path }); setError(''); }, (e) => setError(String(e)));
                 if (tab === 'players') return <Players key={index} {...props} onAbsences={(number) => setAbsent({ number })} />;
                 if (tab === 'pairings') return <Rounds key={`${index}-${tournament.rounds.length}-${byHand}`} byHand={byHand > 0} {...props} onEnter={(round) => enterResults({ round, missing: false })} onPrint={openCenter} />;
-                if (tab === 'standings') return <Standings key={index} {...props} onPrint={openCenter} onCsv={csv} />;
+                if (tab === 'standings') return <Standings key={index} {...props} language={language} onSettings={() => setTab('settings')} onPrint={openCenter} onCsv={csv} />;
                 if (tab === 'invite') return <Invite key={index} {...props} {...{ language }} />;
                 if (tab === 'settings') return <Settings key={`${index}-${tournament.name}`} {...props} onDelete={() => void remove()} onImport={openFile} />;
                 return <ScreenSettings {...props} {...{ registering, setRegistering }} />;

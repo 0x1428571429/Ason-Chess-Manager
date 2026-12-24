@@ -328,3 +328,12 @@ td button.value { background: none; border: 0; padding: 0; font: inherit; color:
 .dropped, tr.cut td { color: var(--muted); }
 .ask table { margin-top: 8px; }
 .ask > div:has(table) { width: min(640px, 94vw); max-height: 80vh; overflow: auto; }
+
+/* Prizes (S12) */
+.settings .prize-editor { display: grid; gap: 8px; }
+.prize-editor .row, .prize-modes { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.prize-modes > span { width: 158px; }
+.prize-editor .row > input { flex: 1; min-width: 220px; }
+.prize-rows input:not([type]), .prize-rows input[inputmode] { width: 100%; min-width: 60px; }
+.prize-editor .scroll label.check { display: flex; }
+.derivation { white-space: pre-line; }

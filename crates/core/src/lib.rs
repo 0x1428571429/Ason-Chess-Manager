@@ -465,6 +465,8 @@ impl Tournament {
         if player.name.is_empty() {
             return Err(Error::EmptyName);
         }
+        // Set with the prize table, not with the player's details.
+        player.no_prize = self.player_mut(number)?.no_prize;
         *self.player_mut(number)? = player;
         if !self.started() {
             self.rank_players();

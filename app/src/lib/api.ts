@@ -1,3 +1,4 @@
+import type { PrizeTable } from './prizes';
 import { invoke } from '@tauri-apps/api/core';
 
 export type System = 'swiss' | 'roundRobin';
@@ -23,7 +24,7 @@ export interface Ranking { noTieBreaks?: boolean; sharedPlaces: boolean; unrated
 export interface Detail { round: number; opponent: number | null; base: number; value: number; cut: boolean; rule: string | null }
 export interface Player {
   name: string; latinName?: string; rating: number | null; fideId: number | null; title: string; federation: string;
-  birth: string; sex: string; club: string; contact: string; rankCorrection?: number | null; playoffPoints?: number | null; withdrawnFromRound?: number; enteredAtRound?: number; rrWithdrawalCounts?: boolean; requested: Record<string, ByeType>; answers: Record<string, string>; paid: boolean; present: boolean; reference: string;
+  birth: string; sex: string; club: string; contact: string; rankCorrection?: number | null; playoffPoints?: number | null; withdrawnFromRound?: number; noPrize?: boolean; enteredAtRound?: number; rrWithdrawalCounts?: boolean; requested: Record<string, ByeType>; answers: Record<string, string>; paid: boolean; present: boolean; reference: string;
 }
 export type Need = 'hidden' | 'optional' | 'required';
 /** The same names and defaults as `op_core::FIELDS`. */
@@ -72,6 +73,8 @@ export interface Tournament {
   /** Per player, the points of each finished round. */
   roundPoints: number[][];
   byeRules: ByeRules;
+  /** Absent until prizes are set. */
+  prizeTable?: PrizeTable;
   form: Form;
   card: CardStyle;
 }

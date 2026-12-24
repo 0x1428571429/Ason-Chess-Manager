@@ -6,6 +6,8 @@ import { Translated, type Asked } from '../components/Ask';
 import type { Key, Translate } from '../lib/i18n';
 import type { ViewProps } from './Players';
 import { useState } from 'react';
+import { NO_PRIZES } from '../lib/prizes';
+import { PrizeEditor } from './PrizeEditor';
 import { Confirm, type Question } from '../components/Confirm';
 import { Btn } from '../components/ui';
 
@@ -103,6 +105,9 @@ function ScoringSettings({ t, value, onChange }: { t: Translate; value: Scoring;
 }
 
 export function Settings({ t, index, tournament, run, exportFile, onDelete, onImport }: ViewProps & { onDelete: () => void; onImport: (file: File) => void }) {
+  const [prizes, setPrizes] = useState(() => tournament.prizeTable ?? NO_PRIZES);
+  const setAside = () => tournament.players.flatMap((p, i) => (p.noPrize ? [i + 1] : []));
+  const [excluded, setExcluded] = useState(setAside);
   const [importing, setImporting] = useState(false);
   const [pgnRound, setPgnRound] = useState('');
   const [forfeits, setForfeits] = useState(false);
@@ -154,6 +159,8 @@ export function Settings({ t, index, tournament, run, exportFile, onDelete, onIm
       reasons: JSON.parse(text('reasons') || '[]') as ByeRules['reasons'],
     };
     if ((Object.keys(rules) as (keyof ByeRules)[]).some((key) => JSON.stringify(rules[key]) !== JSON.stringify(tournament.byeRules[key]))) void run('set_bye_rules', { index, rules });
+    const before = tournament.prizeTable ?? NO_PRIZES;
+    if (JSON.stringify(prizes) !== JSON.stringify(before) || excluded.join() !== setAside().join()) void run('set_prize_table', { index, table: prizes, excluded });
   };
   return (
     <section>
@@ -165,7 +172,6 @@ export function Settings({ t, index, tournament, run, exportFile, onDelete, onIm
           </label>
         ))}
         <label className="tall">{t('deputyArbiters')}<textarea name="deputyArbiters" rows={2} defaultValue={tournament.info.deputyArbiters} /></label>
-        <label className="tall">{t('prizes')}<textarea name="prizes" rows={4} maxLength={500} placeholder={t('prizesHint')} defaultValue={tournament.info.prizes} /></label>
         {tournament.system === 'swiss' ? (
           <>
             <label>{t('rounds')}<input name="rounds" type="number" min={1} max={30} defaultValue={tournament.roundsPlanned} /></label>
@@ -176,6 +182,11 @@ export function Settings({ t, index, tournament, run, exportFile, onDelete, onIm
           <label>{t('cycles')}<input name="cycles" type="number" min={1} max={4} defaultValue={tournament.cycles} disabled={tournament.rounds.length > 0} /></label>
         )}
         {tournament.system === 'swiss' && <ByeSettings t={t} tournament={tournament} />}
+        <fieldset>
+          <legend>{t('prizeTab')}</legend>
+          <label className="tall">{t('prizes')}<textarea name="prizes" rows={4} maxLength={500} placeholder={t('prizesHint')} defaultValue={tournament.info.prizes} /></label>
+          <PrizeEditor t={t} tournament={tournament} table={prizes} onChange={setPrizes} excluded={excluded} onExcluded={setExcluded} />
+        </fieldset>
         <label className="check"><input name="rateSpecial" type="checkbox" defaultChecked={tournament.rateSpecial} />{t('rateSpecial')}</label>
         <ScoringSettings t={t} value={scoring} onChange={setScoring} />
         <TieBreaks t={t} system={tournament.system} list={ties} onChange={setTies} />

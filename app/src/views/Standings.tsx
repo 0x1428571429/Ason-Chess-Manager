@@ -3,6 +3,8 @@ import { invoke, points, type Detail, type Standing, type TieBreak, type Tournam
 import type { Translate } from '../lib/i18n';
 import { label, nameKey, params } from '../lib/ties';
 import { CrossTable } from './CrossTable';
+import { PrizeList } from './PrizeList';
+import type { Language } from '../lib/i18n';
 import type { List } from '../lib/print';
 import { usePage } from '../components/Pager';
 import type { ViewProps } from './Players';
@@ -47,7 +49,7 @@ function Explain({ t, tournament, index, number, tie, rounds, onClose }: {
   );
 }
 
-export function Standings({ t, index, tournament, run, exportFile, onPrint, onCsv }: ViewProps & { onPrint: (list: List, round?: number) => void; onCsv: () => void }) {
+export function Standings({ t, index, tournament, run, exportFile, onPrint, onCsv, language, onSettings, fail }: ViewProps & { onPrint: (list: List, round?: number) => void; onCsv: () => void; language: Language; onSettings: () => void }) {
   const finished = tournament.rounds.filter((r) => r.boards.every((b) => b.result !== null)).length;
   const entered = tournament.rounds.at(-1)?.boards.filter((b) => b.result !== null).length ?? 0;
   const provisional = tournament.rounds.length > finished && entered > 0;
@@ -68,7 +70,22 @@ export function Standings({ t, index, tournament, run, exportFile, onPrint, onCs
   const [crossed, setCrossed] = useState(false);
   const [explained, setExplained] = useState<{ number: number; tie: number }>();
   const adjourned = tournament.rounds.reduce((sum, r) => sum + r.boards.filter((b) => b.result === 'adjourned').length, 0);
-  const toggle = <Btn selected={crossed} onClick={() => setCrossed(!crossed)}>{t('crossTable')}</Btn>;
+  const [prized, setPrized] = useState(false);
+  const toggle = (
+    <>
+      <Btn selected={crossed} onClick={() => { setCrossed(!crossed); setPrized(false); }}>{t('crossTable')}</Btn>
+      <Btn selected={prized} onClick={() => { setPrized(!prized); setCrossed(false); }}>{t('prizeTab')}</Btn>
+    </>
+  );
+  const rounds = finished + Number(provisional) > 0 ? (
+    <select name="after" aria-label={t('standingsAfter')} value={after} onChange={(e) => setPicked(Number(e.target.value))}>
+      {Array.from({ length: finished }, (_, i) => <option key={i + 1} value={i + 1}>{t('afterRound', i + 1)}</option>)}
+      {provisional && (
+        <option value={tournament.rounds.length}>{t('roundInProgress', tournament.rounds.length, entered, tournament.rounds.at(-1)!.boards.length)}</option>
+      )}
+    </select>
+  ) : <span className="hint">{t('noFinishedRound')}</span>;
+  if (prized) return <section><PrizeList {...{ t, index, tournament, language, after, rounds, toggle, onPrint, onSettings, fail }} /></section>;
   if (crossed) return <section><CrossTable t={t} tournament={tournament} toggle={toggle} onPrint={() => onPrint('crossTable')} /></section>;
 
   const tied = rows === tournament.standings && !waiting ? rows.filter((r) => r.tied) : [];
@@ -80,14 +97,7 @@ export function Standings({ t, index, tournament, run, exportFile, onPrint, onCs
     <section>
       <div className="toolbar">
         {toggle}
-        {finished + Number(provisional) > 0 ? (
-          <select name="after" aria-label={t('standingsAfter')} value={after} onChange={(e) => setPicked(Number(e.target.value))}>
-            {Array.from({ length: finished }, (_, i) => <option key={i + 1} value={i + 1}>{t('afterRound', i + 1)}</option>)}
-            {provisional && (
-              <option value={tournament.rounds.length}>{t('roundInProgress', tournament.rounds.length, entered, tournament.rounds.at(-1)!.boards.length)}</option>
-            )}
-          </select>
-        ) : <span className="hint">{t('noFinishedRound')}</span>}
+        {rounds}
         {provisional && after === tournament.rounds.length && <span className="mark">{t('provisional')}</span>}
         {waiting && <span className="mark">{t('updating')}</span>}
         <span className="spacer" />
