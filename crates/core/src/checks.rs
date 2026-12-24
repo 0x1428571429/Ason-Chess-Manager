@@ -111,6 +111,10 @@ impl Tournament {
         if swiss && self.numbers_locked() {
             say("tpn_locked", Level::Info, last, 0, vec![]);
         }
+        // Since the last round was paired: what was already paired keeps its numbers.
+        if self.desk.log.iter().any(|c| c.round == last + 1 && c.action == Action::Renumber) {
+            say("renumbered", Level::Warn, last, 0, vec![]);
+        }
         let late: Vec<u32> = self.desk.log.iter().filter(|c| c.round == last + 1 && c.action == Action::LateEntry).flat_map(|c| c.players.clone()).collect();
         if !late.is_empty() {
             say("late_numbered", Level::Warn, last + 1, late.len(), late);

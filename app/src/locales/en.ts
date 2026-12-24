@@ -951,6 +951,7 @@ export const en = {
   playersFirst: "Add players first",
   numberRules: "Pairing",
   checkLateNumbered: "{m} joined before round {n}; the numbers were sorted again",
+  checkRenumbered: "Starting numbers were changed after round {n}; this is on record.",
   changeReason: "Reason",
   helpName: "The name on pairings and standings, for example Smith, Anna.",
   helpTitle: "Chess title, for example GM, IM or FM. Academic titles (Dr., Prof.) do not go here.",

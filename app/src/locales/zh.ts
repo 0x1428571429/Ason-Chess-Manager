@@ -953,6 +953,7 @@ export const zh: Record<Key, string> = {
   playersFirst: "先添加棋手",
   numberRules: "编排",
   checkLateNumbered: "第 {n} 轮前有 {m} 人新加入，序号已重排",
+  checkRenumbered: "第 {n} 轮后改过起始编号，已记录。",
   changeReason: "原因",
   helpName: "在对阵表和名次表上显示的姓名，例如：张三。",
   helpTitle: "棋衔，例如 GM、IM、FM。学位（Dr.、Prof.）不填在这里。",

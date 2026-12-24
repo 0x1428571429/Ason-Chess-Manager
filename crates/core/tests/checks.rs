@@ -50,9 +50,8 @@ fn s06_t10_a_warning_passed_over_is_in_the_log_with_its_round() {
     assert_eq!((log[0].round, log[0].reason.as_str(), log[0].at.as_str()), (6, "warned", "10:00"));
 }
 
-/// S06-N05: more than 30 minutes, and not 30.
 #[test]
-fn a_backup_is_old_after_30_minutes() {
+fn s06_n05_a_backup_is_old_after_30_minutes_and_not_at_30() {
     let t = fx::fx02_at(5);
     let after = |minutes| t.checks(&Known { printed: true, backup_minutes: Some(minutes) }).iter().any(|f| f.id == "unsaved_backup");
     assert_eq!([30, 31, 45].map(after), [false, true, true]);

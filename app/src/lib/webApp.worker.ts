@@ -69,6 +69,7 @@ async function backUp(all: object[]) {
     const out = await file.createWritable();
     await out.write(JSON.stringify(all, null, 2));
     await out.close();
+    await put(Date.now(), 'backupAt');
     backupFailed = false;
   } catch {
     backupFailed = true;
@@ -130,11 +131,13 @@ self.onmessage = async ({ data }: MessageEvent<ToApp>) => {
     const reads = READS.has(command);
     let value: unknown;
     if (command === 'save_status') {
-      value = { readOnly, unsaved, damaged, backup: (await readAt('backup') as { name: string } | undefined)?.name ?? null, backupFailed, savedAt: await savedAt() };
+      value = { readOnly, unsaved, damaged, backup: (await readAt('backup') as { name: string } | undefined)?.name ?? null, backupFailed, savedAt: await savedAt(), backupAt: (await readAt('backupAt') as number | undefined) ?? 0 };
     } else if (command === 'set_backup') {
       // The folder itself: the page has asked for it, only its handle keeps.
       if (readOnly) throw 'alreadyOpen';
       await put(args.folder ?? '', 'backup');
+      // Another folder has no backup in it yet.
+      await put(0, 'backupAt');
       backupFailed = false;
     } else {
       if (readOnly) {

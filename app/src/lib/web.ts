@@ -67,7 +67,7 @@ export async function invoke<T>(command: string, args: Record<string, unknown> =
   if (command === 'cancel_pair') return cancel() as T;
   return answer<T>(command, args, (name, rest) => {
     // The demo has no file of its own, and no second copy of it.
-    if (name === 'save_status') return Promise.resolve({ readOnly: false, unsaved: false, damaged: null, backup: null, backupFailed: false, savedAt: 0 } as never);
+    if (name === 'save_status') return Promise.resolve({ readOnly: false, unsaved: false, damaged: null, backup: null, backupFailed: false, savedAt: 0, backupAt: 0 } as never);
     if (name === 'qr_code') return ask({ qr_code: rest });
     if (name === 'export') return ask({ export: rest });
     // A recorded result is stored with the `list` that follows it shortly.

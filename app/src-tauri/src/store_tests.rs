@@ -227,12 +227,15 @@ fn t_c_02_pairing_and_finishing_a_round_each_make_a_copy() {
     fs::create_dir(&usb).unwrap();
     store.set_backup(Some(usb.to_string_lossy().into_owned())).unwrap();
     let copies = || fs::read_dir(&usb).unwrap().count();
+    assert_eq!(store.status().unwrap().backup_at, 0);
     std::thread::sleep(std::time::Duration::from_millis(5));
     store.edit(0, |t| t.pair_next_round()).unwrap();
     assert_eq!(copies(), 1);
     std::thread::sleep(std::time::Duration::from_millis(5));
     enter(&store, GameResult::Draw).unwrap();
     assert_eq!(copies(), 2);
+    // S06-N05 asks how old the newest one is.
+    assert!(store.status().unwrap().backup_at > 1_700_000_000_000);
 }
 
 #[test]

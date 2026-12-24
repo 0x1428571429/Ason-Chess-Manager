@@ -49,6 +49,12 @@ test('S06-T01 one game without a result holds the pairing back', async ({ page }
   expect(await rounds(page)).toBe(5);
 });
 
+test('S06-E07 a starting number changed after round 2 is warned about', async ({ page }) => {
+  await start(page, event(2), { prepare: (m) => { m.send('move_number', { index: 0, number: 3, to: 5, reason: '录错了', at: '2026-05-02T10:00:00Z' }); } });
+  await expect(words(page, 'renumbered')).toHaveText('第 2 轮后改过起始编号，已记录。');
+  await expect(line(page, 'renumbered')).toHaveAttribute('data-level', 'warn');
+});
+
 test('S06-T02 S06-B02 with nothing but notes the round is paired at once', async ({ page }) => {
   // The ranking has been put out, so S01 has no question of its own.
   await start(page, event(5), { stored: { ...PRINTED } });
