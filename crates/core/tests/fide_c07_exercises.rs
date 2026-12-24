@@ -3,10 +3,10 @@
 //! Source: https://arbiters.fide.com/wp-content/uploads/2024/04/C.07-2023-Tiebreak-exercises.pdf
 //!
 //! The answers follow C.07-2023, where the dummy opponent of an unplayed round
-//! has the player's own score. Since then articles 16.4.1 (forfeits: not above
-//! the scheduled opponent's adjusted score) and 16.4.2 (other rounds: not above
-//! a draw times the rounds) cap it. The answers that changes are kept as
-//! official and given again in `SINCE_16_4`, worked out by hand.
+//! has the player's own score (so does 16.4 up to 28 February 2026). C.07 of
+//! 1 March 2026 caps it: 16.4.1 (forfeits: not above the scheduled opponent's
+//! adjusted score) and 16.4.2 (other rounds: not above a draw times the rounds).
+//! `SCORES` keeps the official answers; `SINCE_16_4` has those that change.
 
 mod fx;
 
@@ -53,8 +53,9 @@ const SCORES: [(u32, [f64; 6]); 16] = [
 /// (column of `SCORES`, player, value under the current article 16.4).
 /// #4 (half-point bye, 3.5) and #6 (allocated bye, 3.0) are capped at 2.5 by
 /// 16.4.2; the forfeit win of #11 at the 1.5 of #9 by 16.4.1; in FB the forfeit
-/// win of #12 at the 1.5 which #14 has with a drawn last round. The averages
-/// change for those who met #4, #6 or #11.
+/// win of #12 at the 1.5 which #14 has with a drawn last round. BH thus drops
+/// by 1.0 for #4, 0.5 for #6 and 1.0 for #11, and AOB by the sum of the drops
+/// of the opponents met over the board, divided by their number.
 const SINCE_16_4: [(usize, u32, f64); 24] = [
     (0, 4, 14.0), (0, 6, 11.5), (0, 11, 12.5),
     // BH-C1 of #4 stays 11.5: the cut takes the capped bye itself (16.5).
@@ -68,7 +69,8 @@ const SINCE_16_4: [(usize, u32, f64); 24] = [
 ];
 
 /// (player, ARO, ARO-C1, TPR, APRO, PTP, APPO): exercises 17 to 22.
-/// #12 played one game, so the sheet calls its ARO-C1 undefined (here 0).
+/// #12 played one game, so the sheet calls its ARO-C1 undefined: the 0 here
+/// is not an answer and is not checked.
 const RATINGS: [(u32, [u32; 6]); 16] = [
     (1, [1820, 1900, 1969, 1789, 2029, 1769]),
     (2, [1880, 1988, 2120, 1856, 2216, 1852]),
@@ -144,6 +146,9 @@ fn exercises_17_to_22_ratings() {
     let specs = [spec(Code::ARO), cut(Code::ARO), spec(Code::TPR), spec(Code::APRO), spec(Code::PTP), spec(Code::APPO)];
     for (column, spec) in specs.into_iter().enumerate() {
         for ((number, official), ours) in RATINGS.iter().zip(values(swiss(), spec)) {
+            if (spec.code, spec.modifier, *number) == (Code::ARO, Modifier::C1, 12) {
+                continue;
+            }
             assert_eq!(ours, f64::from(official[column]), "{} #{number}", spec.label());
         }
     }
