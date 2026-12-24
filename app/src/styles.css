@@ -136,8 +136,8 @@ section h2 { margin: 24px 0 8px; }
 section h2.print-only { display: none; }
 
 /* The print button of the tab on screen, and its menu. */
-.print-bar { position: relative; align-self: flex-end; margin-bottom: 8px; }
-.print-bar ul { position: absolute; inset-inline-end: 0; z-index: 20; margin: 4px 0 0; padding: 4px; list-style: none; min-width: 200px; max-height: 70vh; overflow: auto; background: var(--surface); border-radius: var(--radius); box-shadow: 0 12px 32px #0003, 0 0 0 1px var(--separator); }
+.print-bar { position: relative; display: flex; gap: 8px; width: fit-content; margin-bottom: 8px; }
+.print-bar ul { position: absolute; top: 100%; inset-inline-start: 0; z-index: 20; margin: 4px 0 0; padding: 4px; list-style: none; min-width: 200px; max-height: 70vh; overflow: auto; background: var(--surface); border-radius: var(--radius); box-shadow: 0 12px 32px #0003, 0 0 0 1px var(--separator); }
 .print-bar li button { width: 100%; border: 0; background: none; color: inherit; font: inherit; text-align: start; padding: 6px 10px; border-radius: var(--radius); cursor: pointer; }
 .print-bar li button:hover, .print-bar li button:focus-visible { background: color-mix(in srgb, currentColor 10%, transparent); }
 
@@ -165,6 +165,19 @@ section h2.print-only { display: none; }
 .ratings { margin-bottom: 8px; }
 .ratings table { margin-bottom: 12px; }
 .wide { overflow-x: auto; }
+/* A hidden overflow of the table itself would keep the names from staying put. */
+table.cross { overflow: visible; }
+.wide.long { max-height: calc(100vh - 220px); overflow-y: auto; }
+.wide.long th { position: sticky; top: 0; z-index: 2; background: var(--background); }
+.wide.long th.held-column { z-index: 3; }
+.wide.long tbody tr:not([aria-hidden]) { height: 41px; }
+.cross .held-column { position: sticky; inset-inline-start: 0; z-index: 1; background: var(--background); }
+.cross td.self { color: var(--muted); background: color-mix(in srgb, var(--foreground) 10%, transparent); }
+.cross button.game-cell { text-decoration: none; }
+.cross button.game-cell:hover { text-decoration: underline; }
+.halves { display: inline-grid; }
+.halves > span { min-height: 18px; }
+.halves > span + span { border-top: 1px solid var(--separator); }
 .editor { margin-bottom: 16px; }
 .shared { display: flex; align-items: center; gap: 1rem; }
 .shared img { width: 180px; height: 180px; background: #fff; border-radius: 12px; }
@@ -193,7 +206,8 @@ section h2.print-only { display: none; }
   .page { max-width: none; padding: 0; }
   th, td { height: 28px; }
   table { box-shadow: none; border-radius: 0; }
-  td button, td:has(> button), .editor, .ratings { display: none; }
+  td button:not(.seat), td:has(> button:not(.seat)), .editor, .ratings, .screen-only { display: none; }
+  .seat { display: contents; }
   .wide { overflow: visible; font-size: 14px; }
   section h2.print-only { display: block; margin: 0 0 8px; color: inherit; }
   select { appearance: none; border: 0; padding: 0; background: none; }
@@ -328,3 +342,68 @@ td button.value { background: none; border: 0; padding: 0; font: inherit; color:
 .dropped, tr.cut td { color: var(--muted); }
 .ask table { margin-top: 8px; }
 .ask > div:has(table) { width: min(640px, 94vw); max-height: 80vh; overflow: auto; }
+
+/* S01: a round not yet paired, and the list of steps. */
+.not-paired { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; }
+.games[hidden] { display: none; }
+.ask .findings li { display: flex; gap: 8px; align-items: center; }
+.ask .findings li > span:nth-child(2) { flex: 1; }
+.ask .findings li > span:first-child { width: 1em; text-align: center; font-weight: 700; }
+.ask .findings [data-level='error'] > span:first-child { color: var(--danger); }
+.ask .steps { max-height: 50vh; overflow: auto; margin: 0; padding-inline-start: 24px; }
+.counting { border: 0; margin: 8px 0; padding: 0; }
+
+/* Prizes (S12) */
+.settings .prize-editor { display: grid; gap: 8px; }
+.prize-editor .row, .prize-modes { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.prize-modes > span { width: 158px; }
+.prize-editor .row > input { flex: 1; min-width: 220px; }
+.prize-rows input:not([type]), .prize-rows input[inputmode] { width: 100%; min-width: 60px; }
+.prize-editor .scroll label.check { display: flex; }
+.derivation { white-space: pre-line; }
+
+/* S04: changes to a pairing by hand. */
+.arrange-main { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 12px; }
+.arrange-table { flex: 1 1 520px; min-width: 0; }
+.arrange-table table { width: 100%; }
+.unpaired { flex: 0 0 280px; background: var(--surface); border-radius: 12px; box-shadow: 0 0 0 1px var(--separator); padding: 8px; }
+.unpaired.folded { flex: 0 0 auto; }
+.unpaired ul { list-style: none; margin: 8px 0; padding: 0; max-height: 50vh; overflow: auto; }
+.unpaired li { min-height: 28px; }
+.unpaired-title { background: none; border: 0; padding: 0; font: inherit; font-weight: 600; color: inherit; cursor: pointer; }
+.seat { background: none; border: 0; border-radius: 6px; padding: 2px 6px; font: inherit; color: inherit; cursor: default; text-align: start; }
+.seat.picked { background: color-mix(in srgb, currentColor 10%, transparent); }
+.seat.marked { background: color-mix(in srgb, #0a84ff 30%, transparent); }
+.points { color: var(--muted); margin-inline-start: 6px; font-variant-numeric: tabular-nums; }
+.marks .mark { display: inline-block; min-width: 1.2em; font-weight: 700; margin-inline-end: 4px; }
+.mark.bad { color: #d70015; }
+.mark.warn { color: #c93400; }
+.mark.manual { color: var(--muted); }
+.engine-line td { color: var(--muted); font-size: 0.85em; }
+.round-state { padding: 2px 8px; border-radius: 999px; box-shadow: 0 0 0 1px var(--separator); color: var(--muted); }
+.round-state.warn { color: #c93400; }
+.change-log { margin: 12px 0; }
+.arrange-box label, .confirm .typed { display: grid; gap: 4px; margin: 8px 0; }
+.arrange-box label.radio { display: flex; gap: 8px; margin: 4px 0; }
+.arrange-box fieldset { border: 0; margin: 0; padding: 0; }
+.arrange-box .row { display: flex; gap: 8px; }
+.forbid { margin-top: 12px; margin-inline: auto; }
+@media print { .unpaired, .change-log, .round-state, .engine-line { display: none; } }
+.player-card { width: min(860px, 94vw) !important; }
+.statistics { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 16px; align-items: start; }
+.statistics > table { grid-column: 1 / -1; }
+.statistics dl { margin: 0; }
+.statistics dl > div { display: flex; justify-content: space-between; gap: 12px; padding: 6px 0; border-bottom: 1px solid var(--separator); font-variant-numeric: tabular-nums; }
+.statistics dd { margin: 0; }
+.player-card .summary { margin: 12px 0; }
+.print-bar .submenu { position: static; border: 0; box-shadow: none; padding: 0; max-height: none; }
+.print-bar .submenu .hint { padding: 6px 10px 0; }
+
+/* Starting numbers (S07) */
+.help { display: inline-grid; place-items: center; width: 16px; height: 16px; border-radius: 50%; border: 1px solid var(--muted); color: var(--muted); font-size: 11px; cursor: help; }
+.help::after { content: '?'; }
+.sort-keys { list-style: none; margin: 0; padding: 0; border: 1px solid var(--border); border-radius: var(--radius); }
+.sort-keys li { display: flex; gap: 8px; align-items: center; padding: 6px 10px; cursor: grab; }
+.sort-keys li[aria-selected='true'] { background: color-mix(in srgb, var(--accent) 16%, transparent); }
+.initial-order .hint { flex-basis: 100%; }
+td.marked { background: color-mix(in srgb, var(--accent) 16%, transparent); }

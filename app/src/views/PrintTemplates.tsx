@@ -35,18 +35,19 @@ export function parsePrintTemplate(text: string, known: Catalog): { template: Pr
 
 /** Several lists and rounds as one job. */
 function Batch({ t, language, index, tournament, onClose, onOutput }: {
-  t: Translate; language: Language; index: number; tournament: Tournament; onClose: () => void; onOutput: (lists: List[]) => void;
+  t: Translate; language: Language; index: number; tournament: Tournament; onClose: () => void; onOutput: (lists: List[], rounds: (number | undefined)[]) => void;
 }) {
   const [lists, setLists] = useState<List[]>([]);
   const [rounds, setRounds] = useState<number[]>(() => (tournament.rounds.length ? [tournament.rounds.length] : []));
   const toggle = <T,>(all: T[], one: T) => (all.includes(one) ? all.filter((x) => x !== one) : [...all, one]);
   // Lists of a round come once for every round chosen, the others once.
-  const items: Item[] = LISTS.filter((l) => lists.includes(l)).flatMap((list) =>
+  // In the order they were checked.
+  const items: Item[] = lists.flatMap((list) =>
     (OF_A_ROUND.includes(list) ? [...rounds].sort((a, b) => a - b) : [0]).map((round) => ({ list, round })));
   const go = async () => {
     const made = await make(index, tournament, t, language, items, 'html');
     printPages(made.text);
-    onOutput(lists);
+    onOutput(lists, items.map((item) => item.round));
     onClose();
   };
   return (
@@ -78,7 +79,7 @@ const NUMBERS = [['margin', 'margin', 0, 30], ['size', 'fontSize', 6, 24], ['row
 const LOGOS = [['logoLeft', 'logoLeft'], ['logoRight', 'logoRight']] as const;
 
 export function PrintTemplates({ t, language, index, tournament, onClose, onOutput }: {
-  t: Translate; language: Language; index: number; tournament: Tournament; onClose: () => void; onOutput: (lists: List[]) => void;
+  t: Translate; language: Language; index: number; tournament: Tournament; onClose: () => void; onOutput: (lists: List[], rounds: (number | undefined)[]) => void;
 }) {
   const [tab, setTab] = useState<'templates' | 'mapping' | 'batch'>('templates');
   const [own, setOwn] = useState(templates);

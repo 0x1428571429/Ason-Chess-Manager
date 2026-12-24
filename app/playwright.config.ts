@@ -11,11 +11,11 @@ export default defineConfig({
   forbidOnly: !!process.env.CI,
   use: { baseURL: `http://localhost:${port}`, channel: 'chrome', viewport: { width: 1280, height: 800 } },
   projects: [
-    { name: 'window', testIgnore: /perf/ },
+    { name: 'window', testIgnore: /perf|app-mode/ },
     { name: 'perf', testMatch: /perf/ },
   ],
   webServer: {
-    command: `bunx vite build --mode web --outDir e2e/dist && bunx vite preview --mode web --outDir e2e/dist --port ${port} --strictPort`,
+    command: `bunx vite build --mode web --outDir e2e/dist && bunx vite preview --mode web --outDir e2e/dist --port ${port} --strictPort --bypass-lock`,
     url: `http://localhost:${port}`,
     timeout: 120_000,
   },

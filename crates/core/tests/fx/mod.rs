@@ -6,11 +6,13 @@
 //! S19, which does not exist yet. When it does, these files are made again.
 //!
 //! Not here, because what they need has not been built or written down:
-//! FX-07 (team events, S15), FX-10 (the bad data of S34), FX-13 (the FIDE C.07
-//! exercise, its text is not in the repository), FX-14 (a publish server, S17),
-//! FX-15 (mock services). FX-11 has the bbpPairings tournaments only.
+//! FX-07 (team events, S15), FX-10 (the bad data of S34), FX-14 (a publish
+//! server, S17), FX-15 (mock services). FX-11 has the bbpPairings tournaments
+//! only. FX-13 is in `fide.rs`, without the exercises on teams.
 
 #![allow(dead_code)]
+
+pub mod fide;
 
 use std::path::PathBuf;
 
@@ -90,6 +92,17 @@ fn play_round(t: &mut Tournament, dice: &mut Dice) {
         };
         t.set_result(round, board, Some(result)).unwrap();
     }
+}
+
+/// FX-02 played for `k` rounds under another scoring: the same dice, other pairings.
+pub fn fx02_scored(k: u32, scoring: op_core::Scoring) -> Tournament {
+    let mut t = fx02();
+    t.scoring = scoring;
+    let mut dice = Dice(SEED);
+    for _ in 0..k {
+        play_round(&mut t, &mut dice);
+    }
+    t
 }
 
 /// FX-02@Rk: rounds 1 to `k` paired and played.

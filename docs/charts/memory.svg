@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 420" font-family="system-ui,sans-serif" font-size="12">
+<style>
+.line { stroke-dasharray: 1; animation: draw 1.8s ease-out both; }
+.dot { opacity: 0; animation: show .3s forwards; }
+.tip { opacity: 0; font-weight: 600; fill: #0b0b0b; paint-order: stroke; stroke: #fcfcfb; stroke-width: 4px; }
+.dot:hover .tip { opacity: 1; }
+@keyframes draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes show { to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .line { animation: none; } .dot { animation: none; opacity: 1; } }
+</style>
+<rect width="720" height="420" fill="#fcfcfb"/>
+<text x="70" y="24" font-size="15" font-weight="600" fill="#0b0b0b">Peak memory, by field size</text>
+<text x="70" y="42" fill="#52514e">MB, log scale</text>
+<line x1="70" x2="530" y1="364.0" y2="364.0" stroke="#e4e3df"/>
+<text x="62" y="368.0" text-anchor="end" fill="#52514e">1</text>
+<line x1="70" x2="530" y1="287.0" y2="287.0" stroke="#e4e3df"/>
+<text x="62" y="291.0" text-anchor="end" fill="#52514e">10</text>
+<line x1="70" x2="530" y1="210.0" y2="210.0" stroke="#e4e3df"/>
+<text x="62" y="214.0" text-anchor="end" fill="#52514e">100</text>
+<line x1="70" x2="530" y1="133.0" y2="133.0" stroke="#e4e3df"/>
+<text x="62" y="137.0" text-anchor="end" fill="#52514e">1000</text>
+<line x1="70" x2="530" y1="56.0" y2="56.0" stroke="#e4e3df"/>
+<text x="62" y="60.0" text-anchor="end" fill="#52514e">10000</text>
+<text x="70.0" y="382" text-anchor="middle" fill="#52514e">64</text>
+<text x="162.6" y="382" text-anchor="middle" fill="#52514e">128</text>
+<text x="252.1" y="382" text-anchor="middle" fill="#52514e">250</text>
+<text x="344.7" y="382" text-anchor="middle" fill="#52514e">500</text>
+<text x="437.4" y="382" text-anchor="middle" fill="#52514e">1,000</text>
+<text x="530.0" y="382" text-anchor="middle" fill="#52514e">2,000</text>
+<text x="300.0" y="406" text-anchor="middle" fill="#52514e">players</text>
+<polyline class="line" pathLength="1" points="70.0,310.2 162.6,308.2 252.1,302.5 344.7,290.5 437.4,264.3 530.0,227.8" fill="none" stroke="#2a78d6" stroke-width="2"/>
+<g class="dot" style="animation-delay:0.20s"><circle cx="70.0" cy="310.2" r="4" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><circle cx="70.0" cy="310.2" r="12" fill="transparent"/><text class="tip" x="70.0" y="300.2" text-anchor="middle">5 MB</text><title>Ason-Chess-Engine (Rust), 64 players: 5 MB</title></g>
+<g class="dot" style="animation-delay:0.52s"><circle cx="162.6" cy="308.2" r="4" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><circle cx="162.6" cy="308.2" r="12" fill="transparent"/><text class="tip" x="162.6" y="298.2" text-anchor="middle">5.3 MB</text><title>Ason-Chess-Engine (Rust), 128 players: 5.3 MB</title></g>
+<g class="dot" style="animation-delay:0.84s"><circle cx="252.1" cy="302.5" r="4" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><circle cx="252.1" cy="302.5" r="12" fill="transparent"/><text class="tip" x="252.1" y="292.5" text-anchor="middle">6.3 MB</text><title>Ason-Chess-Engine (Rust), 250 players: 6.3 MB</title></g>
+<g class="dot" style="animation-delay:1.16s"><circle cx="344.7" cy="290.5" r="4" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><circle cx="344.7" cy="290.5" r="12" fill="transparent"/><text class="tip" x="344.7" y="280.5" text-anchor="middle">9 MB</text><title>Ason-Chess-Engine (Rust), 500 players: 9 MB</title></g>
+<g class="dot" style="animation-delay:1.48s"><circle cx="437.4" cy="264.3" r="4" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><circle cx="437.4" cy="264.3" r="12" fill="transparent"/><text class="tip" x="437.4" y="254.3" text-anchor="middle">19.7 MB</text><title>Ason-Chess-Engine (Rust), 1,000 players: 19.7 MB</title></g>
+<g class="dot" style="animation-delay:1.80s"><circle cx="530.0" cy="227.8" r="4" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><circle cx="530.0" cy="227.8" r="12" fill="transparent"/><text class="tip" x="530.0" y="217.8" text-anchor="middle">58.8 MB</text><title>Ason-Chess-Engine (Rust), 2,000 players: 58.8 MB</title></g>
+<polyline class="line" pathLength="1" points="70.0,308.9 162.6,303.0 252.1,286.7 344.7,244.8 437.4,201.3 530.0,169.5" fill="none" stroke="#eb6834" stroke-width="2"/>
+<g class="dot" style="animation-delay:0.20s"><circle cx="70.0" cy="308.9" r="4" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><circle cx="70.0" cy="308.9" r="12" fill="transparent"/><text class="tip" x="70.0" y="298.9" text-anchor="middle">5.2 MB</text><title>bbpPairings (C++), 64 players: 5.2 MB</title></g>
+<g class="dot" style="animation-delay:0.52s"><circle cx="162.6" cy="303.0" r="4" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><circle cx="162.6" cy="303.0" r="12" fill="transparent"/><text class="tip" x="162.6" y="293.0" text-anchor="middle">6.2 MB</text><title>bbpPairings (C++), 128 players: 6.2 MB</title></g>
+<g class="dot" style="animation-delay:0.84s"><circle cx="252.1" cy="286.7" r="4" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><circle cx="252.1" cy="286.7" r="12" fill="transparent"/><text class="tip" x="252.1" y="276.7" text-anchor="middle">10.1 MB</text><title>bbpPairings (C++), 250 players: 10.1 MB</title></g>
+<g class="dot" style="animation-delay:1.16s"><circle cx="344.7" cy="244.8" r="4" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><circle cx="344.7" cy="244.8" r="12" fill="transparent"/><text class="tip" x="344.7" y="234.8" text-anchor="middle">35.3 MB</text><title>bbpPairings (C++), 500 players: 35.3 MB</title></g>
+<g class="dot" style="animation-delay:1.48s"><circle cx="437.4" cy="201.3" r="4" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><circle cx="437.4" cy="201.3" r="12" fill="transparent"/><text class="tip" x="437.4" y="191.3" text-anchor="middle">130 MB</text><title>bbpPairings (C++), 1,000 players: 130 MB</title></g>
+<g class="dot" style="animation-delay:1.80s"><circle cx="530.0" cy="169.5" r="4" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><circle cx="530.0" cy="169.5" r="12" fill="transparent"/><text class="tip" x="530.0" y="159.5" text-anchor="middle">336 MB</text><title>bbpPairings (C++), 2,000 players: 336 MB</title></g>
+<circle cx="544.0" cy="169.5" r="4" fill="#eb6834"/>
+<text x="554.0" y="170.5" fill="#0b0b0b">bbpPairings (C++)</text>
+<text x="554.0" y="184.5" fill="#52514e">336</text>
+<circle cx="544.0" cy="227.8" r="4" fill="#2a78d6"/>
+<text x="554.0" y="228.8" fill="#0b0b0b">Ason-Chess-Engine (Rust)</text>
+<text x="554.0" y="242.8" fill="#52514e">58.8</text>
+</svg>

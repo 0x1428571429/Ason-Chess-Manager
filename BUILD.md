@@ -1,4 +1,4 @@
-# Building Open Pairing
+# Building Ason Chess Manager
 
 ## What you need everywhere
 
@@ -6,11 +6,11 @@
 - [Bun](https://bun.sh)
 
 The pairing engine is a separate library,
-[open-pairing-engine](https://github.com/0x1428571429/open-pairing-engine); Cargo fetches it.
+[Ason-Chess-Engine](https://github.com/0x1428571429/Ason-Chess-Engine); Cargo fetches it.
 No C++ compiler is needed.
 
 ```bash
-git clone https://github.com/0x1428571429/open-pairing
+git clone https://github.com/0x1428571429/Ason-Chess-Manager
 ```
 
 ## Per platform

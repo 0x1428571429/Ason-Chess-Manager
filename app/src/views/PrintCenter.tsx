@@ -3,14 +3,14 @@ import type { Tournament } from '../lib/api';
 import { invoke } from '../lib/api';
 import type { Key, Language, Translate } from '../lib/i18n';
 import {
-  catalog, CARDS, columnName, columnsFor, keepColumns, keepLayout, keepOptions, keepPack, layoutFor, LIST_NAMES, make,
+  blurryLogo, catalog, CARDS, columnName, columnsFor, keepColumns, keepLayout, keepOptions, keepPack, layoutFor, LIST_NAMES, make,
   OF_A_RANKING, OF_A_ROUND, options, packFor, PACKS, presetColumns, printPages, save,
   type Catalog, type Item, type Layout, type List, type Made, type Output, type Pack,
 } from '../lib/print';
 import { Btn } from '../components/ui';
 
 /** What the window was opened for: one list of some, or a whole set. */
-export interface Ask { lists: readonly List[]; list: List; round?: number; pack?: Pack }
+export interface Ask { lists: readonly List[]; list: List; round?: number; pack?: Pack; group?: string }
 
 const OUTPUTS: { value: Output; key: Key }[] = [
   { value: 'printer', key: 'outputPrinter' }, { value: 'pdf', key: 'outputPdf' }, { value: 'html', key: 'outputHtml' },
@@ -98,13 +98,13 @@ export function Preview({ t, made, page, onPage }: { t: Translate; made?: Made; 
 export function PrintCenter({ t, language, index, tournament, ask, onClose, onOutput }: {
   t: Translate; language: Language; index: number; tournament: Tournament; ask: Ask; onClose: () => void;
   /** A list went to paper or into a file. */
-  onOutput: (lists: List[]) => void;
+  onOutput: (lists: List[], rounds: (number | undefined)[]) => void;
 }) {
   const [list, setList] = useState(ask.list);
   const [packed, setPacked] = useState(() => (ask.pack ? packFor(ask.pack) : []));
   const rounds = tournament.rounds.length;
   const [round, setRound] = useState(ask.round ?? rounds);
-  const [group, setGroup] = useState('');
+  const [group, setGroup] = useState(ask.group ?? '');
   const [layout, setLayout] = useState(() => layoutFor(ask.list));
   const [output, setOutput] = useState<Output>(() => options().output);
   const [gbk, setGbk] = useState(() => options().gbk);
@@ -115,6 +115,7 @@ export function PrintCenter({ t, language, index, tournament, ask, onClose, onOu
   const [known, setKnown] = useState<Catalog>();
   const [printer, setPrinter] = useState(true);
   const [made, setMade] = useState<Made>();
+  const [blurry, setBlurry] = useState(false);
   const [page, setPage] = useState(1);
   const [working, setWorking] = useState(false);
   const [saved, setSaved] = useState('');
@@ -154,6 +155,13 @@ export function PrintCenter({ t, language, index, tournament, ask, onClose, onOu
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key, page, index]);
 
+  const logos = items().flatMap((item) => [item.layout!.logoLeft, item.layout!.logoRight]).filter(Boolean).join('\n');
+  useEffect(() => {
+    let current = true;
+    void Promise.all(logos.split('\n').map(blurryLogo)).then((found) => { if (current) setBlurry(found.includes(true)); });
+    return () => { current = false; };
+  }, [logos]);
+
   const change = (next: Partial<Layout>) => {
     setLayout({ ...layout, ...next });
     if (!ask.pack) keepLayout(list, next);
@@ -178,13 +186,13 @@ export function PrintCenter({ t, language, index, tournament, ask, onClose, onOu
       keepOptions({ output, gbk, comments });
       if (paper) {
         printPages(result.text);
-        onOutput(lists);
+        onOutput(lists, items().map((item) => item.round));
         onClose();
         return;
       }
       const name = `${tournament.name}-${ask.pack ? t('printSet') : t(LIST_NAMES[list])}`;
       setSaved(await save(name, result, gbk));
-      onOutput(lists);
+      onOutput(lists, items().map((item) => item.round));
     } catch (e) {
       setError(String(e));
     } finally {
@@ -195,6 +203,7 @@ export function PrintCenter({ t, language, index, tournament, ask, onClose, onOu
 
   const groupName = (value: string) => {
     const [kind, name] = value.split(':');
+    if (kind === 'player') return tournament.players[Number(name) - 1].name;
     const label = kind === 'sex' ? t('sex') : kind === 'age' ? t('colAgeGroup') : kind === 'federation' ? t('federation') : t('club');
     return `${label}: ${name}`;
   };
@@ -240,6 +249,7 @@ export function PrintCenter({ t, language, index, tournament, ask, onClose, onOu
               <label>{t('category')}
                 <select aria-label={t('category')} value={group} onChange={(e) => { setGroup(e.target.value); setPage(1); }}>
                   <option value="">{t('everyone')}</option>
+                  {ask.group && !known?.groups.includes(ask.group) && <option value={ask.group}>{groupName(ask.group)}</option>}
                   {known?.groups.map((g) => <option key={g} value={g}>{groupName(g)}</option>)}
                 </select>
               </label>
@@ -281,7 +291,8 @@ export function PrintCenter({ t, language, index, tournament, ask, onClose, onOu
               <input type="number" min={1} max={99} value={copies} disabled={output !== 'printer'}
                 onChange={(e) => setCopies(Math.max(1, Math.min(99, Number(e.target.value) || 1)))} />
             </label>
-            {empty && <p className="hint" role="status">{t(empty === 'players' ? 'noPlayersYet' : 'noPairingsYet', round || 1)}</p>}
+            {blurry && <p className="hint" role="status">{t('logoLow')}</p>}
+            {empty && <p className="hint" role="status">{empty}</p>}
             {error && <p className="error" role="alert">{error}</p>}
             {saved && <p className="hint" role="status">{t('saved')} {saved}</p>}
             {working && (

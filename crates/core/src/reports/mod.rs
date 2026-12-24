@@ -5,8 +5,10 @@
 
 mod files;
 mod html;
-mod lists;
+pub(crate) mod lists;
+mod prizes;
 
+pub(crate) use lists::{age_in, birth_year};
 pub use lists::{age_group, columns, groups, notes, written, MISSING_COLUMNS};
 
 use std::collections::BTreeMap;
@@ -37,13 +39,18 @@ pub enum List {
     ResultSlips,
     PairingCheck,
     GameCards,
+    PrizeList,
+    PrizeAudit,
+    ResultCheck,
+    MissingResults,
+    RoundStatus,
 }
 
-pub const LISTS: [List; 19] = [
+pub const LISTS: [List; 24] = [
     List::StartingList, List::Alphabetical, List::Pairings, List::AlphaPairings, List::Results, List::Standings,
     List::CrossTable, List::PlayerCards, List::Federations, List::Clubs, List::ClubStandings, List::Statistics,
     List::Scoresheets, List::TableTents, List::SignIn, List::Certificates, List::ResultSlips, List::PairingCheck,
-    List::GameCards,
+    List::GameCards, List::PrizeList, List::PrizeAudit, List::ResultCheck, List::MissingResults, List::RoundStatus,
 ];
 
 /// How the paper looks: what a print template keeps.
@@ -121,11 +128,14 @@ pub struct Request {
     /// Today, "2026-12-24", and the time printed in the footer.
     pub date: String,
     pub time: String,
+    /// The time's zone, "UTC+4", and the program's version.
+    pub zone: String,
+    pub version: String,
     pub rtl: bool,
     pub copies: u32,
     /// A QR code as SVG, for headers that carry {qr}.
     pub qr: String,
-    /// A CSV file starts with the notes as comment lines.
+    /// A CSV file ends with the notes.
     pub comments: bool,
     /// The preview draws only the first pages; 0 draws all.
     pub max_pages: u32,
@@ -165,7 +175,7 @@ impl Cell {
         Cell::Text(text.into())
     }
     pub(crate) fn number(n: impl Into<f64>) -> Cell {
-        Cell::Number(n.into())
+        Cell::Number(n.into() + 0.0)
     }
     pub(crate) fn optional(n: Option<u32>) -> Cell {
         n.map_or(Cell::Text(String::new()), Cell::number)
@@ -209,6 +219,8 @@ pub enum Format {
     Xlsx,
     /// Not a file: which columns each list has, as JSON.
     Catalog,
+    /// Not a file: the tables themselves as JSON, for a screen.
+    Json,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -235,8 +247,9 @@ impl Tournament {
             Format::Html => (out.text, out.pages) = html::document(self, request, &tables),
             Format::Text => (out.text, out.extension) = (files::text(&tables), "txt"),
             Format::Csv => (out.text, out.extension) = (files::csv(&tables, request.comments), "csv"),
-            Format::Xlsx => (out.bytes, out.extension) = (files::xlsx(&tables), "xlsx"),
+            Format::Xlsx => (out.bytes, out.extension) = (files::xlsx(self, request, &tables), "xlsx"),
             Format::Catalog => (out.text, out.extension) = (catalog(self, request).to_string(), "json"),
+            Format::Json => (out.text, out.extension) = (serde_json::json!(tables).to_string(), "json"),
         }
         out
     }

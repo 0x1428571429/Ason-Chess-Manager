@@ -1,5 +1,9 @@
 //! Tie-breaks and standings (spec S03), after FIDE C.07 of 1 March 2026.
 
+mod fx;
+#[path = "tiebreaks/point_systems.rs"]
+mod point_systems;
+
 use op_core::{
     Board, Bye, ByeType, Code, GameResult, Modifier, Player, Round, Scoring, System, TieBreakSpec, Tournament,
 };
@@ -346,19 +350,6 @@ fn fore_buchholz_reads_the_last_round_as_drawn() {
 }
 
 #[test]
-fn t_s1_to_s3_a_scoring_of_3_1_0() {
-    let football = Scoring { win: 6, draw: 2, loss: 0, ..Scoring::default() };
-    let mut t = event(6, 3, &[WIN]);
-    round(&mut t, &[(1, 2, W), (3, 4, D), (5, 6, FW)], &[]);
-    assert_eq!([points(&t, 1), points(&t, 3), points(&t, 5)], [1.0, 0.5, 1.0]);
-    t.scoring = football;
-    assert_eq!([points(&t, 1), points(&t, 3), points(&t, 5)], [3.0, 1.0, 3.0]);
-    assert_eq!(t.round_points()[0], [3.0]);
-    t.scoring = Scoring { forfeit_win: Some(2), ..football };
-    assert_eq!(points(&t, 5), 1.0);
-}
-
-#[test]
 fn t14_two_thousand_players_over_eleven_rounds() {
     let list = [BH_C1, BH, SB, DE, WIN, TieBreakSpec::new(Code::AOB)];
     let mut t = event(2000, 11, &list);
@@ -404,24 +395,28 @@ fn an_emptied_list_is_not_the_default_one() {
     assert!(t.tie_break_list().is_empty());
 }
 
-/// S03 2.1: the engine groups players by the points the event gives.
 #[test]
-fn pairing_follows_the_point_system() {
-    let mut t = event(8, 5, &[WIN]);
-    // After two rounds players 3 and 4 have two draws; 1, 2 and 5 a win and a
-    // loss. Level under 1/½/0, not under 3/1/0 (2 points against 3).
-    round(&mut t, &[(1, 5, W), (6, 2, W), (3, 7, D), (8, 4, D)], &[]);
-    round(&mut t, &[(5, 8, W), (2, 7, W), (4, 3, D), (1, 6, L)], &[]);
-    let pairs = |scoring: Scoring| {
-        let mut t = t.clone();
-        t.scoring = scoring;
-        t.pair_next_round().unwrap();
-        t.rounds[2].boards.iter().map(|b| (b.white.min(b.black), b.white.max(b.black))).collect::<Vec<_>>()
-    };
-    let fide = pairs(Scoring::default());
-    let football = pairs(Scoring { win: 6, draw: 2, loss: 0, forfeit_win: None, forfeit_loss: None });
-    assert_ne!(fide, football);
-    let drew_twice_meets_won_once = |&(a, b): &(u32, u32)| [3, 4].contains(&a) && [1, 2, 5].contains(&b) || [1, 2].contains(&a) && [3, 4].contains(&b);
-    assert!(fide.iter().any(drew_twice_meets_won_once), "{fide:?}");
-    assert!(!football.iter().any(drew_twice_meets_won_once), "{football:?}");
+fn s03_n02_places_given_by_hand_stay_with_the_file_and_the_report() {
+    let mut t = fx::fx02_at(9);
+    t.tie_breaks = vec![WIN];
+    let rows = t.standings();
+    let pair = rows.windows(2).find(|w| w[0].tied && (w[0].points, &w[0].values) == (w[1].points, &w[1].values)).expect("two level players");
+    let (ahead, behind) = (pair[0].number, pair[1].number);
+    t.tie_breaks.push(TieBreakSpec::new(Code::MANUAL));
+    // The others who are level with them come after both.
+    for p in &mut t.players {
+        p.rank_correction = Some(9);
+    }
+    t.players[behind as usize - 1].rank_correction = Some(1);
+    t.players[ahead as usize - 1].rank_correction = Some(2);
+    let place = |list: &[u32], n: u32| list.iter().position(|&x| x == n).unwrap();
+    let saved: Tournament = serde_json::from_str(&serde_json::to_string(&t).unwrap()).unwrap();
+    let list = order(&saved);
+    assert_eq!(list, order(&t));
+    assert_eq!(place(&list, ahead), place(&list, behind) + 1);
+    let report = saved.trf_report(op_core::trf::Version::Trf16, None).unwrap();
+    for row in saved.standings() {
+        let line = report.lines().find(|l| l.starts_with("001") && l[4..8].trim() == row.number.to_string()).unwrap();
+        assert_eq!(line[85..89].trim(), row.rank.to_string(), "{line}");
+    }
 }

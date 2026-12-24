@@ -3,9 +3,14 @@
 
 #[path = "../../../app/src-tauri/src/qr.rs"]
 mod qr;
+mod ratings;
 
 use std::sync::Mutex;
 
+use op_core::numbers::{Late, Numbering};
+use op_core::adjust::{Consent, Op, TagRule};
+use op_core::checks::Known;
+use op_core::prizes::PrizeTable;
 use op_core::trf::{self, Points};
 use op_core::{file_name, pgn, split, SplitBy, views, ByeRules, ByeType, Repair, Card, Form, Error, GameResult, History, Info, Player, Ranking, Scoring, System, TieBreakSpec, Tournament};
 use serde::Deserialize;
@@ -23,6 +28,7 @@ static HISTORY: Mutex<History> = Mutex::new(History::new());
 enum Call {
     List {},
     Undo {},
+    Changes { index: usize },
     Redo {},
     Load { all: Vec<Tournament> },
     Save {},
@@ -33,14 +39,28 @@ enum Call {
     ImportTrfPlayers { index: usize, text: String },
     TrfCheck { index: usize },
     GenerateLatin { index: usize },
-    AddPlayers { index: usize, text: String },
+    EngineSays { index: usize },
+    AddPlayers { index: usize, text: String, #[serde(default)] late: Late, #[serde(default)] at: String },
+    SetNumbering { index: usize, rules: Numbering },
+    CheckIn { index: usize, numbers: Vec<u32>, present: bool },
+    EnteredNames { text: String },
+    NumberChanges { index: usize, rules: Numbering, keep: bool },
+    SortNumbers { index: usize, rules: Numbering, keep: bool, reason: String, at: String },
+    MoveNumber { index: usize, number: u32, to: u32, reason: String, at: String },
     UpdatePlayer { index: usize, number: u32, player: Player },
     RemovePlayer { index: usize, number: u32 },
     SetOptions { index: usize, info: Info, rounds: u32, cycles: u32, protect_club: bool, accelerated: bool, tie_breaks: Vec<TieBreakSpec>, rate_special: bool },
     QrCode { text: String },
     BenchAbsent { index: usize },
     SetForm { index: usize, form: Form, card: Card },
-    Pair { index: usize },
+    Checks { index: usize, known: Known },
+    Pair {
+        index: usize,
+        #[serde(default)]
+        ignored: Vec<String>,
+        #[serde(default)]
+        at: String,
+    },
     MarkPaid { index: usize, text: String },
     PairByHand { index: usize, boards: Vec<(u32, u32)>, byes: Vec<(u32, ByeType)> },
     DeleteLastRound { index: usize },
@@ -61,9 +81,17 @@ enum Call {
     Reinstate { index: usize, number: u32 },
     LeavePairedRound { index: usize, number: u32, kind: ByeType, withdraw: bool, repair: Repair, overrule: bool },
     SetByeRules { index: usize, rules: ByeRules },
+    SetPrizeTable { index: usize, table: PrizeTable, excluded: Vec<u32> },
     CorrectResult { index: usize, round: usize, board: usize, result: GameResult },
     SwapPlayers { index: usize, a: u32, b: u32 },
     DecideRegistration { index: usize, place: usize, accept: bool },
+    Adjust { index: usize, round: u32, op: Op, consent: Consent },
+    CheckAdjust { index: usize, round: u32, op: Op },
+    RepairRound { index: usize, round: u32, keep_presets: bool, discard_results: bool, at: String },
+    SwapRounds { index: usize, a: u32, b: u32, at: String },
+    VerifyRound { index: usize, round: u32 },
+    SetPairingDesk { index: usize, casual: bool, forbidden: Vec<[u32; 2]>, avoid_tags: bool, tag_rules: Vec<TagRule>, club_rounds: u32 },
+    PublishRound { index: usize, round: u32 },
     PgnPreview { index: usize, text: String, options: pgn::Options },
     PgnImport { index: usize, text: String, options: pgn::Options },
     PgnView { index: usize, round: usize, board: usize },
@@ -75,6 +103,14 @@ enum Call {
     UndoLots { index: usize },
     StandingsAfter { index: usize, rounds: u32 },
     Explain { index: usize, number: u32, tie: usize, rounds: u32 },
+    PlayerCard { index: usize, number: u32, rounds: u32 },
+    Statistics { index: usize, rounds: u32, today: String },
+    RatingQuery { index: Option<usize>, query: op_core::ratings::Query },
+    RatingManage { change: op_core::ratings::Manage },
+    RatingImport { upload: op_core::ratings::Upload },
+    RatingSave {},
+    RatingLoad { meta: op_core::ratings::Meta, texts: Vec<(u32, String)> },
+    RatingEdit { index: usize, edit: op_core::ratings::Edit },
 }
 
 fn run(call: Call, all: &mut Vec<Tournament>) -> Result<Value, Error> {
@@ -83,7 +119,7 @@ fn run(call: Call, all: &mut Vec<Tournament>) -> Result<Value, Error> {
     }
     match call {
         // Undo and redo are done by `reply`, which holds the history.
-        Call::List {} | Call::Undo {} | Call::Redo {} => {}
+        Call::List {} | Call::Undo {} | Call::Redo {} | Call::Changes { .. } => {}
         Call::Load { all: saved } => {
             if !saved.iter().all(Tournament::consistent) {
                 return Err(Error::NoSuchEntry);
@@ -110,8 +146,15 @@ fn run(call: Call, all: &mut Vec<Tournament>) -> Result<Value, Error> {
         Call::ImportTrf { text, points } => all.push(trf::read(&text, points).map_err(|_| Error::BadFile)?.tournament),
         Call::ImportTrfPlayers { index, text } => at(all, index)?.add_trf_players(&text)?,
         Call::TrfCheck { index } => return Ok(json!(at(all, index)?.trf_check())),
+        Call::EngineSays { index } => return Ok(json!(at(all, index)?.engine_says())),
         Call::GenerateLatin { index } => at(all, index)?.generate_latin(),
-        Call::AddPlayers { index, text } => at(all, index)?.add_text(&text)?,
+        Call::AddPlayers { index, text, late, at: time } => at(all, index)?.add_text_late(&text, late, &time)?,
+        Call::CheckIn { index, numbers, present } => at(all, index)?.check_in(&numbers, present)?,
+        Call::EnteredNames { text } => return Ok(json!(op_core::numbers::entered_names(&text))),
+        Call::SetNumbering { index, rules } => at(all, index)?.set_numbering(rules)?,
+        Call::NumberChanges { index, rules, keep } => return Ok(json!(at(all, index)?.number_changes(&rules, keep))),
+        Call::SortNumbers { index, rules, keep, reason, at: time } => at(all, index)?.sort_numbers(rules, keep, &reason, &time)?,
+        Call::MoveNumber { index, number, to, reason, at: time } => at(all, index)?.move_number(number, to, &reason, &time)?,
         Call::UpdatePlayer { index, number, player } => at(all, index)?.update_player(number, player)?,
         Call::RemovePlayer { index, number } => at(all, index)?.remove_player(number)?,
         Call::SetOptions { index, info, rounds, cycles, protect_club, accelerated, tie_breaks, rate_special } => {
@@ -123,7 +166,7 @@ fn run(call: Call, all: &mut Vec<Tournament>) -> Result<Value, Error> {
         Call::MarkPaid { index, text } => {
             at(all, index)?.mark_paid(&text);
         }
-        Call::Pair { index } => at(all, index)?.pair_next_round()?,
+        Call::Pair { index, ignored, at: time } => at(all, index)?.pair_past(&ignored, &time)?,
         Call::PairByHand { index, boards, byes } => at(all, index)?.pair_by_hand(&boards, &byes)?,
         Call::RenameTournament { index, name } => at(all, index)?.rename(&name)?,
         Call::SetCancelled { index, cancelled } => at(all, index)?.cancelled = cancelled,
@@ -151,9 +194,19 @@ fn run(call: Call, all: &mut Vec<Tournament>) -> Result<Value, Error> {
             at(all, index)?.leave_paired_round(number, kind, withdraw, repair, overrule)?
         }
         Call::SetByeRules { index, rules } => at(all, index)?.set_bye_rules(rules)?,
+        Call::SetPrizeTable { index, table, excluded } => at(all, index)?.set_prizes(table, &excluded),
         Call::CorrectResult { index, round, board, result } => at(all, index)?.correct_result(round, board, result)?,
         Call::SwapPlayers { index, a, b } => at(all, index)?.swap_players(a, b)?,
         Call::DecideRegistration { index, place, accept } => at(all, index)?.decide_registration(place, accept)?,
+        Call::Adjust { index, round, op, consent } => at(all, index)?.adjust(round, &op, &consent)?,
+        Call::CheckAdjust { index, round, op } => return Ok(json!(at(all, index)?.check_adjust(round, &op)?)),
+        Call::RepairRound { index, round, keep_presets, discard_results, at: time } => at(all, index)?.repair_round(round, keep_presets, discard_results, &time)?,
+        Call::SwapRounds { index, a, b, at: time } => at(all, index)?.swap_rounds(a, b, &time)?,
+        Call::VerifyRound { index, round } => return Ok(json!(at(all, index)?.verify_round(round)?)),
+        Call::SetPairingDesk { index, casual, forbidden, avoid_tags, tag_rules, club_rounds } => {
+            at(all, index)?.set_pairing_desk(casual, forbidden, avoid_tags, tag_rules, club_rounds)?
+        }
+        Call::PublishRound { index, round } => at(all, index)?.publish_round(round)?,
         Call::PgnPreview { index, text, options } => return Ok(json!(at(all, index)?.pgn_preview(&text, &options)?)),
         Call::PgnImport { index, text, options } => at(all, index)?.pgn_import(&text, &options)?,
         Call::PgnView { index, round, board } => return Ok(json!(at(all, index)?.pgn_replay(round, board))),
@@ -164,16 +217,29 @@ fn run(call: Call, all: &mut Vec<Tournament>) -> Result<Value, Error> {
         }
         Call::DrawLots { index, at: time, seed } => at(all, index)?.draw_lots(time, seed),
         Call::UndoLots { index } => at(all, index)?.undo_lots(),
+        Call::Checks { index, known } => return Ok(json!(at(all, index)?.checks(&known))),
         Call::StandingsAfter { index, rounds } => return Ok(json!(at(all, index)?.standings_after(rounds))),
         Call::Explain { index, number, tie, rounds } => return Ok(json!(at(all, index)?.explain(number, tie, rounds))),
+        Call::PlayerCard { index, number, rounds } => return Ok(json!(at(all, index)?.player_card(number, rounds))),
+        Call::Statistics { index, rounds, today } => return Ok(json!(at(all, index)?.statistics(rounds, &today))),
         Call::Report { index, request, format } => return Ok(json!(at(all, index)?.report(&request, format))),
         Call::Export { index, kind } => {
             let t = at(all, index)?;
             let (text, extension) = t.export(&kind)?;
             return Ok(json!({ "name": file_name(&t.name, extension), "text": text }));
         }
+        Call::RatingEdit { index, edit } => ratings::edit(at(all, index)?, edit)?,
+        // Answered by `reply`: they touch the lists, not the events.
+        Call::RatingQuery { .. } | Call::RatingManage { .. } | Call::RatingImport { .. } | Call::RatingSave {} | Call::RatingLoad { .. } => {}
     }
     Ok(json!(views(all)))
+}
+
+fn answered(result: Result<Value, &'static str>) -> Value {
+    match result {
+        Ok(value) => json!({ "ok": value }),
+        Err(error) => json!({ "error": error }),
+    }
 }
 
 fn reply(input: &[u8]) -> Value {
@@ -188,6 +254,12 @@ fn reply(input: &[u8]) -> Value {
             history.redo(&mut all);
         }
         Call::Load { .. } => history.clear(),
+        Call::Changes { index } => return json!({ "ok": history.list(&all, index) }),
+        Call::RatingQuery { index, query } => return answered(ratings::query(index.and_then(|i| all.get(i)), query)),
+        Call::RatingManage { change } => return answered(ratings::manage(change)),
+        Call::RatingImport { upload } => return answered(ratings::import(upload)),
+        Call::RatingSave {} => return answered(ratings::save()),
+        Call::RatingLoad { meta, texts } => return answered(ratings::load(meta, texts)),
         _ => {}
     }
     // A check of a result is not something undo takes back.

@@ -14,7 +14,7 @@ const RESULTS = ['whiteWins', 'draw', 'blackWins', 'whiteForfeitWin', 'blackForf
 const NAMES = {
   adjourned: 'adjournedGame', skip: 'skipGame', clear: 'clearResult', swapColors: 'playedOtherColors', verify: 'verifyButton', find: 'jumpButton', missing: 'toggleMissing', absences: 'absences',
   showAll: 'viewAll', showMissing: 'viewMissing', prevRound: 'previousRound', nextRound: 'nextRound', retry: 'retrySave',
-  results: 'enterResults', standings: 'standings', pair: 'pairNextRound', undo: 'undo', redo: 'redo', settings: 'appSettings', print: 'print',
+  results: 'enterResults', standings: 'standings', pair: 'pairNextRound', undo: 'undo', redo: 'redo', settings: 'appSettings', print: 'print', playerCard: 'listPlayerCards',
 } as const;
 
 /** The keys of the app: what they are, changing one, and going back. */
@@ -24,6 +24,7 @@ export function Shortcuts({ t }: { t: Translate }) {
   const [note, setNote] = useState<{ taken: Action } | 'reserved'>();
   const [jumps, setJumps] = useState(() => preference('jumpToMissing') === '1');
   const [checks, setChecks] = useState(() => preference('requireCheck') === '1');
+  const [showing, setShowing] = useState(() => preference('showChecks') === '1');
   const [again, setAgain] = useState(() => preference('confirmOverwrite') === '1');
   const [hinted, setHinted] = useState(() => preference('keyHint') !== '0');
 
@@ -91,6 +92,10 @@ export function Shortcuts({ t }: { t: Translate }) {
         <label className="check">
           <input type="checkbox" checked={checks} onChange={(e) => { setPreference('requireCheck', e.target.checked ? '1' : ''); setChecks(e.target.checked); }} />
           {t('requireCheck')}
+        </label>
+        <label className="check">
+          <input type="checkbox" checked={showing} onChange={(e) => { setPreference('showChecks', e.target.checked ? '1' : ''); setShowing(e.target.checked); }} />
+          {t('showChecks')}
         </label>
         <label className="check">
           <input type="checkbox" checked={hinted} onChange={(e) => { setPreference('keyHint', e.target.checked ? '' : '0'); setHinted(e.target.checked); }} />

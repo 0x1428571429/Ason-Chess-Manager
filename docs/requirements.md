@@ -8,7 +8,7 @@
 - 能和现有 Chess App 的数据打通。
 - 最轻量的运营方式：能在本机做的就在本机做。
 - 桌面端应用（Tauri + Rust），Windows、macOS、Linux 都支持。
-- 配对引擎：移植 bbpPairings 的 Rust 库 open-pairing-engine。
+- 配对引擎：移植 bbpPairings 的 Rust 库 Ason-Chess-Engine。
 
 ## 2. 功能对齐
 

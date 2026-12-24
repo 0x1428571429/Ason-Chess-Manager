@@ -1,8 +1,8 @@
-# Open Pairing: how it works
+# Ason Chess Manager: how it works
 
 [中文版](whitepaper.zh.md)
 
-Open Pairing is a free, open-source (AGPL-3.0-or-later) chess tournament manager
+Ason Chess Manager is a free, open-source (AGPL-3.0-or-later) chess tournament manager
 that runs on the arbiter's own computer. This paper states which rules it
 implements, how, how that was checked, how fast it is, and what is still missing.
 
@@ -24,14 +24,14 @@ internet, rating reports to a federation.
 flowchart LR
   UI[React interface] -- commands --> Shell[Tauri shell, Rust]
   Shell --> Core[op-core: tournament, tie-breaks, TRF]
-  Core --> Pairing[open-pairing-engine: FIDE Dutch]
+  Core --> Pairing[Ason-Chess-Engine: FIDE Dutch]
   Shell --> Disk[(tournaments.json)]
   Shell --> LAN[read-only web server, off by default]
   CLI[open-pairing command line] --> Core
   Pairing -. tests only .-> Cpp[bbpPairings, C++]
 ```
 
-- The pairing engine is a separate library, [open-pairing-engine](https://github.com/0x1428571429/open-pairing-engine).
+- The pairing engine is a separate library, [Ason-Chess-Engine](https://github.com/0x1428571429/Ason-Chess-Engine).
 - `crates/core` has no user interface and no file access, so all of it can be
   tested.
 - Every change is applied to a copy and kept only once it is written to disk: the
@@ -84,7 +84,7 @@ The Dutch system is a list of criteria in strict priority. The engine turns that
 list into one number per possible pair and asks for the heaviest matching, the
 method of [bbpPairings](https://github.com/BieremaBoyzProgramming/bbpPairings)
 by Jeremy Bierema, of which `dutch.rs` is a Rust port
-([NOTICE](https://github.com/0x1428571429/open-pairing-engine/blob/main/NOTICE)).
+([NOTICE](https://github.com/0x1428571429/Ason-Chess-Engine/blob/main/NOTICE)).
 
 ```mermaid
 flowchart TD
@@ -122,7 +122,7 @@ get one virtual point in the first half (rounded up) of them, half a point in th
 rest. Virtual points change score groups and board order only, never standings.
 
 **A known difference.** bbpPairings orders the boards of an accelerated round by
-real points. Open Pairing orders them by points including virtual points
+real points. Ason Chess Manager orders them by points including virtual points
 (C.04.2 article 3.6). The same players meet with the same colours; some board
 numbers differ.
 
@@ -168,16 +168,21 @@ cargo build --release -p op-core --bin open-pairing
 
 ## 8. Performance
 
-Measured on an Apple-silicon MacBook; data in [bench.csv](data/bench.csv). Slowest round per field size (this engine / bbpPairings) and rounds with identical pairings.
+Measured with Ason-Chess-Engine 0.5.0 on a Linux virtual machine (Intel Xeon,
+2.1 GHz; the engines use one core); data in [bench.csv](data/bench.csv). Slowest
+round and peak memory per field size (this engine / bbpPairings) and rounds with
+identical pairings.
 
-- 64 players: 0.002 s / 0.006 s, identical 7/7
-- 128 players: 0.012 s / 0.038 s, identical 9/9
-- 250 players: 0.08 s / 0.26 s, identical 9/9
-- 500 players: 0.69 s / 2.2 s, identical 9/9
-- 1000 players: 5.9 s / 49 s, identical 11/11
-- 2000 players: 68 s / 248 s, identical 4/4
+- 64 players: 0.003 s / 0.009 s, 5 MB / 5 MB, identical 9/9
+- 128 players: 0.019 s / 0.054 s, 5 MB / 6 MB, identical 9/9
+- 250 players: 0.10 s / 0.38 s, 6 MB / 10 MB, identical 9/9
+- 500 players: 0.66 s / 3.7 s, 9 MB / 35 MB, identical 9/9
+- 1000 players: 5.4 s / 36 s, 20 MB / 130 MB, identical 11/11
+- 2000 players: 57 s / 417 s, 59 MB / 336 MB, identical 4/4
 
-Up to 1,000 players a round takes at most 6 s; the slowest round at 2,000 took about 68 s. The engine refuses a single group of roughly 4,000 or more; split the field into groups.
+Up to 1,000 players a round takes at most 6 s; the slowest round at 2,000 took
+about 57 s. A single group of more than about 4,000 is refused; split the field
+into groups.
 
 ## 9. Towards FIDE endorsement
 

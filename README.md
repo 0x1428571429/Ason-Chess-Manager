@@ -3,7 +3,7 @@
 A free, open-source chess tournament manager that runs on your own computer:
 macOS, Windows and Linux. No account, no server, no fee.
 
-[Website](https://0x1428571429.github.io/open-pairing/) ·
+[Website](https://0x1428571429.github.io/Ason-Chess-Manager/) ·
 [How it works](docs/whitepaper.md) ([中文](docs/whitepaper.zh.md)) ·
 [Building](BUILD.md) · [Releasing](RELEASE.md)
 
@@ -11,10 +11,13 @@ macOS, Windows and Linux. No account, no server, no fee.
 
 ## What it does
 
-- FIDE Dutch Swiss pairing in Rust, with Baku acceleration; round robin
+- FIDE Dutch Swiss pairing in Rust, with Baku acceleration; single or multiple round robin
 - Results, byes, forfeits, absences, manual pairing, pairing checklist
-- Tie-breaks, cross table, printing
-- TRF import and export, CSV, FIDE rating list
+- Tie-breaks after FIDE C.07, cross table
+- Print and export: pairings, standings, result slips, table cards, certificates
+  and more, to paper, PDF, Excel, CSV or HTML, with print templates
+- PGN import matched to the boards, game viewer, PGN export
+- TRF16 import and export with a check first, TRF26 (draft), CSV, FIDE rating list
 - Big screen for the hall, with a QR code
 - Read-only sharing on the local network, so phones can follow
   ([data format](docs/share-format.md))
@@ -27,7 +30,7 @@ macOS, Windows and Linux. No account, no server, no fee.
 ![Peak memory by field size](docs/charts/memory.svg)
 
 Measurements and method: [white paper, section 8](docs/whitepaper.md#8-performance).
-Hover for values on the [website](https://0x1428571429.github.io/open-pairing/#speed).
+Hover for values on the [website](https://0x1428571429.github.io/Ason-Chess-Manager/#speed).
 Screenshots here are the real interface rendered in a browser, with invented
 players.
 
@@ -42,11 +45,11 @@ certified by FIDE; see [what is missing](docs/whitepaper.md#9-towards-fide-endor
 Needs Rust and Bun ([details](BUILD.md)).
 
 ```bash
-git clone https://github.com/0x1428571429/open-pairing
+git clone https://github.com/0x1428571429/Ason-Chess-Manager
 ```
 
 ```bash
-cd open-pairing/app && bun install && bun run tauri dev
+cd Ason-Chess-Manager/app && bun install && bun run tauri dev
 ```
 
 ## Layout
@@ -55,12 +58,12 @@ cd open-pairing/app && bun install && bun run tauri dev
 - `app`: desktop app (Tauri and React)
 
 The pairing engine is its own library under Apache 2.0:
-[open-pairing-engine](https://github.com/0x1428571429/open-pairing-engine).
+[Ason-Chess-Engine](https://github.com/0x1428571429/Ason-Chess-Engine).
 
 ## Licence
 
 [AGPL-3.0-or-later](LICENSE). The engine is ported from
 [bbpPairings](https://github.com/BieremaBoyzProgramming/bbpPairings) by Jeremy
-Bierema; see its [NOTICE](https://github.com/0x1428571429/open-pairing-engine/blob/main/NOTICE).
+Bierema; see its [NOTICE](https://github.com/0x1428571429/Ason-Chess-Engine/blob/main/NOTICE).
 
 Not affiliated with Swiss-Manager or chess-results.com.

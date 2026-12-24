@@ -1,5 +1,9 @@
 //! Lists, printing and export (spec S13): the [R] cases.
 
+mod fx;
+#[path = "reports/workbook.rs"]
+mod workbook;
+
 use std::collections::BTreeMap;
 
 use op_core::reports::{Format, Item, List, Request, LISTS};
@@ -28,6 +32,8 @@ fn event(system: System) -> Tournament {
             t.set_result(round, board, Some(result)).unwrap();
         }
     }
+    // So that the prize lists have something to say.
+    t.prize_table.prizes = vec![op_core::prizes::Prize { category: "overall".into(), place: 1, amount: 100.0, ..Default::default() }];
     t
 }
 
@@ -60,10 +66,15 @@ fn unzip(bytes: &[u8]) -> BTreeMap<String, String> {
 }
 
 #[test]
-fn t01_every_list_comes_out_in_every_format() {
+fn s13_t01_every_list_comes_out_in_every_format() {
     for system in [System::Swiss, System::RoundRobin] {
-        let t = event(system);
+        let complete = event(system);
+        // With a game still open and a player gone, for the lists of those.
+        let mut open = complete.clone();
+        open.rounds[2].boards[0].result = None;
+        open.players[0].withdrawn_from_round = Some(3);
         for list in LISTS {
+            let t = if matches!(list, List::MissingResults | List::RoundStatus) { &open } else { &complete };
             let request = request(list);
             let table = t.report_table(&request, &request.items[0]);
             assert_eq!(table.empty, None, "{list:?}");
@@ -75,21 +86,21 @@ fn t01_every_list_comes_out_in_every_format() {
             assert!(t.report(&request, Format::Text).text.lines().count() > 2, "{list:?}");
             assert!(t.report(&request, Format::Csv).text.starts_with('\u{feff}'), "{list:?}");
             let files = unzip(&t.report(&request, Format::Xlsx).bytes);
-            assert!(files.contains_key("[Content_Types].xml") && files["xl/worksheets/sheet1.xml"].contains("<row r=\"2\""), "{list:?}");
+            assert!(files.contains_key("[Content_Types].xml") && files["xl/worksheets/sheet2.xml"].contains("<row r=\"2\""), "{list:?}");
         }
     }
 }
 
 #[test]
-fn t05_points_in_a_spreadsheet_are_numbers() {
+fn s13_t05_points_in_a_spreadsheet_are_numbers() {
     let t = event(System::Swiss);
     let request = request(List::Standings);
     let table = t.report_table(&request, &request.items[0]);
     let at = table.columns.iter().position(|c| c.key == "points").unwrap();
-    let sheet = &unzip(&t.report(&request, Format::Xlsx).bytes)["xl/worksheets/sheet1.xml"];
+    let sheet = &unzip(&t.report(&request, Format::Xlsx).bytes)["xl/worksheets/sheet2.xml"];
     let column = (b'A' + at as u8) as char;
     for (i, row) in t.standings().iter().enumerate() {
-        assert!(sheet.contains(&format!("<c r=\"{column}{}\"><v>{}</v></c>", i + 2, row.points)));
+        assert!(sheet.contains(&format!("<c r=\"{column}{}\" s=\"3\"><v>{}</v></c>", i + 2, row.points)));
     }
 }
 
@@ -100,11 +111,11 @@ fn t_c_82_every_tie_break_in_csv_and_excel_with_the_unplayed_rule() {
     let request = request(List::Standings);
     let csv = t.report(&request, Format::Csv).text;
     let note = "# Tie-breaks: Buchholz Cut 1, Buchholz, Sonneborn-Berger, wins; unplayed games as in FIDE C.07 article 16.4.1";
-    assert_eq!(csv.trim_start_matches('\u{feff}').lines().next(), Some(note));
-    let lines: Vec<Vec<&str>> = csv.lines().skip(1).map(|l| l.split(',').collect()).collect();
+    assert_eq!(csv.trim_end().lines().last().map(|l| l.trim_matches('"')), Some(note.trim_start_matches("# ")));
+    let lines: Vec<Vec<&str>> = csv.trim_start_matches('\u{feff}').lines().map(|l| l.split(',').collect()).collect();
     let first = lines[0].iter().position(|&h| h == "BH-C1").unwrap();
     assert_eq!(&lines[0][first..], ["BH-C1", "BH", "SB", "WIN"]);
-    let sheet = &unzip(&t.report(&request, Format::Xlsx).bytes)["xl/worksheets/sheet1.xml"];
+    let sheet = &unzip(&t.report(&request, Format::Xlsx).bytes)["xl/worksheets/sheet2.xml"];
     for head in ["BH-C1", "BH", "SB", "WIN"] {
         assert!(sheet.contains(&format!(">{head}</t>")));
     }
@@ -113,7 +124,7 @@ fn t_c_82_every_tie_break_in_csv_and_excel_with_the_unplayed_rule() {
         let shown: Vec<String> = row.values.iter().map(|v| format!("{v}")).collect();
         assert_eq!(&lines[i + 1][first..], shown.as_slice());
         for (j, value) in row.values.iter().enumerate() {
-            assert!(sheet.contains(&format!("<c r=\"{}{}\"><v>{value}</v></c>", (b'A' + (first + j) as u8) as char, i + 2)));
+            assert!(sheet.contains(&format!("<c r=\"{}{}\" s=\"4\"><v>{value}</v></c>", (b'A' + (first + j) as u8) as char, i + 2)));
         }
     }
     // Without comments the file starts with the headings.
@@ -125,7 +136,8 @@ fn t_c_82_every_tie_break_in_csv_and_excel_with_the_unplayed_rule() {
     t.set_tie_breaks(vec![direct]);
     let html = t.report(&request, Format::Html).text;
     assert!(html.contains("Tie-breaks: direct encounter (forfeits count)") && !html.contains("16.4.1"));
-    assert_eq!(op_core::exchange::parse_players(&csv).iter().filter(|p| p.name.starts_with('#')).count(), 0);
+    let read = op_core::exchange::parse_players(&csv);
+    assert!(read.len() == 12 && read.iter().all(|p| !p.name.contains("Tie-breaks")), "{read:?}");
     assert!(event(System::RoundRobin).report(&request, Format::Csv).text.contains("real opponent"));
 }
 
@@ -151,7 +163,7 @@ fn t_f13_five_tie_breaks_are_all_printed_turned_if_they_must() {
 fn t06_the_cross_table_lies_on_its_side() {
     let t = event(System::Swiss);
     let html = t.report(&request(List::CrossTable), Format::Html).text;
-    assert!(html.contains("data-orientation=\"landscape\"") && html.contains(">R3</th>"));
+    assert!(html.contains("data-orientation=\"landscape\"") && html.contains(">3</th>"));
     assert!(t.report(&request(List::Standings), Format::Html).text.contains("data-orientation=\"portrait\""));
 }
 
@@ -280,7 +292,7 @@ fn templates_change_the_paper() {
     pack.items.push(Item::new(List::Standings));
     pack.items.push(Item::new(List::CrossTable));
     assert_eq!(t.report(&pack, Format::Html).pages, 3);
-    assert_eq!(unzip(&t.report(&pack, Format::Xlsx).bytes).keys().filter(|k| k.contains("sheets/sheet")).count(), 3);
+    assert_eq!(unzip(&t.report(&pack, Format::Xlsx).bytes).keys().filter(|k| k.contains("sheets/sheet")).count(), 4);
 }
 
 #[test]
@@ -312,4 +324,91 @@ fn the_categories_offered_are_the_ones_that_select() {
 fn born_2014_in_2027_is_under_14() {
     assert_eq!(op_core::reports::age_group("2014-09-15", 2027), "U14");
     assert_eq!(op_core::reports::age_group("2014-09-15", 2026), "U12");
+}
+
+/// FX-02 after round 5 with the tie-breaks of S13-N02, and the Chinese words.
+fn ranking_of_fx02() -> (Tournament, Request) {
+    let mut t = fx::fx02_at(5);
+    t.tie_breaks = vec![TieBreakSpec { modifier: Modifier::C1, ..TieBreakSpec::new(Code::BH) }, TieBreakSpec::new(Code::BH), TieBreakSpec::new(Code::DE)];
+    let mut ask = request(List::Standings);
+    ask.labels.extend([
+        ("note.tieBreaks", "破同分："), ("note.separator", "、"), ("note.joiner", "；"),
+        ("note.unplayedSwiss", "未赛对局按 FIDE C.07 第 16.4.1 条处理"), ("tie.DE", "直接对局"),
+        ("info.sheet", "赛事信息"), ("info.name", "赛事名"), ("info.place", "地点"), ("info.dates", "起止日期"),
+        ("info.organizer", "主办方"), ("info.arbiter", "总裁判"), ("info.rounds", "轮数"), ("info.scoring", "计分制"),
+        ("info.tieBreaks", "破同分顺序"), ("info.software", "生成软件与版本"), ("info.time", "生成时间"), ("footer.page", "第 {n} 页 / 共 {m} 页"),
+    ].map(|(k, v)| (k.to_string(), v.to_string())));
+    (ask.version, ask.zone) = ("1.4.2".into(), "UTC+4".into());
+    (t, ask)
+}
+
+const NOTE: &str = "破同分：Buchholz Cut 1、Buchholz、直接对局；未赛对局按 FIDE C.07 第 16.4.1 条处理";
+
+/// The texts and numbers of one sheet, row by row.
+fn cells(sheet: &str) -> Vec<Vec<(String, usize, String)>> {
+    let between = |s: &str, from: &str, to: &str| s.split_once(from).and_then(|(_, rest)| rest.split_once(to)).map_or(String::new(), |(v, _)| v.to_owned());
+    sheet.split("<row ").skip(1).map(|row| {
+        row.split("</row>").next().unwrap().split("<c ").skip(1).map(|c| {
+            let value = if c.contains("<is>") { between(c, "preserve\">", "</t>") } else { between(c, "<v>", "</v>") };
+            (between(c, "r=\"", "\""), between(c, "s=\"", "\"").parse().unwrap(), value)
+        }).collect()
+    }).collect()
+}
+
+#[test]
+fn s13_b12_the_last_page_of_a_list_has_three_rows_at_least() {
+    let t = event(System::Swiss);
+    let mut ask = request(List::StartingList);
+    let fits = |ask: &Request| t.report(ask, Format::Html).pages;
+    for per_page in 4..=8u32 {
+        ask.items[0].layout.rows_per_page = per_page;
+        let html = t.report(&ask, Format::Html).text;
+        let last = html.rsplit("<section class=\"page").next().unwrap();
+        let rows = last.split("<tbody>").nth(1).unwrap().matches("<tr").count();
+        assert!(rows >= 3, "{per_page} rows a page, {} pages: {rows} on the last", fits(&ask));
+    }
+}
+
+/// S03-B02: what is played later does not move an earlier table.
+#[test]
+fn s03_b02_the_table_after_round_5_stays_as_it_was_exported() {
+    let (mut t, mut ask) = ranking_of_fx02();
+    ask.items[0].round = 5;
+    let exported = t.report(&ask, Format::Csv).bytes;
+    t.pair_next_round().unwrap();
+    assert_eq!(t.report(&ask, Format::Csv).bytes, exported);
+    for board in 0..10 {
+        t.set_result(5, board, Some(GameResult::BlackWins)).unwrap();
+    }
+    assert_eq!(t.report(&ask, Format::Csv).bytes, exported);
+}
+
+#[test]
+fn s03_n02_the_note_under_the_ranking_says_who_was_put_in_order_by_hand() {
+    let (mut t, mut ask) = ranking_of_fx02();
+    ask.labels.insert("tie.MANUAL".into(), "手工名次".into());
+    ask.labels.insert("note.manual".into(), "裁判手工指定的先后：{n}".into());
+    t.tie_breaks = vec![TieBreakSpec::new(Code::WIN), TieBreakSpec::new(Code::MANUAL)];
+    let csv = |t: &Tournament, ask: &Request| t.report(ask, Format::Csv).text;
+    // Nobody has a number of their own yet, so nothing was decided.
+    assert!(!csv(&t, &ask).contains("手工指定"));
+    let rows = t.standings();
+    let level = |a: &op_core::Standing, b: &op_core::Standing| a.points == b.points && a.values[0] == b.values[0];
+    let group = rows.chunk_by(level).find(|g| g.len() > 1).unwrap();
+    let (first, last) = (group[0].number, group[group.len() - 1].number);
+    t.players[last as usize - 1].rank_correction = Some(-1);
+    let name = |n: u32| format!("{n} {}", t.players[n as usize - 1].name);
+    let text = csv(&t, &ask);
+    assert!(text.contains(&format!("裁判手工指定的先后：{} > {}", name(last), name(first))), "{text}");
+    assert_eq!(text.matches(" > ").count(), group.len() - 1);
+}
+
+#[test]
+fn before_any_result_a_ranking_says_0_and_not_minus_0() {
+    let t = fx::fx08();
+    assert!(t.standings().iter().all(|s| s.points.is_sign_positive() && s.values.iter().all(|v| v.is_sign_positive())));
+    for list in [List::Standings, List::CrossTable, List::PlayerCards, List::Statistics] {
+        let text = t.report(&request(list), Format::Text).text;
+        assert!(!text.split_whitespace().any(|w| w == "-0"), "{text}");
+    }
 }

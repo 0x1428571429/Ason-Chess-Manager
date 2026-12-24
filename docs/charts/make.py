@@ -7,8 +7,8 @@ import csv, math, pathlib
 
 HERE = pathlib.Path(__file__).parent
 COLORS = {'rust': '#2a78d6', 'bbp': '#eb6834'}
-NAMES = {'rust': 'Open Pairing (Rust)', 'bbp': 'bbpPairings (C++)'}
-W, H, L, R, T, B = 720, 420, 70, 170, 56, 56
+NAMES = {'rust': 'Ason-Chess-Engine (Rust)', 'bbp': 'bbpPairings (C++)'}
+W, H, L, R, T, B = 720, 420, 70, 190, 56, 56
 RACE = 1000  # players in the real-time race
 
 # Plain CSS animation and hover: both work when the file is opened or embedded
@@ -81,7 +81,7 @@ def race():
     out = [f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} 190" font-family="system-ui,sans-serif" font-size="13">',
            f'<rect width="{W}" height="190" fill="#fcfcfb"/>',
            f'<text x="24" y="28" font-size="15" font-weight="600" fill="#0b0b0b">Pairing one round, {n:,} players, in real time</text>',
-           f'<text x="24" y="46" fill="#52514e">slowest round of each engine on the same laptop</text><style>']
+           f'<text x="24" y="46" fill="#52514e">slowest round of each engine on the same machine</text><style>']
     for engine, seconds in times.items():
         end = 100 * seconds / cycle
         out.append(f'#{engine} {{ animation: {engine} {cycle:.3f}s linear infinite; }} '

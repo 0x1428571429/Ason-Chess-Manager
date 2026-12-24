@@ -12,8 +12,11 @@ import { CODE_GROUPS } from './api';
 export const LISTS = [
   'startingList', 'alphabetical', 'pairings', 'alphaPairings', 'results', 'standings', 'crossTable', 'playerCards',
   'federations', 'clubs', 'clubStandings', 'statistics', 'scoresheets', 'tableTents', 'signIn',
-  'resultSlips', 'pairingCheck', 'gameCards', 'certificates',
+  'resultSlips', 'pairingCheck', 'gameCards', 'certificates', 'prizeList', 'prizeAudit',
+  'resultCheck', 'missingResults', 'roundStatus',
 ] as const;
+/** What is checked before and after a round (S06, section 5). */
+export const CHECK_LISTS = ['alphaPairings', 'resultCheck', 'missingResults', 'roundStatus'] as const;
 export type List = (typeof LISTS)[number];
 
 export const LIST_NAMES: Record<List, Key> = {
@@ -22,18 +25,20 @@ export const LIST_NAMES: Record<List, Key> = {
   federations: 'listFederations', clubs: 'listClubs', clubStandings: 'listClubStandings', statistics: 'listStatistics',
   scoresheets: 'listScoresheets', tableTents: 'listTableTents', signIn: 'listSignIn', certificates: 'listCertificates',
   resultSlips: 'listResultSlips', pairingCheck: 'listPairingCheck', gameCards: 'listGameCards',
+  prizeList: 'listPrizeList', prizeAudit: 'listPrizeAudit',
+  resultCheck: 'listResultCheck', missingResults: 'listMissingResults', roundStatus: 'listRoundStatus',
 };
 
 /** Which lists each tab's print button offers, its own first. */
 export const TAB_LISTS = {
   players: ['startingList', 'alphabetical', 'signIn', 'federations', 'clubs', 'statistics'],
-  pairings: ['pairings', 'alphaPairings', 'results', 'scoresheets', 'tableTents', 'resultSlips', 'pairingCheck', 'gameCards'],
-  standings: ['standings', 'results', 'crossTable', 'playerCards', 'clubStandings', 'certificates', 'statistics'],
+  pairings: ['pairings', 'alphaPairings', 'results', 'scoresheets', 'tableTents', 'resultSlips', 'pairingCheck', 'gameCards', 'resultCheck', 'missingResults', 'roundStatus'],
+  standings: ['standings', 'results', 'crossTable', 'playerCards', 'clubStandings', 'certificates', 'statistics', 'prizeList', 'prizeAudit'],
 } satisfies Record<string, List[]>;
 
 /** Lists of one round's games; the others are of players or of the ranking. */
-export const OF_A_ROUND: List[] = ['pairings', 'alphaPairings', 'results', 'scoresheets', 'tableTents', 'resultSlips', 'pairingCheck', 'gameCards'];
-export const OF_A_RANKING: List[] = ['standings', 'crossTable', 'clubStandings', 'playerCards', 'certificates', 'statistics'];
+export const OF_A_ROUND: List[] = ['pairings', 'alphaPairings', 'results', 'scoresheets', 'tableTents', 'resultSlips', 'pairingCheck', 'gameCards', 'resultCheck', 'missingResults', 'roundStatus'];
+export const OF_A_RANKING: List[] = ['standings', 'crossTable', 'clubStandings', 'playerCards', 'certificates', 'statistics', 'prizeList', 'prizeAudit'];
 /** Laid out as cards: nothing to choose among their columns. */
 export const CARDS: List[] = ['scoresheets', 'tableTents', 'gameCards', 'resultSlips', 'certificates'];
 
@@ -146,12 +151,21 @@ const COLUMNS: Record<string, Key> = {
   whitePoints: 'points', blackPoints: 'points', result: 'result', colour: 'colour', opponent: 'opponent', rank: 'rank', points: 'points',
   ties: 'colTies', bonus: 'colBonus', opponentAverage: 'colOpponentAverage', performance: 'colPerformance', rounds: 'rounds',
   round: 'roundColumn', opponentNumber: 'colNumber', opponentRating: 'rating', total: 'colTotal', players: 'players',
+  state: 'status', opponentPoints: 'opponentPoints',
   item: 'colItem', value: 'colValue', whiteColours: 'colWhiteColours', blackColours: 'colBlackColours',
   whiteDifference: 'colWhiteDifference', blackDifference: 'colBlackDifference', whiteFloats: 'colWhiteFloats',
   blackFloats: 'colBlackFloats', rematch: 'colRematch', nationalTitle: 'colNationalTitle', nationalRating: 'colNationalRating',
   grade: 'colGrade', ratingChange: 'colRatingChange',
+  prize: 'colPrize', amount: 'colAmount', note: 'colNote', derivation: 'colDerivation', rule: 'colRule',
+  tiedWith: 'colTiedWith', received: 'colReceived', unawarded: 'colUnawarded',
 };
 export const columnName = (t: Translate, key: string) => t(COLUMNS[key] ?? (key as Key));
+
+const PRIZE_WORDS = [
+  'overall', 'female', 'male', 'below', 'place', 'places', 'final', 'provisional', 'mode', 'noSplit', 'splitEqual', 'hort',
+  'excluded', 'vacant', 'remainder', 'remainderYuan', 'missingBirth', 'passed', 'passedLower', 'joiner', 'hortNote', 'splitNote',
+  'deriveRank', 'deriveGroup', 'deriveOwn', 'deriveRest', 'deriveShare', 'unawarded', 'unawardedOther', 'unawardedLevel', 'buchholz',
+];
 
 /** Every word a list may print, in the reader's language. */
 export function words(t: Translate): Record<string, string> {
@@ -159,23 +173,36 @@ export function words(t: Translate): Record<string, string> {
   for (const key of Object.keys(COLUMNS)) out[`col.${key}`] = columnName(t, key);
   for (const list of LISTS) out[`list.${list}`] = t(LIST_NAMES[list]);
   for (const { codes } of CODE_GROUPS) for (const code of codes) out[`tie.${code}`] = t(nameKey(code));
-  for (const modifier of ['C1', 'C2', 'M1', 'M2']) out[`modifier.${modifier}`] = t(`modifier${modifier}` as Key);
+  // On paper the cuts go by FIDE's own names (C.07), the same in every language.
+  Object.assign(out, { 'modifier.C1': 'Cut 1', 'modifier.C2': 'Cut 2', 'modifier.M1': 'Median 1', 'modifier.M2': 'Median 2' });
   const plain: Record<string, Key> = {
     white: 'white', black: 'black', 'letter.white': 'letterWhite', 'letter.black': 'letterBlack', yes: 'yesWord', no: 'noWord',
     'bye.pairing': 'bye', 'bye.short': 'bye', 'bye.full': 'byeFull', 'bye.half': 'byeHalf', 'bye.zero': 'byeZero',
-    'empty.players': 'noPlayersYet', 'empty.pairings': 'noPairingsYet',
+    'empty.players': 'noPlayersYet',
     'note.tieBreaks': 'noteTieBreaks', 'note.separator': 'noteSeparator', 'note.joiner': 'noteJoiner', 'note.unplayedSwiss': 'noteUnplayedSwiss',
     'note.unplayedRoundRobin': 'noteUnplayedRoundRobin', 'note.forfeitsCount': 'countForfeits',
-    'footer.arbiter': 'footerArbiter', 'footer.printed': 'footerPrinted', 'footer.generatedBy': 'footerGenerated', 'card.signature': 'signature',
+    'footer.arbiter': 'signArbiter', 'footer.organizer': 'signOrganizer', 'footer.date': 'signDate', 'footer.made': 'footerMade',
+    'info.sheet': 'infoSheet', 'info.name': 'infoName', 'info.place': 'infoPlace', 'info.dates': 'infoDates', 'info.organizer': 'infoOrganizer',
+    'info.arbiter': 'infoArbiter', 'info.rounds': 'infoRounds', 'info.scoring': 'infoScoring', 'info.tieBreaks': 'infoTieBreaks',
+    'info.software': 'infoSoftware', 'info.time': 'infoTime', 'info.ratings': 'infoRatings', 'card.signature': 'signature',
     'cert.title': 'certificateTitle', 'cert.body': 'certificateBody',
   };
   for (const [name, key] of Object.entries(plain)) out[name] = t(key);
+  // The prize lists' own words; the core fills in what is between braces.
+  for (const name of PRIZE_WORDS) out[`prize.${name}`] = t(`prize${name[0].toUpperCase()}${name.slice(1)}` as Key, '{n}', '{m}', '{k}');
+  out['empty.prizes'] = t('noPrizesYet');
+  out['empty.missing'] = t('emptyMissing');
+  out['empty.status'] = t('emptyStatus');
+  out['state.withdrawn'] = t('withdrawn');
+  out['empty.finished'] = t('noFinishedRound');
   // Numbers are filled in by the core.
+  out['empty.pairings'] = t('noPairingsYet', '{n}');
   out.round = t('round', '{n}');
   out.afterRound = t('afterRound', '{n}');
   out['note.unrated'] = t('noteUnrated', '{n}');
+  out['note.manual'] = t('noteManual', '{n}');
   out['footer.page'] = t('footerPage', '{n}', '{m}');
-  for (const stat of ['players', 'rated', 'averageRating', 'titled', 'federations', 'rounds', 'games', 'whiteWins', 'draws', 'blackWins', 'forfeits']) {
+  for (const stat of ['players', 'rated', 'averageRating', 'highestRating', 'entered', 'rounds', 'games', 'whiteWins', 'draws', 'blackWins', 'forfeits']) {
     out[`stat.${stat}`] = t(`stat_${stat}` as Key);
   }
   return out;
@@ -192,22 +219,44 @@ const today = () => {
 export const catalog = async (index: number) =>
   JSON.parse((await invoke<Made>('report', { index, request: { items: [], date: today() }, format: 'catalog' })).text) as Catalog;
 
+/** Where Letter is the paper in the printer; elsewhere it is A4. */
+export const usualPaper = (locale: string): Layout['paper'] => (/[-_](US|CA|MX|PH)\b/i.test(locale) ? 'Letter' : '');
+
+/** The clock the time was read from: "UTC+4", "UTC-3:30". */
+export function zone(when: Date) {
+  const minutes = -when.getTimezoneOffset();
+  const [hours, rest] = [Math.floor(Math.abs(minutes) / 60), Math.abs(minutes) % 60];
+  return `UTC${minutes < 0 ? '-' : '+'}${hours}${rest ? `:${String(rest).padStart(2, '0')}` : ''}`;
+}
+
+/** A bitmap logo too small to print sharply at the 12 mm a header gives it. */
+export async function blurryLogo(source: string) {
+  if (!source.startsWith('data:image/') || source.startsWith('data:image/svg')) return false;
+  const image = new Image();
+  image.src = source;
+  await image.decode().catch(() => {});
+  if (!image.naturalHeight) return false;
+  const millimetres = Math.min(12, (30 * image.naturalHeight) / image.naturalWidth);
+  return image.naturalHeight / (millimetres / 25.4) < 300;
+}
+
 export async function make(index: number, tournament: Tournament, t: Translate, language: Language, items: Item[],
-  format: 'html' | 'text' | 'csv' | 'xlsx', more: { copies?: number; maxPages?: number; comments?: boolean } = {}) {
+  format: 'html' | 'text' | 'csv' | 'xlsx' | 'json', more: { copies?: number; maxPages?: number; comments?: boolean } = {}) {
   const now = new Date();
   const two = (n: number) => String(n).padStart(2, '0');
   const order = new Intl.Collator(language);
   const full = items.map((item) => ({
     list: item.list, round: item.round ?? 0, group: item.group ?? '',
     columns: item.columns ?? columnsFor(item.list), layout: item.layout ?? layoutFor(item.list),
-  }));
+  })).map((item) => ({ ...item, layout: { ...item.layout, paper: item.layout.paper || usualPaper(navigator.language) } }));
   const qrText = items.map((item) => templateFor(item.list).qrText).find(Boolean);
   return invoke<Made>('report', {
     index, format,
     request: {
       items: full, labels: words(t),
       order: tournament.players.map((_, i) => i + 1).sort((a, b) => order.compare(tournament.players[a - 1].name, tournament.players[b - 1].name)),
-      date: today(), time: `${two(now.getHours())}:${two(now.getMinutes())}`,
+      date: today(), time: `${two(now.getHours())}:${two(now.getMinutes())}`, zone: zone(now),
+      version: import.meta.env?.VITE_APP_VERSION ?? '',
       rtl: language === 'ar', copies: more.copies ?? 1, maxPages: more.maxPages ?? 0, comments: more.comments ?? options().comments,
       qr: qrText ? await invoke<string>('qr_code', { text: qrText }) : '',
     },

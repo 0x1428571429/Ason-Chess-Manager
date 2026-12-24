@@ -2,7 +2,7 @@
 
 use std::{fs, io, path::PathBuf, sync::Mutex};
 
-use op_core::{views, Error, History, Player, Published, Tournament, View};
+use op_core::{views, Error, History, Player, Published, Tournament, View, Listed};
 
 pub struct Store {
     path: PathBuf,
@@ -87,6 +87,11 @@ impl Store {
             }
         }
         Ok(views(&all))
+    }
+
+    pub fn changes(&self, index: usize) -> Result<Vec<Listed>, String> {
+        let all = self.all.lock().map_err(|e| e.to_string())?;
+        Ok(self.history.lock().map_err(|e| e.to_string())?.list(&all, index))
     }
 
     /// A registration from a phone: saved like any change, but not one that
@@ -180,6 +185,24 @@ mod tests {
         })
         .is_err());
         assert_eq!(Store::open(path.clone()).unwrap().views().unwrap().len(), 1);
+        fs::remove_file(path).unwrap();
+    }
+
+    /// S01-E09: what could not be written is not taken as stored; written
+    /// again, it is there when the file is opened.
+    #[test]
+    fn s01_e09_a_result_that_cannot_be_written_is_written_when_tried_again() {
+        let path = scratch("e09");
+        let store = big_event(&path, 4);
+        let temporary = path.with_extension("tmp");
+        // The file cannot be written while a folder stands where it goes first.
+        fs::create_dir(&temporary).unwrap();
+        let one = |t: &mut Tournament| t.set_result(0, 0, Some(GameResult::WhiteWins));
+        assert!(store.record(0, one).is_err());
+        fs::remove_dir(&temporary).unwrap();
+        store.record(0, one).unwrap();
+        let again = Store::open(path.clone()).unwrap();
+        assert_eq!(again.all.lock().unwrap()[0].rounds[0].boards[0].result, Some(GameResult::WhiteWins));
         fs::remove_file(path).unwrap();
     }
 

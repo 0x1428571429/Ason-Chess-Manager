@@ -54,8 +54,8 @@ fn lies(list: List, name: &str) -> bool {
 }
 
 fn line_height(table: &Table) -> f64 {
-    // A signature needs room.
-    if table.list == List::SignIn { 2.6 } else { 1.7 }
+    // A signature needs room, and so does a result written by hand.
+    if matches!(table.list, List::SignIn | List::ResultCheck) { 2.6 } else { 1.7 }
 }
 
 fn columns_of(list: List) -> usize {
@@ -126,7 +126,26 @@ fn cut<'a>(table: &'a Table, item: &Item, per_column: usize) -> Vec<Vec<Line<'a>
         }
         columns.last_mut().expect("there is one").push(Line::Row(row));
     }
+    carry(&mut columns, columns_of(table.list));
     columns
+}
+
+/// The last page holds at least this many rows.
+const LEAST: usize = 3;
+
+/// Takes rows from the page before for a last page with too few.
+fn carry(columns: &mut [Vec<Line>], per_page: usize) {
+    let last_page = (columns.len() - 1) / per_page * per_page;
+    if last_page == 0 {
+        return;
+    }
+    let rows = |lines: &[Line]| lines.iter().filter(|l| matches!(l, Line::Row(_))).count();
+    let mut have: usize = columns[last_page..].iter().map(|c| rows(c)).sum();
+    while have < LEAST && rows(&columns[last_page - 1]) > LEAST && matches!(columns[last_page - 1].last(), Some(Line::Row(_))) {
+        let line = columns[last_page - 1].pop().expect("it has rows");
+        columns[last_page].insert(0, line);
+        have += 1;
+    }
 }
 
 fn picture(address: &str) -> String {
@@ -178,15 +197,16 @@ fn foot(t: &Tournament, r: &Request, table: &Table, item: &Item, page: usize, pa
         out += &format!("<div class=\"own\">{}</div>", own_line(&layout.footer_text, t, r, table));
     }
     if layout.signature && page == pages {
-        out += &format!("<div class=\"sign\">{}: {}<span></span></div>", escape(&r.word("footer.arbiter")), escape(&t.info.arbiter));
+        let lines: String = ["footer.arbiter", "footer.organizer", "footer.date"].iter().map(|key| format!("<div>{}<span></span></div>", escape(&r.word(key)))).collect();
+        out += &format!("<div class=\"sign\">{lines}</div>");
     }
-    let mut meta = vec![format!("{} {} {}", r.word("footer.printed"), r.date, r.time)];
-    if layout.page_numbers {
-        meta.push(r.fill("footer.page", &[("n", page.to_string()), ("m", pages.to_string())]));
-    }
-    if layout.generated_by {
-        meta.push(r.word("footer.generatedBy"));
-    }
+    // Left the program and the moment, middle the arbiter, right the page.
+    let program = if layout.generated_by { format!("Ason Chess Manager {}", r.version).trim().to_owned() + " · " } else { String::new() };
+    let meta = [
+        format!("{program}{} {} {} {}", r.word("footer.made"), r.date, r.time, r.zone).trim().to_owned(),
+        t.info.arbiter.clone(),
+        if layout.page_numbers { r.fill("footer.page", &[("n", page.to_string()), ("m", pages.to_string())]) } else { String::new() },
+    ];
     format!("<footer>{out}<div class=\"meta\">{}</div></footer>", meta.iter().map(|m| format!("<span>{}</span>", escape(m))).collect::<String>())
 }
 
@@ -220,7 +240,7 @@ fn table_pages(table: &Table, item: &Item, sheet: Sheet, size: f64) -> Vec<Strin
     if layout.header {
         used += pt(1.9 + 1.4) + 3.0 + if layout.header_text.is_empty() { 0.0 } else { pt(1.4) };
         if !layout.logo_left.is_empty() || !layout.logo_right.is_empty() {
-            used += (16.0 - pt(3.3)).max(0.0);
+            used += (12.0 - pt(3.3)).max(0.0);
         }
     }
     let room = sheet.width - 2.0 * layout.margin;
@@ -336,7 +356,7 @@ const LOOK: &str = "\
 .osm-report .page{display:flex;flex-direction:column;overflow:hidden;break-after:page;background:#fff}\
 .osm-report .page:last-child{break-after:auto}\
 .osm-report .page>header{display:flex;align-items:center;gap:3mm;margin-bottom:3mm;text-align:center}\
-.osm-report .page>header img{max-height:16mm;max-width:40mm}\
+.osm-report .page>header img{max-height:12mm;max-width:30mm}\
 .osm-report .titles{flex:1;min-width:0}\
 .osm-report .name{font-size:1.5em;font-weight:700}\
 .osm-report .about,.osm-report .own{font-size:1em}\
@@ -352,8 +372,9 @@ const LOOK: &str = "\
 .osm-report .empty{margin:auto;font-size:1.4em;color:#555}\
 .osm-report .page>footer{margin-top:auto;padding-top:1mm}\
 .osm-report .note{font-size:.9em}\
-.osm-report .sign{margin-top:1em;text-align:end}\
-.osm-report .sign span{display:inline-block;width:45mm;border-bottom:.3mm solid #000;margin-inline-start:2mm}\
+.osm-report .sign{display:flex;margin-top:1em}\
+.osm-report .sign div{flex:1;white-space:nowrap}\
+.osm-report .sign span{display:inline-block;width:45mm;max-width:75%;border-bottom:.3mm solid #000;margin-inline-start:2mm}\
 .osm-report .meta{display:flex;justify-content:space-between;gap:4mm;font-size:.85em;color:#555;margin-top:1mm}\
 .osm-report .cards{flex:1;min-height:0;display:grid;gap:4mm}\
 .osm-report .cards.per1{grid-template:100%/100%}\

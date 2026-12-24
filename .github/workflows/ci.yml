@@ -41,6 +41,10 @@ jobs:
       - name: Window tests (Chrome)
         run: bunx playwright test --project=window
         working-directory: app
+      # The web app build: data kept in the browser, one writing tab.
+      - name: Web app tests
+        run: bunx playwright test -c playwright.app.config.ts
+        working-directory: app
       - name: Cases without a test
         if: ${{ !cancelled() }}
         run: bun run cases

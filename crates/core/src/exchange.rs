@@ -50,6 +50,7 @@ fn column(heading: &str) -> Option<&'static str> {
         "name" | "player" | "playername" | "fullname" | "姓名" | "名字" | "棋手" => "name",
         "rating" | "rtg" | "elo" | "ratingint" | "standard" | "等级分" | "积分" => "rating",
         "fideid" | "fideno" | "fide" | "fide编号" | "棋联编号" => "fide",
+        "nationalrating" | "ratingnat" | "natrating" | "国家等级分" | "国内等级分" => "national",
         "title" | "称号" => "title",
         "fed" | "federation" | "country" | "协会" | "国家" => "federation",
         "birth" | "birthday" | "born" | "birthyear" | "dob" | "yearofbirth" | "出生" | "出生日期" | "出生年份" => "birth",
@@ -96,6 +97,7 @@ pub fn parse_players(text: &str) -> Vec<Player> {
                         Some("name") => player.name = value.clone(),
                         Some("rating") => player.rating = value.parse().ok().filter(|r| *r > 0),
                         Some("fide") => player.fide_id = value.parse().ok().filter(|r| *r > 0),
+                        Some("national") => player.national_rating = value.parse().ok().filter(|r| *r > 0),
                         Some("title") => player.title = value.clone(),
                         Some("federation") => player.federation = value.to_uppercase(),
                         Some("birth") => player.birth = value.clone(),
@@ -128,6 +130,30 @@ pub fn parse_players(text: &str) -> Vec<Player> {
             (!player.name.is_empty()).then_some(player)
         })
         .collect()
+}
+
+/// A pasted list without the players at these places of `parse_players`.
+pub(crate) fn without_players(text: &str, places: &[usize]) -> String {
+    let mut all = rows(text);
+    all.retain(|row| !row.first().is_some_and(|field| field.starts_with("# ")));
+    let head = all.first().filter(|first| first.iter().any(|h| column(h) == Some("name"))).cloned();
+    let name = head.as_ref().and_then(|h| h.iter().position(|h| column(h) == Some("name")));
+    let mut place = 0;
+    let mut out = String::new();
+    for row in all {
+        let player = head.as_ref() != Some(&row) && match name {
+            Some(at) => row.get(at).is_some_and(|n| !n.is_empty()),
+            None => row.iter().any(|field| !field.is_empty()),
+        };
+        if player {
+            place += 1;
+            if places.contains(&(place - 1)) {
+                continue;
+            }
+        }
+        csv_line(&mut out, &row);
+    }
+    out
 }
 
 pub(crate) fn csv_line(out: &mut String, fields: &[String]) {

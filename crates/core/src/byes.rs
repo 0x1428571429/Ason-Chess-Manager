@@ -392,17 +392,6 @@ impl Tournament {
         Ok(())
     }
 
-    /// The zero- or half-point byes of someone who enters after play has begun.
-    pub(crate) fn enter_late(&mut self, number: u32) {
-        let rules = self.bye_rules.clone();
-        for (index, round) in self.rounds.iter_mut().enumerate() {
-            let half = rules.late_half && (index as u32) < rules.late_half_max;
-            let kind = if half { ByeType::Half } else { ByeType::Zero };
-            round.byes.push(Bye { player: number, kind, source: Source::LateEntry, note: String::new() });
-        }
-        self.players[number as usize - 1].entered_at_round = self.rounds.len() as u32 + 1;
-    }
-
     /// The category of an unplayed round for the tie-breaks (C.07 article
     /// 16.2), 1 to 5; `None` for a round that was played or is not yet paired.
     pub fn unplayed_category(&self, number: u32, round: u32) -> Option<u8> {

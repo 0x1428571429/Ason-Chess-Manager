@@ -136,7 +136,7 @@ pub fn event_code(app: tauri::AppHandle, store: State<Store>, index: usize) -> R
     if app_keys(&app)?.is_none() {
         return Ok(None);
     }
-    let Some(url) = crate::sharing(app, index)? else { return Ok(Some(Code { code: None })) };
+    let Some(url) = crate::live::sharing(app, index)? else { return Ok(Some(Code { code: None })) };
     let (id, ..) = current(&store, index)?;
     Ok(Some(Code { code: Some(code(&id, &url)) }))
 }
@@ -187,7 +187,7 @@ pub fn set_hidden(app: tauri::AppHandle, store: State<Store>, index: usize, plac
 pub fn save_event(app: tauri::AppHandle, store: State<Store>, index: usize) -> Result<String, String> {
     let keys = app_keys(&app)?.ok_or("badPublishKeys")?;
     let (_, name, json) = current(&store, index)?;
-    crate::download(&app, &name, "asonevent", &sealed(&json, &keys)?)
+    crate::files::download(&app, &name, "asonevent", &sealed(&json, &keys)?)
 }
 
 #[cfg(test)]

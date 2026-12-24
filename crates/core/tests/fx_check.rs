@@ -3,7 +3,6 @@
 
 mod fx;
 
-use std::io::Cursor;
 
 use op_core::{ratings, trf, ByeType, Source, System, Tournament};
 
@@ -20,6 +19,9 @@ fn frozen() -> Vec<(&'static str, String)> {
         ("FX-06b.json", json(fx::fx06b())),
         ("FX-08.json", json(fx::fx08())),
         ("FX-09.json", json(fx::fx09())),
+        ("FX-13.json", json(fx::fide::swiss())),
+        ("FX-13rr.json", json(fx::fide::round_robin())),
+        ("FX-13de.json", json(fx::fide::nine_rounds())),
     ];
     for (name, version) in [("FX-12-2026-11.txt", "2026-11"), ("FX-12-2026-12.txt", "2026-12")] {
         files.push((name, fx::fx12(version)));
@@ -105,12 +107,17 @@ fn fx09_absences() {
 #[test]
 fn fx11_and_fx12() {
     assert!(fx::fx11("dutch_2025_C5.input").contains("Player0001"));
+    let library = |version| {
+        let mut library = ratings::Library::default();
+        library.add_fide(fx::fx12(version).into_bytes(), ratings::Origin::default()).unwrap();
+        library
+    };
     let read = |version| {
         let mut all = Vec::new();
         // Every player of FX-02, and one of the others.
         for n in 1..=41u64 {
             let id = if n <= 40 { 8_600_000 + n } else { 8_610_000 + n };
-            all.push(ratings::search(Cursor::new(fx::fx12(version)), &id.to_string(), 2).unwrap().remove(0));
+            all.push(library(version).search(&id.to_string(), ratings::RatingKind::Standard, 2).remove(0));
         }
         assert_eq!(fx::fx12(version).lines().count(), 501);
         all

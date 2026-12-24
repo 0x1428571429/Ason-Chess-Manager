@@ -1,8 +1,8 @@
-# Open Pairing 白皮书
+# Ason Chess Manager 白皮书
 
 [English](whitepaper.md)
 
-Open Pairing 是免费、开源（AGPL-3.0-or-later）的国际象棋赛事编排软件，运行在裁判自己的电脑上。本文说明它实现了哪些规则、怎么实现、怎么验证、性能如何、还缺什么。
+Ason Chess Manager 是免费、开源（AGPL-3.0-or-later）的国际象棋赛事编排软件，运行在裁判自己的电脑上。本文说明它实现了哪些规则、怎么实现、怎么验证、性能如何、还缺什么。
 
 **它没有获得 FIDE 认证**，也还没有提交申请。与 Swiss-Manager、chess-results.com 无任何关联。
 
@@ -18,14 +18,14 @@ Open Pairing 是免费、开源（AGPL-3.0-or-later）的国际象棋赛事编�
 flowchart LR
   UI[React 界面] -- 命令 --> Shell[Tauri 外壳 Rust]
   Shell --> Core[op-core 赛事 破同分 TRF]
-  Core --> Pairing[open-pairing-engine FIDE Dutch]
+  Core --> Pairing[Ason-Chess-Engine FIDE Dutch]
   Shell --> Disk[(tournaments.json)]
   Shell --> LAN[局域网只读网页 默认关闭]
   CLI[open-pairing 命令行] --> Core
   Pairing -. 仅测试 .-> Cpp[bbpPairings C++]
 ```
 
-- 编排引擎是独立的库 [open-pairing-engine](https://github.com/0x1428571429/open-pairing-engine)。
+- 编排引擎是独立的库 [Ason-Chess-Engine](https://github.com/0x1428571429/Ason-Chess-Engine)。
 - `crates/core` 不含界面和文件读写，全部可测试。
 - 每次修改先作用在副本上，写盘成功才生效：先写新文件，再改名覆盖旧文件。读不出来的文件按错误处理，绝不当成空列表。
 - 没有账号、没有服务器。除非裁判导出文件或开启分享（[格式](share-format.md)），数据不离开本机。
@@ -60,7 +60,7 @@ flowchart LR
 
 ## 5. 编排引擎
 
-Dutch 制是一串有严格先后的准则。引擎把它们压成每个可能对阵的一个权重，然后求最大权匹配。方法来自 Jeremy Bierema 的 [bbpPairings](https://github.com/BieremaBoyzProgramming/bbpPairings)，`dutch.rs` 是它的 Rust 移植（见 [NOTICE](https://github.com/0x1428571429/open-pairing-engine/blob/main/NOTICE)）。
+Dutch 制是一串有严格先后的准则。引擎把它们压成每个可能对阵的一个权重，然后求最大权匹配。方法来自 Jeremy Bierema 的 [bbpPairings](https://github.com/BieremaBoyzProgramming/bbpPairings)，`dutch.rs` 是它的 Rust 移植（见 [NOTICE](https://github.com/0x1428571429/Ason-Chess-Engine/blob/main/NOTICE)）。
 
 ```mermaid
 flowchart TD
@@ -84,7 +84,7 @@ flowchart TD
 
 适用于 1 / ½ / 0 计分。第 1 轮前确定 GA 组：前 2 × ⌈人数 / 4⌉ 名。加速轮为前 ⌈总轮数 / 2⌉ 轮；GA 组在其中前一半（向上取整）获得 1 分虚拟分，其余加速轮获得半分。虚拟分只影响分数组和台次顺序，不计入排名。
 
-**一处已知差异**：bbpPairings 按实际积分排加速轮台次，Open Pairing 按含虚拟分的编排分排（C.04.2 3.6）。对阵和颜色相同，部分台号不同。
+**一处已知差异**：bbpPairings 按实际积分排加速轮台次，Ason Chess Manager 按含虚拟分的编排分排（C.04.2 3.6）。对阵和颜色相同，部分台号不同。
 
 ## 7. 验证
 
@@ -115,16 +115,16 @@ cargo build --release -p op-core --bin open-pairing
 
 ## 8. 性能
 
-实测数据见 [bench.csv](data/bench.csv)，机器为 Apple 芯片的 MacBook。下面是各规模最慢的一轮（本引擎 / bbpPairings），以及两者对阵完全一致的轮数。
+实测数据见 [bench.csv](data/bench.csv)，引擎版本 Ason-Chess-Engine 0.5.0，机器为 Linux 虚拟机（Intel Xeon 2.1 GHz，引擎只用一个核）。下面是各规模最慢的一轮和内存峰值（本引擎 / bbpPairings），以及两者对阵完全一致的轮数。
 
-- 64 人：0.002 秒 / 0.006 秒，一致 7/7 轮
-- 128 人：0.012 秒 / 0.038 秒，一致 9/9 轮
-- 250 人：0.08 秒 / 0.26 秒，一致 9/9 轮
-- 500 人：0.69 秒 / 2.2 秒，一致 9/9 轮
-- 1000 人：5.9 秒 / 49 秒，一致 11/11 轮
-- 2000 人：68 秒 / 248 秒，一致 4/4 轮
+- 64 人：0.003 秒 / 0.009 秒，5 MB / 5 MB，一致 9/9 轮
+- 128 人：0.019 秒 / 0.054 秒，5 MB / 6 MB，一致 9/9 轮
+- 250 人：0.10 秒 / 0.38 秒，6 MB / 10 MB，一致 9/9 轮
+- 500 人：0.66 秒 / 3.7 秒，9 MB / 35 MB，一致 9/9 轮
+- 1000 人：5.4 秒 / 36 秒，20 MB / 130 MB，一致 11/11 轮
+- 2000 人：57 秒 / 417 秒，59 MB / 336 MB，一致 4/4 轮
 
-1000 人以内每轮不超过 6 秒；2000 人最慢一轮约 68 秒。单组超过约 4000 人引擎会拒绝编排，这时用“分组”功能拆开。
+1000 人以内每轮不超过 6 秒；2000 人最慢一轮约 57 秒。单组超过约 4000 人会拒绝编排，这时用“分组”功能拆开。
 
 ## 9. 距离 FIDE 认证还差什么
 

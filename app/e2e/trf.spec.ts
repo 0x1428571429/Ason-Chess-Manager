@@ -23,7 +23,7 @@ async function made(names: string[], paired = 0, protect = false) {
   send('add_players', { index: 0, text: names.map((n, i) => `${n}, ${2000 - i}`).join('\n') });
   let saved = send<Record<string, unknown>[]>('save');
   if (protect) {
-    saved = saved.map((t) => ({ ...t, protectClub: true, players: (t.players as object[]).map((p) => ({ ...p, club: 'A' })) }));
+    saved = saved.map((t) => ({ ...t, desk: { forbidden: [[1, 2]] } }));
     send('load', { all: saved });
   }
   for (let i = 0; i < paired; i++) send('pair', { index: 0 });
@@ -36,7 +36,7 @@ test('S05-T07: a round still being played is left out, or its recorded games tak
   await open(page, played);
   await toSettings(page);
   await exportAs(page, 'TRF16');
-  await expect(check(page)).toContainText('第 6 轮还有 4 局未录。');
+  await expect(check(page)).toContainText('第 6 轮还有 4 局未录，导出只包含第 1–5 轮。');
   await expect(check(page)).toContainText('主裁判缺少 FIDE ID');
   await expect(check(page).getByRole('radio', { name: '只导出到第 5 轮' })).toBeChecked();
   const first = page.waitForEvent('download');
@@ -46,6 +46,7 @@ test('S05-T07: a round still being played is left out, or its recorded games tak
   expect(rounds(short.text)).toBe(5);
   await exportAs(page, 'TRF26（草案）');
   await check(page).getByRole('radio', { name: '包含第 6 轮已录部分' }).check();
+  await expect(check(page).getByText('! 第 6 轮还有 4 局未录。', { exact: true })).toBeVisible();
   const second = page.waitForEvent('download');
   await check(page).getByRole('button', { name: '导出' }).click();
   const long = await read(await second);
@@ -58,7 +59,7 @@ test('S05-T05: Chinese names hold the report back until spelt in pinyin', async 
   await open(page, await made(['张伟明', '王小雨', 'Sample Ana', 'Sample Ben']));
   await toSettings(page);
   await exportAs(page, 'TRF16');
-  await expect(check(page)).toContainText('2 名棋手缺少拉丁字母姓名：张伟明, 王小雨');
+  await expect(check(page)).toContainText('2 名棋手缺少拉丁字母姓名：张伟明、王小雨');
   await expect(check(page).getByRole('button', { name: '导出' })).toBeDisabled();
   await expect(check(page).getByRole('button', { name: '自动生成拼音' })).toBeFocused();
   await check(page).getByRole('button', { name: '自动生成拼音' }).click();
@@ -121,11 +122,14 @@ test('S05 §4: a report is shown before it is taken in, then carried on', async 
 });
 
 test('S05-T08: when the engine finds no pairing, try again, pair by hand or keep its input', async ({ page }) => {
-  // Two players of one club that may not meet.
+  // Two players who are not to meet: a club alone is let go when nothing else pairs (S10 2.1).
   await open(page, await made(['Sample Ana', 'Sample Ben'], 0, true));
   await page.keyboard.press('F6');
+  await page.getByRole('alertdialog').getByRole('button', { name: '继续编排' }).click();
   const failed = page.getByRole('alertdialog', { name: '引擎没能生成本轮配对' });
-  await expect(failed).toContainText('没有符合规则的对阵');
+  // The engine's own sentence, not the app's words for a failure it cannot quote.
+  await expect(failed).toContainText('引擎没能生成本轮配对：The players could not be simultaneously matched while satisfying all absolute criteria。可以检查缺席名单后重试');
+  await expect(failed).not.toContainText('没有符合规则的对阵');
   const download = page.waitForEvent('download');
   await failed.getByRole('button', { name: '导出诊断文件' }).click();
   const file = await read(await download);
@@ -133,7 +137,7 @@ test('S05-T08: when the engine finds no pairing, try again, pair by hand or keep
   expect(file.text).toContain('### engine:');
   expect(file.text).not.toContain('Sample');
   await failed.getByRole('button', { name: '重试' }).click();
-  await failed.getByRole('button', { name: '手工编排' }).click();
+  await failed.getByRole('button', { name: '手工配对' }).click();
   await expect(failed).toHaveCount(0);
   await expect(page.locator('textarea')).toBeVisible();
 });

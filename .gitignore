@@ -2,6 +2,8 @@
 .DS_Store
 node_modules/
 dist/
+app/dist-web/
+app/e2e/dist-app/
 app/src-tauri/gen/
 # The website, built by the Pages workflow.
 /docs/index.html
