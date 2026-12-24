@@ -132,7 +132,7 @@ export interface Tournament {
   roundStates?: RoundState[];
   relaxedByRound?: number[];
   name: string; info: Info; system: System; roundsPlanned: number; colourDrawn?: boolean; blackFirst?: boolean; accelerationPoints?: number[][]; cycles: number; swapLast?: boolean; twoGames?: boolean; matchPoints?: number[];
-  knockout?: { groups: number; qualifiers: number; games: number };
+  knockout?: { groups: number; qualifiers: number; games: number; stages: unknown[] };
   knockoutView?: import('./knockout').KnockoutView; protectClub: boolean; accelerated: boolean; rateSpecial: boolean;
   tieBreaks: TieBreak[]; tieBreakList: TieBreak[]; droppedTieBreaks: TieBreak[];
   scoring: Scoring; ranking: Ranking; lots?: { at: number; groups: number[][] } | null;

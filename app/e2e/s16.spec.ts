@@ -77,7 +77,13 @@ test('S16 S16-N01 T07: groups and a knockout are a format, greyed after round 1'
     await format.selectOption(value);
     await expect(page.getByText(about)).toBeVisible();
   }
+  // Undo takes the format back, on the screen too, and redo brings it again.
   await format.selectOption('groups');
+  await expect.poll(async () => !!(await kept(page)).knockout).toBe(true);
+  await page.getByRole('button', { name: '撤销', exact: true }).click();
+  await expect(format).toHaveValue('knockout');
+  await page.getByRole('button', { name: '重做', exact: true }).click();
+  await expect(format).toHaveValue('groups');
   // More groups than the players can fill is refused when pairing.
   await page.getByLabel('组数').fill('8');
   await expect.poll(async () => (await kept(page)).knockout?.groups).toBe(8);
@@ -118,6 +124,15 @@ test('S16 T-C-161: a level group says which places and takes them by hand', asyn
   await expect(page.getByRole('alert')).toHaveCount(0);
   await pair(page, 4);
   await expect(page.getByRole('list', { name: '第 1 阶段' })).toBeVisible();
+  await page.getByRole('button', { name: '撤销', exact: true }).click();
+  await expect.poll(async () => (await kept(page)).knockout!.stages.length).toBe(0);
+  await page.getByRole('button', { name: '重做', exact: true }).click();
+  await expect.poll(async () => (await kept(page)).knockout!.stages.length).toBe(1);
+  await page.getByRole('button', { name: '历史与恢复' }).click();
+  const history = page.getByRole('dialog');
+  await expect(history).toBeVisible();
+  await expect(history.getByText(/编排第 4 轮/).first()).toBeVisible();
+  await page.keyboard.press('Escape');
   await page.getByRole('tab', { name: '排名' }).click();
   await expect(page.getByRole('tab', { name: '小组 B' })).toBeVisible();
   await page.getByRole('tab', { name: '淘汰赛' }).click();
