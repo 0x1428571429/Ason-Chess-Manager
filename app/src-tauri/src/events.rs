@@ -141,6 +141,41 @@ pub fn event_code(app: tauri::AppHandle, store: State<Store>, index: usize) -> R
     Ok(Some(Code { code: Some(code(&id, &url)) }))
 }
 
+#[derive(serde::Serialize, Debug, PartialEq)]
+pub struct Listed {
+    name: String,
+    hidden: bool,
+}
+
+/// Every player in the order of the list, and whether the phone app may know
+/// who they are.
+fn listed(store: &Store, index: usize) -> Result<Vec<Listed>, String> {
+    store.read(index, |t| {
+        t.players.iter().zip(record::hidden(t)).map(|(p, hidden)| Listed { name: p.name.clone(), hidden }).collect()
+    })
+}
+
+fn hide(store: &Store, index: usize, place: usize, hidden: bool) -> Result<(), String> {
+    store.publish(index, |all| Ok(((), record::hide(&all[index], place, hidden).map_err(|e| format!("{e:?}"))?)))
+}
+
+#[tauri::command(async)]
+pub fn hidden_players(app: tauri::AppHandle, store: State<Store>, index: usize) -> Result<Vec<Listed>, String> {
+    if app_keys(&app)?.is_none() {
+        return Ok(Vec::new());
+    }
+    listed(&store, index)
+}
+
+#[tauri::command(async)]
+pub fn set_hidden(app: tauri::AppHandle, store: State<Store>, index: usize, place: usize, hidden: bool) -> Result<Vec<Listed>, String> {
+    if app_keys(&app)?.is_none() {
+        return Ok(Vec::new());
+    }
+    hide(&store, index, place, hidden)?;
+    listed(&store, index)
+}
+
 /// Saves the event as a file for the phone app and says where.
 #[tauri::command(async)]
 pub fn save_event(app: tauri::AppHandle, store: State<Store>, index: usize) -> Result<String, String> {
@@ -321,5 +356,24 @@ mod tests {
     #[test]
     fn the_code_names_the_event_and_this_computer() {
         assert_eq!(code("abc", "http://192.168.1.5:8737/"), "chess://event/abc?lan=192.168.1.5:8737");
+    }
+
+    #[test]
+    fn a_hidden_name_is_not_in_the_saved_file_and_is_still_hidden_after_a_restart() {
+        let dir = folder("hidden");
+        let first = store(&dir);
+        let names: Vec<String> = listed(&first, 0).unwrap().into_iter().map(|l| l.name).collect();
+        hide(&first, 0, 0, true).unwrap();
+        hide(&first, 0, 99, true).unwrap();
+        drop(first);
+
+        let again = Store::open(dir.join("tournaments.json")).unwrap();
+        let now = listed(&again, 0).unwrap();
+        assert_eq!(now.iter().map(|l| l.hidden).collect::<Vec<_>>().iter().filter(|h| **h).count(), 1);
+        assert!(now[0].hidden);
+        let (_, _, json) = current(&again, 0).unwrap();
+        let json = String::from_utf8(json).unwrap();
+        assert!(!json.contains(&format!("\"{}\"", names[0])), "{json}");
+        assert!(json.contains(&format!("\"{}\"", names[1])));
     }
 }

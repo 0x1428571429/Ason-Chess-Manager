@@ -22,6 +22,11 @@ pub struct Published {
     /// Taken down. Whatever hands the event out says only that, until the
     /// arbiter publishes it again.
     pub withdrawn: bool,
+    /// Ids of the players published without name, rating or FIDE ID.
+    pub hidden: std::collections::BTreeSet<u32>,
+    /// Hidden players who left the list, so that they are still hidden if
+    /// they come back.
+    pub away: Vec<Known>,
     /// In starting order. Not published: only for finding the same people again.
     pub players: Vec<Known>,
 }

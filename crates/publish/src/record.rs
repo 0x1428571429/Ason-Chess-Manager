@@ -25,7 +25,7 @@ pub fn prepare(all: &[Tournament], index: usize, now: u64) -> Result<Ready, even
     }
     let mut next = match last {
         Some(last) => last.clone(),
-        None => Published { id: event::new_id().map_err(|_| event::Error::BadId)?, next: 1, ..Published::default() },
+        None => fresh(t)?,
     };
     next.players = players(t, &mut next);
     next.started = !t.rounds.is_empty();
@@ -35,7 +35,7 @@ pub fn prepare(all: &[Tournament], index: usize, now: u64) -> Result<Ready, even
         revision,
         updated_at: updated_at.to_owned(),
         player_ids: p.players.iter().map(|k| k.id).collect(),
-        hidden: Default::default(),
+        hidden: p.hidden.clone(),
     };
     let content = Event::new(t, &publication(&next, 0, ""))?.json();
     next.digest = Sha256::digest(content).iter().map(|b| format!("{b:02x}")).collect();
@@ -47,6 +47,45 @@ pub fn prepare(all: &[Tournament], index: usize, now: u64) -> Result<Ready, even
     }
     let event = Event::new(t, &publication(&next, next.revision, &next.updated_at))?;
     Ok(Ready { event, record: (last != Some(&next)).then_some(next) })
+}
+
+/// A record under a new id. Who was hidden in a copy stays hidden.
+fn fresh(t: &Tournament) -> Result<Published, event::Error> {
+    let id = event::new_id().map_err(|_| event::Error::BadId)?;
+    Ok(match &t.publication {
+        Some(old) => Published { id, revision: 0, digest: String::new(), withdrawn: false, ..old.clone() },
+        None => Published { id, next: 1, ..Published::default() },
+    })
+}
+
+/// Whether the player at each place is published without their name.
+pub fn hidden(t: &Tournament) -> Vec<bool> {
+    let Some(mut record) = t.publication.clone().filter(|p| !p.hidden.is_empty()) else {
+        return vec![false; t.players.len()];
+    };
+    let now = players(t, &mut record);
+    now.iter().map(|k| record.hidden.contains(&k.id)).collect()
+}
+
+/// The record with the player at `place` hidden or shown again. Kept with the
+/// tournament, it applies to whatever is handed out from then on.
+pub fn hide(t: &Tournament, place: usize, hidden: bool) -> Result<Option<Published>, event::Error> {
+    if place >= t.players.len() {
+        return Ok(None);
+    }
+    let mut next = match t.publication.as_ref().filter(|p| event::valid_id(&p.id)) {
+        Some(last) => last.clone(),
+        None => fresh(t)?,
+    };
+    next.players = players(t, &mut next);
+    next.started = !t.rounds.is_empty();
+    let id = next.players[place].id;
+    if hidden {
+        next.hidden.insert(id);
+    } else {
+        next.hidden.remove(&id);
+    }
+    Ok(Some(next))
 }
 
 /// Takes a published event down: a copy that holds nothing but that, newer than
@@ -65,7 +104,9 @@ pub fn withdraw(t: &Tournament, now: u64) -> Option<(Result<Event, event::Error>
 
 /// Everyone keeps the id they have; who is new gets the next one.
 fn players(t: &Tournament, record: &mut Published) -> Vec<Known> {
-    let old = std::mem::take(&mut record.players);
+    let mut old = std::mem::take(&mut record.players);
+    let listed = old.len();
+    old.append(&mut record.away);
     let mut free: Vec<Option<&Known>> = old.iter().map(Some).collect();
     let mut ids: Vec<Option<u32>> = vec![None; t.players.len()];
     let whole = |k: &Known, p: &Player| k.name == p.name && k.fide_id == p.fide_id && k.birth == p.birth && k.club == p.club;
@@ -101,15 +142,23 @@ fn players(t: &Tournament, record: &mut Published) -> Vec<Known> {
     // same person there.
     if record.started && !t.rounds.is_empty() {
         for (i, id) in ids.iter_mut().enumerate().filter(|(_, id)| id.is_none()) {
-            *id = free.get_mut(i).and_then(Option::take).map(|k| k.id);
+            *id = free[..listed].get_mut(i).and_then(Option::take).map(|k| k.id);
         }
     }
+    // Someone hidden who is not found again may be among the new ones, under
+    // a corrected name for instance. All of those are hidden then: better one
+    // too many, which the arbiter sees and can undo, than a name given away.
+    let lost = free[..listed].iter().flatten().any(|k| record.hidden.contains(&k.id));
+    record.away = free.iter().flatten().filter(|k| record.hidden.contains(&k.id)).map(|k| (*k).clone()).collect();
     t.players
         .iter()
         .zip(ids)
         .map(|(p, id)| {
             let id = id.unwrap_or_else(|| {
                 record.next += 1;
+                if lost {
+                    record.hidden.insert(record.next - 1);
+                }
                 record.next - 1
             });
             Known { id, name: p.name.clone(), fide_id: p.fide_id, birth: p.birth.clone(), club: p.club.clone() }
@@ -311,5 +360,139 @@ mod tests {
         assert_eq!(utc(951_782_399_000), "2000-02-28T23:59:59Z");
         assert_eq!(utc(951_782_400_000), "2000-02-29T00:00:00Z");
         assert_eq!(utc(4_107_542_400_000), "2100-03-01T00:00:00Z");
+    }
+
+    fn secret(t: &mut Tournament, place: usize) {
+        t.publication = hide(t, place, true).unwrap();
+    }
+
+    fn rated(name: &str, rating: u32) -> Player {
+        let mut p = Player::named(name, None);
+        p.rating = Some(rating.try_into().unwrap());
+        p
+    }
+
+    /// What phones get, which must not say who the hidden one is.
+    fn sent(all: &mut [Tournament], now: u64) -> String {
+        let ready = prepare(all, 0, now).unwrap();
+        if ready.record.is_some() {
+            all[0].publication = ready.record;
+        }
+        String::from_utf8(ready.event.json()).unwrap()
+    }
+
+    #[test]
+    fn a_hidden_player_is_nowhere_in_the_data_but_plays_and_scores() {
+        let mut all = vec![event("Junior", &["Adam", "Bella", "Carl", "Dora"])];
+        let mut child = Player::named("Zoe Secretname", None);
+        child.fide_id = Some(987_654_321);
+        child.latin_name = "Zed Hiddenlatin".to_owned();
+        child.title = "WCM".to_owned();
+        child.federation = "XQZ".to_owned();
+        all[0].add_players(vec![child]).unwrap();
+        all[0].pair_next_round().unwrap();
+        for board in 0..all[0].rounds[0].boards.len() {
+            all[0].set_result(0, board, Some(op_core::GameResult::Draw)).unwrap();
+        }
+        let open = sent(&mut all, NOW);
+        let place = all[0].players.iter().position(|p| p.name == "Zoe Secretname").unwrap();
+        secret(&mut all[0], place);
+        let closed = sent(&mut all, NOW + 1);
+        for leak in ["Secretname", "Zoe", "987654321", "Hiddenlatin", "WCM", "XQZ"] {
+            assert!(open.contains(leak), "{leak}");
+            assert!(!closed.contains(leak), "{leak} leaked");
+        }
+        let read = |s: &str| {
+            let e: serde_json::Value = serde_json::from_str(s).unwrap();
+            let part = |key: &str| e.get(key).or_else(|| e["details"].get(key)).unwrap().clone();
+            (part("revision").as_u64().unwrap(), part("rounds"), part("standings"))
+        };
+        let (before, after) = (read(&open), read(&closed));
+        assert!(after.0 > before.0);
+        assert_eq!((after.1, after.2), (before.1, before.2));
+    }
+
+    #[test]
+    fn a_corrected_name_stays_hidden_when_the_list_is_in_another_order() {
+        let mut all = vec![event("Junior", &[])];
+        all[0].add_players(vec![rated("Misspelt", 1500), rated("Other", 1400)]).unwrap();
+        secret(&mut all[0], 0);
+        sent(&mut all, NOW);
+        all[0].players.swap(0, 1);
+        all[0].players[1].name = "Corrected".to_owned();
+        let json = sent(&mut all, NOW + 1);
+        assert!(!json.contains("Corrected") && !json.contains("Misspelt"), "{json}");
+        assert!(json.contains("Other"));
+        assert_eq!(hidden(&all[0]), [false, true]);
+    }
+
+    #[test]
+    fn a_newcomer_in_the_place_of_a_renamed_one_does_not_give_them_away() {
+        let mut all = vec![event("Junior", &["Old", "Other"])];
+        secret(&mut all[0], 0);
+        sent(&mut all, NOW);
+        all[0].players[0].name = "Newcomer".to_owned();
+        all[0].add_players(vec![Player::named("Renamed", None)]).unwrap();
+        let json = sent(&mut all, NOW + 1);
+        assert!(!json.contains("Renamed") && !json.contains("Newcomer"), "{json}");
+    }
+
+    #[test]
+    fn a_hidden_player_who_is_removed_and_comes_back_is_still_hidden() {
+        let mut all = vec![event("Junior", &["Kid", "Other"])];
+        secret(&mut all[0], 0);
+        sent(&mut all, NOW);
+        all[0].remove_player(1).unwrap();
+        sent(&mut all, NOW + 1);
+        sent(&mut all, NOW + 2);
+        all[0].add_players(vec![Player::named("Kid", None)]).unwrap();
+        assert!(!sent(&mut all, NOW + 3).contains("Kid"));
+        let who: Vec<bool> = all[0].players.iter().map(|p| p.name == "Kid").collect();
+        assert_eq!(hidden(&all[0]), who);
+    }
+
+    #[test]
+    fn hiding_outlasts_undo_and_a_copy_and_can_be_taken_back() {
+        let (mut history, mut all) = (History::new(), vec![event("Junior", &["Kid", "Other"])]);
+        change(&mut history, &mut all, |all| all[0].rename("Juniors").unwrap());
+        secret(&mut all[0], 0);
+        assert!(!sent(&mut all, NOW).contains("Kid"));
+        assert!(history.undo(&mut all));
+        assert!(!sent(&mut all, NOW + 1).contains("Kid"));
+        assert!(history.redo(&mut all));
+        assert!(!sent(&mut all, NOW + 2).contains("Kid"));
+
+        // The same file opened twice gets another id and hides the same people.
+        let mut copy = vec![all[0].clone(), all[0].clone()];
+        let ready = prepare(&copy, 1, NOW + 3).unwrap();
+        assert!(!String::from_utf8(ready.event.json()).unwrap().contains("Kid"));
+        copy[1].publication = ready.record;
+        assert_eq!(hidden(&copy[1]), [true, false]);
+
+        let before = all[0].publication.as_ref().unwrap().revision;
+        all[0].publication = hide(&all[0], 0, false).unwrap();
+        assert!(sent(&mut all, NOW + 4).contains("Kid"));
+        assert!(all[0].publication.as_ref().unwrap().revision > before);
+    }
+
+    #[test]
+    fn hiding_does_not_put_a_withdrawn_event_back() {
+        let mut all = vec![event("Junior", &["Kid", "Other"])];
+        sent(&mut all, NOW);
+        all[0].publication = Some(withdraw(&all[0], NOW + 1).unwrap().1);
+        secret(&mut all[0], 0);
+        assert!(all[0].publication.as_ref().unwrap().withdrawn);
+        let json = sent(&mut all, NOW + 2);
+        assert!(!json.contains("Kid") && !json.contains("Other"));
+    }
+
+    #[test]
+    fn a_thousand_players_are_listed_at_once() {
+        let names: Vec<String> = (0..1000).map(|i| format!("Player {i}")).collect();
+        let mut all = vec![event("Big", &names.iter().map(String::as_str).collect::<Vec<_>>())];
+        secret(&mut all[0], 999);
+        let start = std::time::Instant::now();
+        assert_eq!(hidden(&all[0]).iter().filter(|h| **h).count(), 1);
+        assert!(start.elapsed().as_secs() < 2, "{:?}", start.elapsed());
     }
 }

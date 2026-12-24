@@ -187,6 +187,21 @@ The signing and upload code is in `crates/upload`, which knows nothing of
 tournaments. Without the Manager:
 `cargo run -p op-upload --example upload -- settings.json ID file.asonevent`
 
+## Names that are not published
+
+The arbiter can tick players under the event's screen. A ticked player goes out
+with `hidden: true` and no name, rating, title, federation or FIDE ID, in the
+saved file, on the local network, through a helping computer and on the web
+alike. The record kept with the tournament remembers them, also through undo, a
+corrected name, or being removed and added again. When a hidden player cannot be
+found again in the list, everyone who is new in it is hidden too, for the arbiter
+to untick: one name too few is better than one given away.
+
+This changes only what is published from then on. Copies already saved or passed
+on keep the name. Free text such as the event's name or the prizes is published
+as written. The older way of sharing on the local network shows the players as it
+always did. A tick belongs to one tournament.
+
 ## The public list
 
 `/v1/events` is one sealed file of the same kind, with `format`

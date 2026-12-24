@@ -678,5 +678,7 @@ export const en = {
   onlineWithdrawn: "Taken down from the web.",
   onlineScan: "Scan with the phone app",
   badUploadSettings: "publish-upload.json on this computer cannot be read.",
+  hideNames: "Hide players' names",
+  hideNamesHint: "A ticked player is sent to the phone app without name, rating or FIDE ID. Pairings and points stay. Nothing changes in this program or on paper. What was already saved or sent cannot be taken back.",
 };
 export type Key = keyof typeof en;

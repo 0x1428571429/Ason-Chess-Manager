@@ -507,7 +507,9 @@ fn main() {
             relay::set_relay,
             relay::relay,
             online::online,
-            online::set_online
+            online::set_online,
+            events::hidden_players,
+            events::set_hidden
         ])
         .run(tauri::generate_context!())
         .expect("failed to start");

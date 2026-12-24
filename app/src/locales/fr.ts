@@ -705,4 +705,6 @@ export const fr: Record<Key, string> = {
   onlineWithdrawn: "Retiré du web.",
   onlineScan: "Scannez avec l'application mobile",
   badUploadSettings: "Impossible de lire publish-upload.json sur cet ordinateur.",
+  hideNames: "Masquer des noms de joueurs",
+  hideNamesHint: "Un joueur coché est envoyé à l’application mobile sans nom, classement ni identifiant FIDE. Les appariements et les points restent. Rien ne change dans ce logiciel ni sur papier. Ce qui a déjà été enregistré ou envoyé ne peut pas être repris.",
 };

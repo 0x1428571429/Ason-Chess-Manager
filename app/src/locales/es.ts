@@ -705,4 +705,6 @@ export const es: Record<Key, string> = {
   onlineWithdrawn: "Retirado de la web.",
   onlineScan: "Escanéalo con la aplicación del móvil",
   badUploadSettings: "No se puede leer publish-upload.json en este ordenador.",
+  hideNames: "Ocultar nombres de jugadores",
+  hideNamesHint: "Un jugador marcado se envía a la app del teléfono sin nombre, Elo ni ID FIDE. Los emparejamientos y puntos se mantienen. Nada cambia en este programa ni en papel. Lo ya guardado o enviado no se puede recuperar.",
 };

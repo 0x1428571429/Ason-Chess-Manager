@@ -705,4 +705,6 @@ export const ar: Record<Key, string> = {
   onlineWithdrawn: "سُحبت من الويب.",
   onlineScan: "امسحه بتطبيق الهاتف",
   badUploadSettings: "تعذّرت قراءة publish-upload.json على هذا الحاسوب.",
+  hideNames: "إخفاء أسماء اللاعبين",
+  hideNamesHint: "يُرسَل اللاعب المحدَّد إلى تطبيق الهاتف دون اسم أو تصنيف أو رقم FIDE. تبقى المواجهات والنقاط. لا يتغير شيء في هذا البرنامج أو على الورق. ما حُفظ أو أُرسل من قبل لا يمكن استرجاعه.",
 };

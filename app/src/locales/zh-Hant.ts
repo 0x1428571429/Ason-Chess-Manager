@@ -705,4 +705,6 @@ export const zhHant: Record<Key, string> = {
   onlineWithdrawn: "已從網上撤下。",
   onlineScan: "用手機 App 掃碼查看",
   badUploadSettings: "無法讀取這台電腦上的 publish-upload.json。",
+  hideNames: "隱藏棋手姓名",
+  hideNamesHint: "勾選的棋手在發給手機 App 的資料裡不帶姓名、等級分和 FIDE 編號，對陣和積分照常。本軟體裡和列印出來的內容不變。已經儲存或發出去的收不回來。",
 };
