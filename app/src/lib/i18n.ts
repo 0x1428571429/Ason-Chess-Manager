@@ -7,13 +7,26 @@ import { de } from '../locales/de';
 import { fr } from '../locales/fr';
 import { ar } from '../locales/ar';
 import { hi } from '../locales/hi';
-import type { Key } from '../locales/en';
+import type { Key as Base } from '../locales/en';
+import { en as shelf_en } from '../locales/shelf/en';
+import { zh as shelf_zh } from '../locales/shelf/zh';
+import { zhHant as shelf_zhHant } from '../locales/shelf/zh-Hant';
+import { es as shelf_es } from '../locales/shelf/es';
+import { ru as shelf_ru } from '../locales/shelf/ru';
+import { de as shelf_de } from '../locales/shelf/de';
+import { fr as shelf_fr } from '../locales/shelf/fr';
+import { ar as shelf_ar } from '../locales/shelf/ar';
+import { hi as shelf_hi } from '../locales/shelf/hi';
 import { NAMES, isRtl, resolveLanguage, type Language } from './languages';
 
-export type { Key, Language };
+export type Key = Base | keyof typeof shelf_en;
+export type { Language };
 export { resolveLanguage };
 
-const TEXT: Record<Language, Record<Key, string>> = { en, zh, 'zh-Hant': zhHant, es, ru, de, fr, ar, hi };
+const TEXT: Record<Language, Record<Key, string>> = {
+  en: { ...en, ...shelf_en }, zh: { ...zh, ...shelf_zh }, 'zh-Hant': { ...zhHant, ...shelf_zhHant }, es: { ...es, ...shelf_es },
+  ru: { ...ru, ...shelf_ru }, de: { ...de, ...shelf_de }, fr: { ...fr, ...shelf_fr }, ar: { ...ar, ...shelf_ar }, hi: { ...hi, ...shelf_hi },
+};
 
 export const LANGUAGES = Object.fromEntries(
   (Object.keys(NAMES) as Language[]).map((code) => [code, { name: NAMES[code], text: TEXT[code], rtl: isRtl(code) }]),
@@ -39,3 +52,6 @@ export function translator(language: Language) {
   };
 }
 export type Translate = ReturnType<typeof translator>;
+
+/** An error code in words; what is no code, as it came. */
+export const errorText = (t: Translate, reason: string) => (reason in LANGUAGES.en.text ? t(reason as Key) : reason);

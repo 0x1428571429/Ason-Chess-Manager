@@ -12,14 +12,15 @@ use op_core::adjust::{Consent, Op, TagRule};
 use op_core::checks::Known;
 use op_core::prizes::PrizeTable;
 use op_core::trf::{self, Points};
-use op_core::{file_name, pgn, split, SplitBy, views, ByeRules, ByeType, Repair, Card, Form, Error, GameResult, History, Info, Player, Ranking, Scoring, System, TieBreakSpec, Tournament};
+use op_core::shelf::Shelf;
+use op_core::{file_name, pgn, split, SplitBy, views, ByeRules, ByeType, Repair, Card, Form, Error, GameResult, Info, Player, Ranking, Scoring, System, TieBreakSpec, Tournament};
 use serde::Deserialize;
 use serde_json::{json, Value};
 
 use op_core::reports::{Format, Request};
 
 static ALL: Mutex<Vec<Tournament>> = Mutex::new(Vec::new());
-static HISTORY: Mutex<History> = Mutex::new(History::new());
+static SHELF: std::sync::LazyLock<Mutex<Shelf>> = std::sync::LazyLock::new(Mutex::default);
 
 #[derive(Deserialize)]
 // Externally tagged: an internally tagged enum cannot read the number keys of
@@ -30,7 +31,16 @@ enum Call {
     Undo {},
     Changes { index: usize },
     Redo {},
-    Load { all: Vec<Tournament> },
+    /// `journal` and `copies` are what the browser kept beside the events.
+    Load { all: Vec<Tournament>, #[serde(default)] journal: Vec<String>, #[serde(default)] copies: Vec<String>, #[serde(default)] upgrade: bool },
+    /// What has to be stored since the last time of asking.
+    Out {},
+    /// The copies to put damaged data back from, one an event.
+    Newest { copies: Vec<String> },
+    /// The time, which the core has no clock for.
+    Stamp { at: u64 },
+    Shelf { call: op_core::shelf::Call },
+    ShelfRead { call: op_core::shelf::Call },
     Save {},
     Create { name: String, system: System, rounds: u32 },
     ImportTournament { text: String },
@@ -120,7 +130,7 @@ fn run(call: Call, all: &mut Vec<Tournament>) -> Result<Value, Error> {
     match call {
         // Undo and redo are done by `reply`, which holds the history.
         Call::List {} | Call::Undo {} | Call::Redo {} | Call::Changes { .. } => {}
-        Call::Load { all: saved } => {
+        Call::Load { all: saved, .. } => {
             if !saved.iter().all(Tournament::consistent) {
                 return Err(Error::NoSuchEntry);
             }
@@ -229,6 +239,8 @@ fn run(call: Call, all: &mut Vec<Tournament>) -> Result<Value, Error> {
             return Ok(json!({ "name": file_name(&t.name, extension), "text": text }));
         }
         Call::RatingEdit { index, edit } => ratings::edit(at(all, index)?, edit)?,
+        // Answered by `reply`, which holds the shelf.
+        Call::Out {} | Call::Newest { .. } | Call::Stamp { .. } | Call::Shelf { .. } | Call::ShelfRead { .. } => {}
         // Answered by `reply`: they touch the lists, not the events.
         Call::RatingQuery { .. } | Call::RatingManage { .. } | Call::RatingImport { .. } | Call::RatingSave {} | Call::RatingLoad { .. } => {}
     }
@@ -245,16 +257,44 @@ fn answered(result: Result<Value, &'static str>) -> Value {
 fn reply(input: &[u8]) -> Value {
     let Ok(call) = serde_json::from_slice::<Call>(input) else { return json!({ "error": "engine" }) };
     let Ok(mut all) = ALL.lock() else { return json!({ "error": "engine" }) };
-    let Ok(mut history) = HISTORY.lock() else { return json!({ "error": "engine" }) };
+    let Ok(mut shelf) = SHELF.lock() else { return json!({ "error": "engine" }) };
     match call {
         Call::Undo {} => {
-            history.undo(&mut all);
+            shelf.undo(&mut all);
         }
         Call::Redo {} => {
-            history.redo(&mut all);
+            shelf.redo(&mut all);
         }
-        Call::Load { .. } => history.clear(),
-        Call::Changes { index } => return json!({ "ok": history.list(&all, index) }),
+        Call::Changes { index } => return json!({ "ok": shelf.history.list(&all, index) }),
+        Call::Load { all: saved, journal, copies, upgrade } => {
+            if !saved.iter().all(Tournament::consistent) {
+                return json!({ "error": Error::BadFile.code() });
+            }
+            *all = saved;
+            shelf.load(&journal, &copies, &all);
+            if upgrade {
+                shelf.upgrade(&mut all);
+            } else {
+                shelf.number(&mut all);
+            }
+            return json!({ "ok": views(&all) });
+        }
+        Call::Out {} => return json!({ "ok": shelf.take_out() }),
+        Call::Newest { copies } => {
+            shelf.load(&[], &copies, &[]);
+            let (ids, at) = shelf.newest();
+            return json!({ "ok": { "ids": ids, "at": at } });
+        }
+        Call::Stamp { at } => {
+            shelf.history.stamp.at = at;
+            return json!({ "ok": null });
+        }
+        Call::Shelf { call } | Call::ShelfRead { call } => {
+            return match shelf.run(call, &mut all) {
+                Ok(value) => json!({ "ok": value }),
+                Err(error) => json!({ "error": error.code() }),
+            }
+        }
         Call::RatingQuery { index, query } => return answered(ratings::query(index.and_then(|i| all.get(i)), query)),
         Call::RatingManage { change } => return answered(ratings::manage(change)),
         Call::RatingImport { upload } => return answered(ratings::import(upload)),
@@ -263,14 +303,19 @@ fn reply(input: &[u8]) -> Value {
         _ => {}
     }
     // A check of a result is not something undo takes back.
-    let unrecorded = matches!(call, Call::Load { .. } | Call::Undo {} | Call::Redo {} | Call::VerifyResult { .. });
+    let unrecorded = matches!(call, Call::Undo {} | Call::Redo {} | Call::VerifyResult { .. });
     // Kept only if the change succeeds, as on the desktop.
     let mut next = all.clone();
-    match run(call, &mut next) {
-        Ok(value) => {
+    let done = run(call, &mut next).and_then(|value| Shelf::guard(&all, &next).map(|()| value));
+    match done {
+        Ok(mut value) => {
+            // The events just answered with had no numbers yet.
+            if shelf.number(&mut next) && value.is_array() {
+                value = json!(views(&next));
+            }
             let before = std::mem::replace(&mut *all, next);
             if !unrecorded {
-                history.record(before, &all);
+                shelf.changed(before, &all);
             }
             json!({ "ok": value })
         }

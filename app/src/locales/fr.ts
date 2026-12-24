@@ -484,7 +484,7 @@ export const fr: Record<Key, string> = {
   cancelledBadge: "Annulé",
   cancelled: "Ce tournoi est annulé.",
   confirmCancel: "Annuler « {n} » ? Plus d’appariement ni d’inscription avant son rétablissement.",
-  confirmDelete: "Supprimer « {n} » avec tous ses joueurs et résultats ? Cette action est irréversible.",
+  confirmDelete: "Mettre « {n} » avec ses joueurs et résultats à la corbeille ? Récupérable pendant 30 jours.",
   back: "Retour",
   findTournament: "Chercher un tournoi",
   manage: "Gestion",

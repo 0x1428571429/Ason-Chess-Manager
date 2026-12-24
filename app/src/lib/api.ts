@@ -106,6 +106,8 @@ export interface TrfImport {
 }
 export interface Standing { rank: number; number: number; points: number; values: number[]; tied: boolean }
 export interface Tournament {
+  /** What the shelf (S14) knows an event by and how it stands. */
+  id?: string; archived?: boolean; trashed?: number | null; group?: string; format?: number;
   ratingRules?: { kind: 'standard' | 'rapid' | 'blitz'; version: string; standardFallback: boolean };
   desk: Desk;
   arrangement: Arrangement;

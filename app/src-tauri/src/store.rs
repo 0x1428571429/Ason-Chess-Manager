@@ -1,44 +1,178 @@
-//! All tournaments in one JSON file, rewritten after every change.
+//! All tournaments in one JSON file, rewritten after every change. Beside it,
+//! the journal of steps, the snapshots and the lock that keeps a second copy of
+//! the program from writing (S14).
 
-use std::{fs, io, path::PathBuf, sync::Mutex};
+use std::{
+    fs::{self, File, OpenOptions},
+    io::{self, Write},
+    path::{Path, PathBuf},
+    sync::{Mutex, MutexGuard},
+    time::{Duration, Instant, SystemTime, UNIX_EPOCH},
+};
 
-use op_core::{views, Error, History, Player, Tournament, View, Listed};
+use op_core::shelf::{Call, Shelf};
+use op_core::{views, Error, Listed, Player, Tournament, View};
+use serde::Serialize;
+use serde_json::{json, Value};
+
+/// How soon a write that failed is tried again.
+const RETRY: Duration = Duration::from_secs(5);
+
+struct State {
+    all: Vec<Tournament>,
+    shelf: Shelf,
+    /// The last write failed: what is in memory is not on disk yet.
+    unsaved: Option<Instant>,
+    /// The file could not be read; the time of the newest snapshot.
+    damaged: Option<u64>,
+    backup_failed: bool,
+}
 
 pub struct Store {
     path: PathBuf,
-    all: Mutex<Vec<Tournament>>,
-    /// Taken only while `all` is held.
-    history: Mutex<History>,
+    state: Mutex<State>,
+    /// Held while this copy of the program is the one that writes.
+    lock: Option<File>,
+}
+
+#[derive(Debug, Serialize, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct Status {
+    pub read_only: bool,
+    pub unsaved: bool,
+    pub damaged: Option<u64>,
+    pub backup: Option<String>,
+    pub backup_failed: bool,
+    /// When the events were last written, by this copy or the other.
+    pub saved_at: u64,
+}
+
+fn now() -> u64 {
+    SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |d| d.as_millis() as u64)
+}
+
+fn parse(bytes: &[u8]) -> io::Result<Vec<Tournament>> {
+    let all: Vec<Tournament> = serde_json::from_slice(bytes)?;
+    if !all.iter().all(Tournament::consistent) {
+        return Err(io::Error::new(io::ErrorKind::InvalidData, "inconsistent tournament file"));
+    }
+    Ok(all)
+}
+
+/// Written whole beside the file and then put in its place.
+fn replace(path: &Path, bytes: &[u8]) -> io::Result<()> {
+    let temporary = path.with_extension("tmp");
+    let mut file = File::create(&temporary)?;
+    file.write_all(bytes)?;
+    file.sync_all()?;
+    fs::rename(temporary, path)
+}
+
+fn append(path: &Path, lines: &[String]) -> io::Result<()> {
+    if lines.is_empty() {
+        return Ok(());
+    }
+    let mut file = OpenOptions::new().create(true).append(true).open(path)?;
+    let mut text = lines.join("\n");
+    text.push('\n');
+    file.write_all(text.as_bytes())?;
+    file.sync_data()
+}
+
+fn lines(path: &Path) -> Vec<String> {
+    match fs::read(path) {
+        Ok(bytes) => String::from_utf8_lossy(&bytes).lines().map(str::to_owned).collect(),
+        Err(error) if error.kind() == io::ErrorKind::NotFound => Vec::new(),
+        // Unreadable: a line no journal holds marks it so.
+        Err(_) => vec!["?".to_owned()],
+    }
 }
 
 impl Store {
     /// A file that exists but cannot be read is an error, never an empty list:
-    /// the next save would overwrite it.
+    /// the next save would overwrite it. Where there are snapshots to put it
+    /// back from, the program opens and offers them.
     pub fn open(path: PathBuf) -> io::Result<Self> {
-        let all = match fs::read(&path) {
-            Ok(bytes) => {
-                let all: Vec<Tournament> = serde_json::from_slice(&bytes)?;
-                if !all.iter().all(Tournament::consistent) {
-                    return Err(io::Error::new(io::ErrorKind::InvalidData, "inconsistent tournament file"));
-                }
-                all
-            }
-            Err(error) if error.kind() == io::ErrorKind::NotFound => Vec::new(),
+        if let Some(dir) = path.parent() {
+            fs::create_dir_all(dir)?;
+        }
+        let lock = OpenOptions::new().create(true).truncate(false).write(true).open(path.with_extension("lock"))?;
+        let lock = lock.try_lock().is_ok().then_some(lock);
+        let mut state = State { all: Vec::new(), shelf: Shelf::new(), unsaved: None, damaged: None, backup_failed: false };
+        state.shelf.history.stamp.at = now();
+        let read = match fs::read(&path) {
+            Ok(bytes) => parse(&bytes),
+            Err(error) if error.kind() == io::ErrorKind::NotFound => Ok(Vec::new()),
             Err(error) => return Err(error),
         };
-        Ok(Store { path, all: Mutex::new(all), history: Mutex::default() })
+        let (journal, copies) = (lines(&path.with_file_name("journal.jsonl")), lines(&path.with_file_name("snapshots.jsonl")));
+        match read {
+            Ok(all) => {
+                state.shelf.load(&journal, &copies, &all);
+                state.all = all;
+            }
+            Err(error) => {
+                state.shelf.load(&journal, &copies, &[]);
+                let (ids, newest) = state.shelf.newest();
+                if ids.is_empty() {
+                    return Err(error);
+                }
+                state.damaged = Some(newest);
+            }
+        }
+        let store = Store { path, state: Mutex::new(state), lock };
+        if store.lock.is_some() {
+            let mut state = store.state().map_err(io::Error::other)?;
+            let State { all, shelf, .. } = &mut *state;
+            let upgraded = shelf.upgrade(all);
+            let before = all.len();
+            let _ = shelf.run(Call::Purge, all);
+            if upgraded || before != all.len() {
+                store.save(&mut state)?;
+            }
+        }
+        Ok(store)
+    }
+
+    pub fn read_only(&self) -> bool {
+        self.lock.is_none()
+    }
+
+    fn state(&self) -> Result<MutexGuard<'_, State>, String> {
+        let mut state = self.state.lock().map_err(|e| e.to_string())?;
+        state.shelf.history.stamp.at = now();
+        // The other copy does the writing: read what it last wrote.
+        if self.read_only() {
+            if let Some(all) = fs::read(&self.path).ok().and_then(|b| parse(&b).ok()) {
+                let journal = lines(&self.path.with_file_name("journal.jsonl"));
+                state.shelf.load(&journal, &lines(&self.path.with_file_name("snapshots.jsonl")), &all);
+                state.all = all;
+            }
+        }
+        Ok(state)
+    }
+
+    /// The state, where a change may be made to it.
+    fn writing(&self) -> Result<MutexGuard<'_, State>, String> {
+        if self.read_only() {
+            return Err("alreadyOpen".to_owned());
+        }
+        let state = self.state()?;
+        if state.damaged.is_some() {
+            return Err(Error::BadFile.code());
+        }
+        Ok(state)
     }
 
     pub fn views(&self) -> Result<Vec<View>, String> {
-        Ok(views(&self.all.lock().map_err(|e| e.to_string())?))
+        Ok(views(&self.state()?.all))
     }
 
     pub fn read<T>(&self, index: usize, f: impl FnOnce(&Tournament) -> T) -> Result<T, String> {
-        let all = self.all.lock().map_err(|e| e.to_string())?;
-        all.get(index).map(f).ok_or_else(|| Error::NoSuchEntry.code())
+        self.state()?.all.get(index).map(f).ok_or_else(|| Error::NoSuchEntry.code())
     }
 
-    /// Applies a change to a copy and keeps it only once it is on disk.
+    /// Applies a change to a copy; it is kept, and answered for once on disk.
     pub fn change(
         &self,
         apply: impl FnOnce(&mut Vec<Tournament>) -> Result<(), Error>,
@@ -53,12 +187,12 @@ impl Store {
 
     /// Saved like any change, but not one that undo takes back.
     pub fn mark(&self, index: usize, apply: impl FnOnce(&mut Tournament) -> Result<(), Error>) -> Result<(), String> {
-        let mut all = self.all.lock().map_err(|e| e.to_string())?;
-        let mut next = all.clone();
+        let mut state = self.writing()?;
+        let mut next = state.all.clone();
         apply(next.get_mut(index).ok_or_else(|| Error::NoSuchEntry.code())?).map_err(Error::code)?;
-        self.save(&next).map_err(|e| e.to_string())?;
-        *all = next;
-        Ok(())
+        Shelf::guard(&state.all, &next).map_err(Error::code)?;
+        state.all = next;
+        self.save(&mut state).map_err(|e| e.to_string())
     }
 
     fn change_then<T>(
@@ -66,47 +200,97 @@ impl Store {
         apply: impl FnOnce(&mut Vec<Tournament>) -> Result<(), Error>,
         reply: impl FnOnce(&[Tournament]) -> T,
     ) -> Result<T, String> {
-        let mut all = self.all.lock().map_err(|e| e.to_string())?;
-        let mut next = all.clone();
+        let mut state = self.writing()?;
+        let mut next = state.all.clone();
         apply(&mut next).map_err(Error::code)?;
-        self.save(&next).map_err(|e| e.to_string())?;
-        let before = std::mem::replace(&mut *all, next);
-        self.history.lock().map_err(|e| e.to_string())?.record(before, &all);
-        Ok(reply(&all))
+        Shelf::guard(&state.all, &next).map_err(Error::code)?;
+        state.shelf.number(&mut next);
+        let before = std::mem::replace(&mut state.all, next);
+        let State { all, shelf, .. } = &mut *state;
+        shelf.changed(before, all);
+        self.save(&mut state).map_err(|e| e.to_string())?;
+        Ok(reply(&state.all))
     }
 
     /// Goes one step back, or forward again.
     pub fn step(&self, redo: bool) -> Result<Vec<View>, String> {
-        let mut all = self.all.lock().map_err(|e| e.to_string())?;
-        let mut history = self.history.lock().map_err(|e| e.to_string())?;
-        let moved = if redo { history.redo(&mut all) } else { history.undo(&mut all) };
+        let mut state = self.writing()?;
+        let State { all, shelf, .. } = &mut *state;
+        let moved = if redo { shelf.redo(all) } else { shelf.undo(all) };
         if moved {
-            if let Err(error) = self.save(&all) {
-                let _ = if redo { history.undo(&mut all) } else { history.redo(&mut all) };
-                return Err(error.to_string());
-            }
+            self.save(&mut state).map_err(|e| e.to_string())?;
         }
-        Ok(views(&all))
+        Ok(views(&state.all))
     }
 
     pub fn changes(&self, index: usize) -> Result<Vec<Listed>, String> {
-        let all = self.all.lock().map_err(|e| e.to_string())?;
-        Ok(self.history.lock().map_err(|e| e.to_string())?.list(&all, index))
+        let state = self.state()?;
+        Ok(state.shelf.history.list(&state.all, index))
+    }
+
+    /// History, snapshots, the archive, the bin and files. `call` is as the
+    /// screen wrote it; a snapshot it names is read in here.
+    pub fn shelf(&self, mut call: Value) -> Result<Value, String> {
+        for name in ["preview_snapshot", "restore"] {
+            if let Some(args) = call.get_mut(name) {
+                let id = args["id"].as_str().unwrap_or_default();
+                if !id.chars().all(|c| c.is_ascii_alphanumeric() || c == '-') {
+                    return Err(Error::BadFile.code());
+                }
+                let data = fs::read_to_string(self.snapshot(id)).map_err(|_| Error::BadFile.code())?;
+                args["data"] = json!(data);
+            }
+        }
+        let call: Call = serde_json::from_value(call).map_err(|e| e.to_string())?;
+        if call.is_read() {
+            let mut state = self.state()?;
+            let State { all, shelf, .. } = &mut *state;
+            return shelf.run(call, all).map_err(Error::code);
+        }
+        let mut state = self.writing()?;
+        let State { all, shelf, .. } = &mut *state;
+        let answer = shelf.run(call, all).map_err(Error::code)?;
+        self.save(&mut state).map_err(|e| e.to_string())?;
+        Ok(answer)
+    }
+
+    /// Puts every event back from its newest snapshot, keeping the damaged file.
+    pub fn recover(&self) -> Result<Vec<View>, String> {
+        if self.read_only() {
+            return Err("alreadyOpen".to_owned());
+        }
+        let mut state = self.state()?;
+        let all: Vec<Tournament> = state
+            .shelf
+            .newest()
+            .0
+            .iter()
+            .filter_map(|id| fs::read_to_string(self.snapshot(id)).ok())
+            .filter_map(|data| Tournament::from_json(&data).ok())
+            .collect();
+        if all.is_empty() {
+            return Err(Error::BadFile.code());
+        }
+        fs::copy(&self.path, self.path.with_extension("damaged")).map_err(|e| e.to_string())?;
+        state.all = all;
+        state.damaged = None;
+        self.save(&mut state).map_err(|e| e.to_string())?;
+        Ok(views(&state.all))
     }
 
     /// A registration from a phone: saved like any change, but not one that
     /// undo takes back.
     pub fn register(&self, index: usize, player: Player) -> Result<(), String> {
-        let mut all = self.all.lock().map_err(|e| e.to_string())?;
-        let mut next = all.clone();
+        let mut state = self.writing()?;
+        let mut next = state.all.clone();
         let t = next.get_mut(index).ok_or_else(|| Error::NoSuchEntry.code())?;
         let had = t.registrations.len();
         t.register(player).map_err(Error::code)?;
-        self.save(&next).map_err(|e| e.to_string())?;
-        *all = next;
-        let t = &all[index];
-        self.history.lock().map_err(|e| e.to_string())?.arrived(&t.name, &t.registrations[had..]);
-        Ok(())
+        Shelf::guard(&state.all, &next).map_err(Error::code)?;
+        state.all = next;
+        let State { all, shelf, .. } = &mut *state;
+        shelf.history.arrived(&all[index].name, &all[index].registrations[had..]);
+        self.save(&mut state).map_err(|e| e.to_string())
     }
 
     pub fn edit(
@@ -117,161 +301,114 @@ impl Store {
         self.change(|all| apply(all.get_mut(index).ok_or(Error::NoSuchEntry)?))
     }
 
-    fn save(&self, all: &[Tournament]) -> io::Result<()> {
-        if let Some(dir) = self.path.parent() {
-            fs::create_dir_all(dir)?;
+    fn snapshot(&self, id: &str) -> PathBuf {
+        self.path.with_file_name("snapshots").join(format!("{id}.json"))
+    }
+
+    /// The journal first, then the events: a step whose result never arrived is
+    /// seen and stepped back over when the file is next opened.
+    fn write(&self, state: &mut State) -> io::Result<()> {
+        let mut out = state.shelf.take_out();
+        let logs = [self.path.with_file_name("journal.jsonl"), self.path.with_file_name("snapshots.jsonl")];
+        let lengths = logs.each_ref().map(|log| fs::metadata(log).map_or(0, |m| m.len()));
+        let done = (|| {
+            if !out.blobs.is_empty() {
+                fs::create_dir_all(self.path.with_file_name("snapshots"))?;
+            }
+            for (id, data) in &out.blobs {
+                let path = self.snapshot(id);
+                replace(&path, data.as_bytes())?;
+                if fs::read(&path)? != data.as_bytes() {
+                    replace(&path, data.as_bytes())?;
+                }
+            }
+            append(&logs[0], &out.lines)?;
+            append(&logs[1], &out.copies)?;
+            replace(&self.path, &serde_json::to_vec_pretty(&state.all)?)
+        })();
+        match done {
+            Ok(()) => {
+                for id in out.dropped.drain(..) {
+                    let _ = fs::remove_file(self.snapshot(&id));
+                }
+                if !out.blobs.is_empty() {
+                    self.back_up(state);
+                }
+                Ok(())
+            }
+            Err(error) => {
+                for (log, length) in logs.iter().zip(lengths) {
+                    let _ = OpenOptions::new().write(true).open(log).and_then(|f| f.set_len(length));
+                }
+                state.shelf.put_back(out);
+                Err(error)
+            }
         }
-        let temporary = self.path.with_extension("tmp");
-        fs::write(&temporary, serde_json::to_vec_pretty(all)?)?;
-        fs::rename(temporary, &self.path)
+    }
+
+    fn save(&self, state: &mut State) -> io::Result<()> {
+        let done = self.write(state);
+        state.unsaved = done.is_err().then(Instant::now);
+        done
+    }
+
+    /// The second copy, where one is asked for. That it cannot be made is told,
+    /// and stands in nobody's way.
+    fn back_up(&self, state: &mut State) {
+        let Some(folder) = self.backup() else { return };
+        let copy = || -> io::Result<()> {
+            let text = serde_json::to_vec_pretty(&state.all)?;
+            replace(&Path::new(&folder).join(format!("ason-backup-{}.json", state.shelf.history.stamp.at)), &text)
+        };
+        state.backup_failed = copy().is_err();
+    }
+
+    pub fn backup(&self) -> Option<String> {
+        fs::read_to_string(self.path.with_file_name("backup.txt")).ok().filter(|f| !f.is_empty())
+    }
+
+    pub fn set_backup(&self, folder: Option<String>) -> Result<(), String> {
+        let mut state = self.writing()?;
+        state.backup_failed = false;
+        fs::write(self.path.with_file_name("backup.txt"), folder.unwrap_or_default()).map_err(|e| e.to_string())
+    }
+
+    /// Tries a failed write again once it has waited long enough.
+    pub fn retry(&self) {
+        let Ok(mut state) = self.state() else { return };
+        if state.unsaved.is_some_and(|at| at.elapsed() >= RETRY) {
+            let _ = self.save(&mut state);
+        }
+    }
+
+    pub fn status(&self) -> Result<Status, String> {
+        let state = self.state()?;
+        let saved_at = fs::metadata(&self.path)
+            .and_then(|m| m.modified())
+            .ok()
+            .and_then(|t| t.duration_since(UNIX_EPOCH).ok())
+            .map_or(0, |d| d.as_millis() as u64);
+        Ok(Status {
+            read_only: self.read_only(),
+            unsaved: state.unsaved.is_some(),
+            damaged: state.damaged,
+            backup: self.backup(),
+            backup_failed: state.backup_failed,
+            saved_at,
+        })
+    }
+
+    /// Asks the copy that writes to come to the front.
+    pub fn ask_for_focus(&self) -> Result<(), String> {
+        fs::write(self.path.with_file_name("focus"), "").map_err(|e| e.to_string())
+    }
+
+    /// Whether another copy has asked; asked once.
+    pub fn focus_asked(&self) -> bool {
+        !self.read_only() && fs::remove_file(self.path.with_file_name("focus")).is_ok()
     }
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-    use op_core::{GameResult, System};
-
-    fn scratch(name: &str) -> PathBuf {
-        let path = std::env::temp_dir().join(format!("op-store-{}-{name}", std::process::id()));
-        let _ = fs::remove_file(&path);
-        path
-    }
-
-    fn add(store: &Store) -> Result<Vec<View>, String> {
-        store.change(|all| {
-            all.push(Tournament::new("Kept", System::Swiss, 3));
-            Ok(())
-        })
-    }
-
-    #[test]
-    fn what_was_saved_comes_back_and_a_refused_change_is_not_kept() {
-        let path = scratch("keep");
-        add(&Store::open(path.clone()).unwrap()).unwrap();
-        let store = Store::open(path.clone()).unwrap();
-        assert!(store.edit(0, |t| t.pair_next_round()).is_err());
-        assert!(store.change(|all| {
-            all.clear();
-            Err(Error::Engine)
-        })
-        .is_err());
-        assert_eq!(Store::open(path.clone()).unwrap().views().unwrap().len(), 1);
-        fs::remove_file(path).unwrap();
-    }
-
-    /// S01-E09: what could not be written is not taken as stored; written
-    /// again, it is there when the file is opened.
-    #[test]
-    fn s01_e09_a_result_that_cannot_be_written_is_written_when_tried_again() {
-        let path = scratch("e09");
-        let store = big_event(&path, 4);
-        let temporary = path.with_extension("tmp");
-        // The file cannot be written while a folder stands where it goes first.
-        fs::create_dir(&temporary).unwrap();
-        let one = |t: &mut Tournament| t.set_result(0, 0, Some(GameResult::WhiteWins));
-        assert!(store.record(0, one).is_err());
-        fs::remove_dir(&temporary).unwrap();
-        store.record(0, one).unwrap();
-        let again = Store::open(path.clone()).unwrap();
-        assert_eq!(again.all.lock().unwrap()[0].rounds[0].boards[0].result, Some(GameResult::WhiteWins));
-        fs::remove_file(path).unwrap();
-    }
-
-    #[test]
-    fn a_damaged_file_is_refused_and_left_alone() {
-        let path = scratch("damaged");
-        fs::write(&path, "[{\"name\":").unwrap();
-        assert!(Store::open(path.clone()).is_err());
-        assert_eq!(fs::read_to_string(&path).unwrap(), "[{\"name\":");
-        fs::remove_file(path).unwrap();
-    }
-
-    fn big_event(path: &PathBuf, players: u32) -> Store {
-        let store = Store::open(path.clone()).unwrap();
-        store
-            .change(|all| {
-                let mut t = Tournament::new("Big", System::Swiss, 9);
-                t.add_players((0..players).map(|i| Player::named(&format!("P{i:05}"), Some(2800 - i / 2))).collect())?;
-                t.pair_next_round()?;
-                all.push(t);
-                Ok(())
-            })
-            .unwrap();
-        store
-    }
-
-    /// S01 T22: a key held down over 1000 boards. Nothing is lost, and each
-    /// result is on disk within 50 ms. Timed, so it runs on its own in release.
-    #[test]
-    #[ignore = "performance: run with --release -- --ignored"]
-    fn s01_t22_every_key_of_a_2000_player_round_is_saved_within_50_ms() {
-        let path = scratch("t22");
-        let store = big_event(&path, 2000);
-        let mut slowest = std::time::Duration::ZERO;
-        for board in 0..1000 {
-            let started = std::time::Instant::now();
-            store.record(0, |t| t.set_result(0, board, Some(GameResult::WhiteWins))).unwrap();
-            slowest = slowest.max(started.elapsed());
-        }
-        let reopened = Store::open(path.clone()).unwrap();
-        let kept = reopened.read(0, |t| t.rounds[0].boards.iter().filter(|b| b.result == Some(GameResult::WhiteWins)).count()).unwrap();
-        fs::remove_file(path).unwrap();
-        assert_eq!(kept, 1000);
-        println!("slowest save: {slowest:?}");
-        assert!(slowest.as_millis() <= 50, "{slowest:?}");
-    }
-
-    /// The process that S01 T23 kills; does nothing when run by itself.
-    #[test]
-    fn s01_t23_child_records_and_waits() {
-        let Some(path) = std::env::var_os("OP_KILLED_STORE") else { return };
-        let store = Store::open(path.into()).unwrap();
-        store.record(0, |t| t.set_result(0, 0, Some(GameResult::BlackWins))).unwrap();
-        println!("recorded");
-        std::thread::sleep(std::time::Duration::from_secs(600));
-    }
-
-    /// S01 T23: killed a second after a result, the program opens with it.
-    #[test]
-    fn s01_t23_a_result_survives_the_process_being_killed() {
-        use std::io::BufRead;
-        let path = scratch("t23");
-        drop(big_event(&path, 10));
-        let mut child = std::process::Command::new(std::env::current_exe().unwrap())
-            .args(["s01_t23_child_records_and_waits", "--nocapture", "--test-threads=1"])
-            .env("OP_KILLED_STORE", &path)
-            .stdout(std::process::Stdio::piped())
-            .spawn()
-            .unwrap();
-        let recorded = io::BufReader::new(child.stdout.take().unwrap()).lines().any(|line| line.unwrap().ends_with("recorded"));
-        std::thread::sleep(std::time::Duration::from_secs(1));
-        child.kill().unwrap();
-        child.wait().unwrap();
-        assert!(recorded);
-        let result = Store::open(path.clone()).unwrap().read(0, |t| t.rounds[0].boards[0].result).unwrap();
-        fs::remove_file(path).unwrap();
-        assert_eq!(result, Some(GameResult::BlackWins));
-    }
-
-    #[test]
-    fn s01_t35_a_check_is_on_disk_and_undo_passes_it_by() {
-        let path = scratch("checks");
-        let store = Store::open(path.clone()).unwrap();
-        add(&store).unwrap();
-        store
-            .edit(0, |t| {
-                t.add_text("Ann\nBen")?;
-                t.pair_next_round()
-            })
-            .unwrap();
-        // The result alone is the step that is taken back.
-        store.edit(0, |t| t.set_result(0, 0, Some(GameResult::Draw))).unwrap();
-        store.mark(0, |t| t.verify_result(0, 0, true)).unwrap();
-        let again = Store::open(path).unwrap();
-        assert_eq!(again.read(0, |t| t.rounds[0].boards[0].verified).unwrap(), Some(true));
-        // One step back is the result itself, not the check.
-        store.step(false).unwrap();
-        assert_eq!(store.read(0, |t| t.rounds[0].boards[0].result).unwrap(), None);
-    }
-}
+#[path = "store_tests.rs"]
+mod tests;

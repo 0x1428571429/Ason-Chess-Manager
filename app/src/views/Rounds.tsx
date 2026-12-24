@@ -130,7 +130,7 @@ export function Rounds({ t, index, tournament, run, exportFile, onEnter, byHand,
       </div>
       <Arrange {...arrange} shown={shown} hideByes={onlyOpen}
         result={(i) => (
-          <select aria-label={t('result')} value={boards[i].result ?? ''} onChange={(e) => set(i, (e.target.value || null) as GameResult | null)}>
+          <select aria-label={t('result')} disabled={tournament.archived || (tournament.format ?? 0) > 1} value={boards[i].result ?? ''} onChange={(e) => set(i, (e.target.value || null) as GameResult | null)}>
             <option value="">–</option>
             {RESULTS.map((value) => <option key={value} value={value}>{shownResult(value, t('adjournedMark'))}</option>)}
           </select>

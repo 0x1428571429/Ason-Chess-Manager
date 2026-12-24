@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client';
 import { App } from './App';
 import { Screen } from './views/Screen';
 import './styles.css';
+import './views/shelf/shelf.css';
 
 declare global {
   interface Window { __SCREEN__?: number }

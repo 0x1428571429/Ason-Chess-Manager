@@ -10,6 +10,7 @@ mod share;
 mod ratings;
 mod rounds;
 mod store;
+mod shelf;
 
 use op_core::{Card, Detail, Error, Form, Info, Player, Ranking, Scoring, Standing, System, TieBreakSpec, Tournament, View};
 use op_core::trf::{self, Points};
@@ -288,10 +289,21 @@ fn main() {
             app.manage(share::Sharing::default());
             app.manage(ratings::Lists::default());
             app.manage(Store::open(dir.join("tournaments.json"))?);
+            let handle = app.handle().clone();
+            std::thread::spawn(move || loop {
+                std::thread::sleep(std::time::Duration::from_millis(500));
+                shelf::tick(&handle);
+            });
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
             list,
+            shelf::shelf,
+            shelf::shelf_read,
+            shelf::save_status,
+            shelf::recover,
+            shelf::set_backup,
+            shelf::focus_other,
             undo,
             redo,
             set_form,

@@ -484,7 +484,7 @@ export const zhHant: Record<Key, string> = {
   cancelledBadge: "已取消",
   cancelled: "這場賽事已取消。",
   confirmCancel: "取消「{n}」？恢復之前不能再編排和報名。",
-  confirmDelete: "刪除「{n}」以及全部棋手和成績？刪除後無法復原。",
+  confirmDelete: "把“{n}”連同全部棋手和成績移入資源回收筒？30 天內可以還原。",
   back: "返回",
   findTournament: "尋找賽事",
   manage: "管理",

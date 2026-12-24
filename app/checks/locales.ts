@@ -18,7 +18,8 @@ export async function packs(): Promise<Record<string, Record<string, Pack>>> {
   const sets: Record<string, Record<string, Pack>> = { app: {} };
   for (const file of files(join(app, 'src/locales'), /\.ts$/)) {
     const module = (await import(file)) as Record<string, unknown>;
-    sets.app![file.match(/([^/\\]+)\.ts$/)![1]!] = flatten(Object.values(module)[0], '', {});
+    // A language's words may lie in more than one file of its name.
+    flatten(Object.values(module)[0], '', (sets.app![file.match(/([^/\\]+)\.ts$/)![1]!] ??= {}));
   }
   for (const file of files(join(app, 'pages'), /^.*strings\.ts$/)) {
     const { STRINGS } = (await import(file)) as { STRINGS: Record<string, unknown> };

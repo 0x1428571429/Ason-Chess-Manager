@@ -53,10 +53,12 @@ export async function invoke<T>(command: string, args: Record<string, unknown> =
   // Stands in, in tests, for a file that cannot be written.
   if ((command === 'record_result' || command === 'set_absences') && '__WRITE_ERROR__' in window) throw window.__WRITE_ERROR__;
   return answer<T>(command, args, (name, rest) => {
+    // The demo has no file of its own, and no second copy of it.
+    if (name === 'save_status') return Promise.resolve({ readOnly: false, unsaved: false, damaged: null, backup: null, backupFailed: false, savedAt: 0 } as never);
     if (name === 'qr_code') return ask({ qr_code: rest });
     if (name === 'export') return ask({ export: rest });
     // A recorded result is stored with the `list` that follows it shortly.
     return ask({ [name]: rest }, !['record_result', 'entered_names', 'number_changes', 'report', 'pgn_preview', 'pgn_view', 'check_adjust', 'verify_round',
-      'rating_query', 'rating_manage', 'rating_import'].includes(name));
+      'rating_query', 'rating_manage', 'rating_import', 'shelf_read'].includes(name));
   });
 }

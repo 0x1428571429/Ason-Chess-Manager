@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { LANGUAGES, preference, setPreference, type Preference, type Translate } from '../lib/i18n';
 import { Shortcuts } from './Shortcuts';
+import { SaveSettings } from './shelf/SaveSettings';
 
 interface Props { t: Translate; onChange: () => void }
 
@@ -26,6 +27,7 @@ export function Prefs({ t, onChange }: Props) {
           </label>
         ))}
       </section>
+      <SaveSettings t={t} />
       <Shortcuts t={t} />
     </>
   );
