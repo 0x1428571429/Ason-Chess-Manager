@@ -333,6 +333,10 @@ td button.value { background: none; border: 0; padding: 0; font: inherit; color:
 /* S01: a round not yet paired, and the list of steps. */
 .not-paired { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; }
 .games[hidden] { display: none; }
+.ask .findings li { display: flex; gap: 8px; align-items: center; }
+.ask .findings li > span:nth-child(2) { flex: 1; }
+.ask .findings li > span:first-child { width: 1em; text-align: center; font-weight: 700; }
+.ask .findings [data-level='error'] > span:first-child { color: var(--danger); }
 .ask .steps { max-height: 50vh; overflow: auto; margin: 0; padding-inline-start: 24px; }
 .counting { border: 0; margin: 8px 0; padding: 0; }
 

@@ -125,6 +125,7 @@ test('S05-T08: when the engine finds no pairing, try again, pair by hand or keep
   // Two players who are not to meet: a club alone is let go when nothing else pairs (S10 2.1).
   await open(page, await made(['Sample Ana', 'Sample Ben'], 0, true));
   await page.keyboard.press('F6');
+  await page.getByRole('alertdialog').getByRole('button', { name: '继续编排' }).click();
   const failed = page.getByRole('alertdialog', { name: '引擎没能生成本轮配对' });
   // The engine's own sentence, not the app's words for a failure it cannot quote.
   await expect(failed).toContainText('引擎没能生成本轮配对：The players could not be simultaneously matched while satisfying all absolute criteria。可以检查缺席名单后重试');

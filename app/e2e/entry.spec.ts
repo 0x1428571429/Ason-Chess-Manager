@@ -128,6 +128,8 @@ test('T17, T24: an adjourned game lets the next round be paired, not the one aft
   await f7(page);
   for (const digit of ['1', '1', '7', '1', '1']) await page.keyboard.press(digit);
   await page.keyboard.press('F6');
+  // The checks say how the adjourned game counts (S06).
+  await page.getByRole('alertdialog').getByRole('button', { name: '继续编排' }).click();
   await pairAnyway();
   await expect(page.getByRole('button', { name: '第 3 轮', exact: true })).toBeVisible();
   await f7(page);

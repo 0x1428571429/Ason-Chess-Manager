@@ -84,6 +84,8 @@ pub enum Action {
     Forbidding,
     /// No pairing kept the clubs apart, so they were not.
     ClubDropped,
+    /// The arbiter went on past a warning (S06).
+    Ignored,
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]

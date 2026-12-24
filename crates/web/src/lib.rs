@@ -7,6 +7,7 @@ mod qr;
 use std::sync::Mutex;
 
 use op_core::adjust::{Consent, Op, TagRule};
+use op_core::checks::Known;
 use op_core::prizes::PrizeTable;
 use op_core::trf::{self, Points};
 use op_core::{file_name, pgn, split, SplitBy, views, ByeRules, ByeType, Repair, Card, Form, Error, GameResult, History, Info, Player, Ranking, Scoring, System, TieBreakSpec, Tournament};
@@ -44,7 +45,14 @@ enum Call {
     QrCode { text: String },
     BenchAbsent { index: usize },
     SetForm { index: usize, form: Form, card: Card },
-    Pair { index: usize },
+    Checks { index: usize, known: Known },
+    Pair {
+        index: usize,
+        #[serde(default)]
+        ignored: Vec<String>,
+        #[serde(default)]
+        at: String,
+    },
     MarkPaid { index: usize, text: String },
     PairByHand { index: usize, boards: Vec<(u32, u32)>, byes: Vec<(u32, ByeType)> },
     DeleteLastRound { index: usize },
@@ -136,7 +144,7 @@ fn run(call: Call, all: &mut Vec<Tournament>) -> Result<Value, Error> {
         Call::MarkPaid { index, text } => {
             at(all, index)?.mark_paid(&text);
         }
-        Call::Pair { index } => at(all, index)?.pair_next_round()?,
+        Call::Pair { index, ignored, at: time } => at(all, index)?.pair_past(&ignored, &time)?,
         Call::PairByHand { index, boards, byes } => at(all, index)?.pair_by_hand(&boards, &byes)?,
         Call::RenameTournament { index, name } => at(all, index)?.rename(&name)?,
         Call::SetCancelled { index, cancelled } => at(all, index)?.cancelled = cancelled,
@@ -187,6 +195,7 @@ fn run(call: Call, all: &mut Vec<Tournament>) -> Result<Value, Error> {
         }
         Call::DrawLots { index, at: time, seed } => at(all, index)?.draw_lots(time, seed),
         Call::UndoLots { index } => at(all, index)?.undo_lots(),
+        Call::Checks { index, known } => return Ok(json!(at(all, index)?.checks(&known))),
         Call::StandingsAfter { index, rounds } => return Ok(json!(at(all, index)?.standings_after(rounds))),
         Call::Explain { index, number, tie, rounds } => return Ok(json!(at(all, index)?.explain(number, tie, rounds))),
         Call::Report { index, request, format } => return Ok(json!(at(all, index)?.report(&request, format))),

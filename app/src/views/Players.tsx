@@ -23,7 +23,7 @@ export interface ViewProps {
   fail: (message: string) => void;
 }
 
-export function Players({ t, index, tournament, run, exportFile, fail, onAbsences }: ViewProps & { onAbsences: (number?: number) => void }) {
+export function Players({ t, index, tournament, run, exportFile, fail, onAbsences, only, onAll }: ViewProps & { onAbsences: (number?: number) => void; only?: number[]; onAll: () => void }) {
   const [menu, setMenu] = useState<{ number: number; x: number; y: number } | null>(null);
   const [text, setText] = useState('');
   const [editing, setEditing] = useState<number | null>(null);
@@ -34,7 +34,7 @@ export function Players({ t, index, tournament, run, exportFile, fail, onAbsence
   const [sort, setSort] = useState<SortKey>('number');
   const [at, setAt] = useState<At | null>(null);
   // Typing stays quick while a long list is filtered behind it.
-  const { shown, pager } = usePage(arrange(tournament.players, useDeferredValue(find), sort, document.documentElement.lang || 'en'));
+  const { shown, pager } = usePage(arrange(tournament.players, useDeferredValue(find), sort, document.documentElement.lang || 'en').filter((row) => !only || only.includes(row.number)));
   const has = (key: 'fideId' | 'federation' | 'reference') => tournament.players.some((p) => p[key]);
   const [fide, federation, reference] = [has('fideId'), has('federation'), has('reference')];
   const tagged = tournament.desk?.avoidTags || tournament.players.some((p) => p.tags?.length);
@@ -107,6 +107,7 @@ export function Players({ t, index, tournament, run, exportFile, fail, onAbsence
       <div className="toolbar">
         <strong>{t('playerCount', tournament.players.length)}</strong>
         <input type="search" aria-label={t('findPlayer')} placeholder={t('findPlayer')} value={find} onChange={(e) => setFind(e.target.value)} />
+        {only && <Btn selected onClick={onAll}>{t('onlyThese', only.length)} ×</Btn>}
         <span className="spacer" />
         {tournament.players.length > 0 && <Btn onClick={() => onAbsences()}>{t('absences')}</Btn>}
         {!tournament.rounds.length && tournament.players.some((p) => p.present) && (

@@ -36,7 +36,7 @@ export const REASONS: [string, Key][] = [
 export const ACTIONS: Record<Change['action'], Key> = {
   swap: 'actSwap', flip: 'actFlip', unpair: 'actUnpair', pair: 'actPair', bye: 'actBye', moveBoard: 'actMoveBoard',
   setBoard: 'actSetBoard', resort: 'resortTables', repairRound: 'pairAgain', swapRounds: 'swapRounds',
-  forbidding: 'actForbidding', clubDropped: 'actClubDropped',
+  forbidding: 'actForbidding', clubDropped: 'actClubDropped', ignored: 'actIgnored',
 };
 
 /** How many games and byes are set by hand for the round still to be paired. */

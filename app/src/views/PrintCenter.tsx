@@ -98,7 +98,7 @@ export function Preview({ t, made, page, onPage }: { t: Translate; made?: Made; 
 export function PrintCenter({ t, language, index, tournament, ask, onClose, onOutput }: {
   t: Translate; language: Language; index: number; tournament: Tournament; ask: Ask; onClose: () => void;
   /** A list went to paper or into a file. */
-  onOutput: (lists: List[]) => void;
+  onOutput: (lists: List[], rounds: (number | undefined)[]) => void;
 }) {
   const [list, setList] = useState(ask.list);
   const [packed, setPacked] = useState(() => (ask.pack ? packFor(ask.pack) : []));
@@ -186,13 +186,13 @@ export function PrintCenter({ t, language, index, tournament, ask, onClose, onOu
       keepOptions({ output, gbk, comments });
       if (paper) {
         printPages(result.text);
-        onOutput(lists);
+        onOutput(lists, items().map((item) => item.round));
         onClose();
         return;
       }
       const name = `${tournament.name}-${ask.pack ? t('printSet') : t(LIST_NAMES[list])}`;
       setSaved(await save(name, result, gbk));
-      onOutput(lists);
+      onOutput(lists, items().map((item) => item.round));
     } catch (e) {
       setError(String(e));
     } finally {

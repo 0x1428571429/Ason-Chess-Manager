@@ -52,7 +52,7 @@ export type Severity = 'safe' | 'deviation' | 'illegal';
 export interface Change {
   round: number; at: string; board: number; players: number[]; reason: string; severity: Severity;
   before: [number, number][]; after: [number, number][];
-  action: 'swap' | 'flip' | 'unpair' | 'pair' | 'bye' | 'moveBoard' | 'setBoard' | 'resort' | 'repairRound' | 'swapRounds' | 'forbidding' | 'clubDropped';
+  action: 'swap' | 'flip' | 'unpair' | 'pair' | 'bye' | 'moveBoard' | 'setBoard' | 'resort' | 'repairRound' | 'swapRounds' | 'forbidding' | 'clubDropped' | 'ignored';
 }
 export interface TagRule { tag: string; rounds: number }
 export interface Desk {

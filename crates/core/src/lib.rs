@@ -10,6 +10,7 @@ pub mod adjust;
 pub mod engine;
 pub mod exchange;
 mod byes;
+pub mod checks;
 mod form;
 mod history;
 mod pinyin;

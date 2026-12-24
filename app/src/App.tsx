@@ -2,7 +2,7 @@ import { boardNumber } from './lib/seats';
 import { done, next, over, STEPS } from './lib/steps';
 import { Working } from './components/Working';
 import { Tabs } from '@heroui/react';
-import { useCallback, useEffect, useEffectEvent, useState } from 'react';
+import { useCallback, useEffect, useEffectEvent, useRef, useState } from 'react';
 import { decodeText } from './lib/text';
 import { call, invoke, type Tournament, type TrfCheck } from './lib/api';
 import { TrfExport, TrfImportDialog, type ReportKind } from './components/TrfDialogs';
@@ -28,10 +28,13 @@ import { Entry } from './views/Entry';
 import { UndoList } from './views/UndoList';
 import { presetCount } from './lib/adjust';
 import { firstAdjourned, pairingBlock } from './lib/entry';
+import { say, type Finding } from './lib/checks';
+import { PairChecks } from './views/PairChecks';
 
 /** Why F6 is held back: what `pairingBlock` found, or a ranking not yet put out. */
-type Gate = NonNullable<ReturnType<typeof pairingBlock>> | { print: true } | { unchecked: number } | { presets: number };
+type Gate = { adjourned: { round: number; board: number } } | { findings: Finding[] } | { print: true } | { unchecked: number } | { presets: number };
 const outputKey = (name: string) => `standingsOutput:${name}`;
+const pairingsKey = (name: string) => `pairingsOutput:${name}`;
 
 type Tab = 'players' | 'pairings' | 'standings' | 'invite' | 'settings' | 'screen';
 
@@ -54,6 +57,8 @@ export function App() {
   // The result entry window, and where it was asked to open.
   const [entering, setEntering] = useState<{ start?: { round: number; missing: boolean } }>();
   const [gate, setGate] = useState<Gate>();
+  /** The players a finding was about, listed alone. */
+  const [only, setOnly] = useState<number[]>();
   // The absences window; without a number it first asks for the player.
   const [absent, setAbsent] = useState<{ number?: number }>();
   // The print window: what it was opened for, or the template library.
@@ -107,12 +112,14 @@ export function App() {
     if (next.length !== all.length || tab === 'settings' || tab === 'invite') setEpoch((n) => n + 1);
   }, [run, all.length, tab]);
 
+  // The warnings passed over on the way to this round, for its log.
+  const ignored = useRef<string[]>([]);
   const pairNow = useCallback(async () => {
     setBusy(true);
     // Let the bar reach the screen first: the web demo pairs on this thread.
     await new Promise((done) => requestAnimationFrame(() => setTimeout(done)));
     try {
-      setAll(await call('pair', { index }));
+      setAll(await call('pair', { index, ignored: ignored.current, at: new Date().toLocaleString() }));
       setError('');
       setTab('pairings');
     } catch (reason) {
@@ -138,17 +145,24 @@ export function App() {
   }, [tournament, pairNow]);
 
   /** `anyway`: the organizer has been told of the unchecked games and goes on. */
-  const pair = useCallback(async (anyway = false) => {
+  const pair = useCallback(async (anyway = false, past = false) => {
     if (!tournament || tournament.cancelled) return;
     const held = pairingBlock(tournament.rounds);
+    if (held && 'adjourned' in held) { setGate(held); return; }
+    if (!anyway && !past) {
+      ignored.current = [];
+      const over = tournament.system === 'swiss' && tournament.rounds.length >= tournament.roundsPlanned;
+      const known = { printed: localStorage.getItem(pairingsKey(tournament.name)) === String(tournament.rounds.length) };
+      const findings = over && !held ? [] : await invoke<Finding[]>('checks', { index, known });
+      if (findings.some((f) => f.level !== 'info') || (findings.length && preference('showChecks') === '1')) { setGate({ findings }); return; }
+    }
     const unchecked = !anyway && preference('requireCheck') === '1'
       ? (tournament.rounds.at(-1)?.boards.filter((b) => b.result !== 'adjourned' && b.verified !== true).length ?? 0)
       : 0;
-    if (held) setGate(held);
-    else if (unchecked) setGate({ unchecked });
+    if (unchecked) setGate({ unchecked });
     else if (tournament.rounds.length && localStorage.getItem(outputKey(tournament.name)) !== String(tournament.rounds.length)) setGate({ print: true });
     else await proceed();
-  }, [tournament, proceed]);
+  }, [tournament, index, proceed]);
 
   const enterResults = useCallback((start?: { round: number; missing: boolean }) => {
     if (!tournament?.rounds.length) { setError('noRoundsYet'); return; }
@@ -197,9 +211,12 @@ export function App() {
   }, [tab]);
 
   /** The ranking on paper or in a file counts as put out. */
-  const printed = useCallback((lists: List[]) => {
+  const printed = useCallback((lists: List[], rounds: (number | undefined)[]) => {
+    if (tournament && (lists.includes('pairings') || lists.includes('alphaPairings')) && rounds.some((r) => (r ?? tournament.rounds.length) === tournament.rounds.length)) {
+      localStorage.setItem(pairingsKey(tournament.name), String(tournament.rounds.length));
+    }
     if (lists.includes('standings') || lists.includes('crossTable')) putOut();
-  }, [putOut]);
+  }, [putOut, tournament]);
 
   // The shortcuts arbiters know: F5 ranking, F6 pair, F7 results.
   useEffect(() => {
@@ -367,7 +384,7 @@ export function App() {
                 const csv = () => void make(index, tournament, t, language, [{ list: 'standings' }], 'csv')
                   .then((made) => saveMade(`${tournament.name}-${t('standings')}`, made))
                   .then((path) => { putOut(); setNotice({ key: 'saved', path }); setError(''); }, (e) => setError(String(e)));
-                if (tab === 'players') return <Players key={index} {...props} onAbsences={(number) => setAbsent({ number })} />;
+                if (tab === 'players') return <Players key={index} {...props} only={only} onAll={() => setOnly(undefined)} onAbsences={(number) => setAbsent({ number })} />;
                 if (tab === 'pairings') return <Rounds key={`${index}-${tournament.rounds.length}-${byHand}`} byHand={byHand > 0} {...props} onPair={() => void pair()} onForbid={() => setTab('settings')} onEnter={(round) => enterResults({ round, missing: false })} onPrint={openCenter} />;
                 if (tab === 'standings') return <Standings key={index} {...props} language={language} onSettings={() => setTab('settings')} onPrint={openCenter} onCsv={csv} />;
                 if (tab === 'invite') return <Invite key={index} {...props} {...{ language }} />;
@@ -416,10 +433,25 @@ export function App() {
             { label: t('cancel'), run: then() },
           ]} />;
         }
-        const round = 'adjourned' in gate ? gate.adjourned.round : gate.round;
-        const body = 'adjourned' in gate ? t('cannotPairAdjourned', round + 1, boardNumber(tournament.rounds[round], gate.adjourned.board), n + 1) : t('cannotPairMissing', round + 1, gate.missing, n + 1);
+        if ('findings' in gate) {
+          const { findings } = gate;
+          return <PairChecks {...{ t, language, tournament, findings }} onBack={then()}
+            onFix={(f) => then(() => {
+              if (f.id === 'missing_result') enterResults({ round: f.round - 1, missing: true });
+              else if (f.id === 'unknown_absence') setAbsent({ number: f.players[0] });
+              else if (f.id === 'forbidden_conflict') setTab('settings');
+              else if (f.id === 'unprinted_prev') { setTab('pairings'); setCenter({ lists: TAB_LISTS.pairings, list: 'pairings', round: f.round }); }
+              else { setOnly(f.players); setTab('players'); }
+            })()}
+            onPair={then(() => {
+              ignored.current = findings.filter((f) => f.level === 'warn').map((f) => say(f, t, tournament, language));
+              void pair(false, true);
+            })} />;
+        }
+        const { round, board } = gate.adjourned;
+        const body = t('cannotPairAdjourned', round + 1, boardNumber(tournament.rounds[round], board), n + 1);
         return <Ask title={t('nextPairing', n + 1)} body={body}
-          choices={[{ label: t('withKey', t('goEnter'), keyOf(loadBindings(), 'results')), run: then(() => enterResults({ round, missing: 'missing' in gate })) }, close]} />;
+          choices={[{ label: t('withKey', t('goEnter'), keyOf(loadBindings(), 'results')), run: then(() => enterResults({ round, missing: false })) }, close]} />;
       })()}
       {report && tournament && (
         <TrfExport t={t} {...report} onClose={() => setReport(undefined)}

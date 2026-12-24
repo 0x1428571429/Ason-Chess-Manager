@@ -121,8 +121,7 @@ test('S02-N06: counted games stand and the rest go to the opponents', async ({ p
   await expect.poll(async () => (await kept(page)).players[2].withdrawnFromRound).toBe(4);
   for (let round = 4; round <= 7; round++) {
     await page.keyboard.press('F6');
-    const anyway = question(page).getByRole('button', { name: '直接编排' });
-    if (await anyway.isVisible()) await anyway.click();
+    await question(page).getByRole('button', { name: '直接编排' }).click();
     await expect.poll(async () => (await kept(page)).rounds.length).toBe(round);
     const board = (await kept(page)).rounds[round - 1].boards.find((b) => b.white === 3 || b.black === 3)!;
     expect(board.result).toBe(board.white === 3 ? 'blackForfeitWin' : 'whiteForfeitWin');
