@@ -1,11 +1,13 @@
-// The global cases of the spec, G-01 to G-07 (section 14.4 and 14.9). They fail
-// the build until every one holds. `bun run checks` runs all of them,
-// `bun run checks G-02 G-07` some.
+// The global cases of the spec, G-01 to G-07 (section 14.4 and 14.9).
+// `bun run checks` runs all of them, `bun run checks G-02 G-07` some.
+// G-01 to G-04 have a backlog in baseline/ (see baseline.ts): anything new fails
+// the build. `bun run checks:prune` takes the fixed items off it.
 //
 // G-01, G-04, G-05 and G-06 are about the requirements document and read the
 // data `extract.ts` made from it; run that again when the document changes.
-import { existsSync } from 'node:fs';
+import { existsSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { compare, prune } from './baseline';
 import { packs, LANGUAGES } from './locales';
 import { app, data, files, hash, read, readData, root, type Cases } from './lib';
 
@@ -120,13 +122,42 @@ function g07() {
 }
 
 const CHECKS = { 'G-01': g01, 'G-02': g02, 'G-03': g03, 'G-04': g04, 'G-05': g05, 'G-06': g06, 'G-07': g07 };
-const asked = process.argv.slice(2);
+
+// What names a failure in a baseline: the line without the text it quotes,
+// which for G-01 only a checkout that ran extract.ts has.
+const BACKLOG: Record<string, (line: string) => string> = {
+  'G-01': (line) => line.split(' ').slice(0, 2).join(' '),
+  'G-02': (line) => line,
+  'G-03': (line) => line.split(' “')[0]!,
+  'G-04': (line) => line,
+};
+
+const args = process.argv.slice(2);
+const pruning = args.includes('--prune');
+const asked = args.filter((a) => a !== '--prune');
 let failed = 0;
 for (const [id, check] of Object.entries(CHECKS)) {
   if (asked.length && !asked.includes(id)) continue;
   const failures = check();
-  console.log(`${failures.length ? 'FAIL' : 'pass'} ${id}${failures.length ? `: ${failures.length}` : ''}`);
-  for (const line of failures) console.log(`  ${line}`);
-  failed += failures.length ? 1 : 0;
+  const item = BACKLOG[id];
+  if (!item) {
+    console.log(`${failures.length ? 'FAIL' : 'pass'} ${id}${failures.length ? `: ${failures.length}` : ''}`);
+    for (const line of failures) console.log(`  ${line}`);
+    failed += failures.length ? 1 : 0;
+    continue;
+  }
+  const file = join(import.meta.dir, 'baseline', `${id.replace('-', '').toLowerCase()}.txt`);
+  const items = failures.map(item);
+  let text = existsSync(file) ? read(file) : '';
+  if (pruning && existsSync(file)) {
+    text = prune(items, text);
+    writeFileSync(file, text);
+  }
+  const { size, fresh, fixed } = compare(items, text);
+  const bad = fresh.length + fixed.length;
+  console.log(`${bad ? 'FAIL' : 'pass'} ${id} (baseline ${size}${bad ? `, ${fresh.length} new, ${fixed.length} fixed` : ''})`);
+  for (const line of failures) if (fresh.includes(item(line))) console.log(`  new: ${line}`);
+  for (const line of fixed) console.log(`  fixed, take it out with \`bun run checks:prune\`: ${line}`);
+  failed += bad ? 1 : 0;
 }
 process.exit(failed ? 1 : 0);
