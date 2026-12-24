@@ -2,6 +2,7 @@
 //! group is a tournament like any other.
 
 use crate::adjust::Desk;
+use crate::reports::birth_year;
 use crate::{Error, Player, Tournament};
 use serde::Deserialize;
 use std::collections::BTreeMap;
@@ -15,10 +16,6 @@ pub enum SplitBy {
     Birth,
 }
 
-/// The first four digits in a row, which is how every form of date writes a year.
-fn year(birth: &str) -> Option<u32> {
-    birth.split(|c: char| !c.is_ascii_digit()).find(|run| run.len() == 4)?.parse().ok()
-}
 
 /// Replaces the tournament at `index` with its groups, before the first round.
 /// Settings, form, fees and check-ins go with them.
@@ -51,18 +48,18 @@ pub fn split(all: &mut Vec<Tournament>, index: usize, by: SplitBy, size: u32) ->
                 .collect()
         }
         SplitBy::Birth => {
-            let oldest = t.players.iter().filter_map(|p| year(&p.birth)).min().ok_or(Error::CannotSplit)?;
-            let span = size.max(1) as u32;
-            let mut ages: BTreeMap<u32, Vec<Player>> = BTreeMap::new();
+            let oldest = t.players.iter().filter_map(|p| birth_year(&p.birth)).min().ok_or(Error::CannotSplit)?;
+            let span = size.max(1) as i32;
+            let mut ages: BTreeMap<i32, Vec<Player>> = BTreeMap::new();
             for player in &t.players {
                 // Unknown years come last, as a group the arbiter can sort out.
-                let from = year(&player.birth).map_or(u32::MAX, |y| y - (y - oldest) % span);
+                let from = birth_year(&player.birth).map_or(i32::MAX, |y| y - (y - oldest) % span);
                 ages.entry(from).or_default().push(player.clone());
             }
             ages.into_iter()
                 .map(|(from, group)| {
                     let name = match from {
-                        u32::MAX => "?".to_owned(),
+                        i32::MAX => "?".to_owned(),
                         _ if span == 1 => from.to_string(),
                         _ => format!("{from}–{}", from + span - 1),
                     };

@@ -183,6 +183,16 @@ fn s12_the_printed_age_group_and_the_age_prize_count_the_same_way() {
 }
 
 #[test]
+fn s12_a_year_of_birth_is_read_from_every_way_of_writing_the_date() {
+    for birth in ["2015", "2015-09-15", "15.09.2015", "15/09/2015", "2015.09.15", "20150915"] {
+        assert_eq!(age_group(birth, YEAR), "U12", "{birth}");
+    }
+    // The spec's own example: born 2014-09-15 is U14 in 2027.
+    assert_eq!(age_group("2014-09-15", YEAR), "U14");
+    assert_eq!(age_group("", YEAR), "");
+}
+
+#[test]
 fn s12_age_and_rating_categories_take_everyone_within_them() {
     let born = |birth: &str| Player { birth: birth.into(), sex: "f".into(), rating: Some(1700), ..Player::default() };
     // FIDE counts by the year of birth: U12 in 2027 is born 2015 or later, and

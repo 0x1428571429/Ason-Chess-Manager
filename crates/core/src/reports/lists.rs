@@ -69,10 +69,16 @@ fn numeric(key: &str) -> bool {
         | "whiteDifference" | "blackDifference" | "amount" | "received")
 }
 
+/// The year of birth, however the date was typed or imported: the first four
+/// digits in a row, or the head of a `yyyymmdd`.
+pub(crate) fn birth_year(birth: &str) -> Option<i32> {
+    birth.split(|c: char| !c.is_ascii_digit()).find(|run| matches!(run.len(), 4 | 8))?.get(..4)?.parse().ok()
+}
+
 /// The age FIDE counts in `year`: by the year of birth alone, so that U12 in
 /// 2027 is everyone born in 2015 or later. Every age rule goes through this.
 pub(crate) fn age_in(birth: &str, year: i32) -> Option<i32> {
-    birth.get(..4).and_then(|y| y.parse::<i32>().ok()).map(|born| year - born)
+    birth_year(birth).map(|born| year - born)
 }
 
 /// The age group by the year of the tournament, as youth and senior events count.
