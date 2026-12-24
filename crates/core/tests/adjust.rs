@@ -258,6 +258,7 @@ fn s04_t14_the_report_carries_a_line_for_each_deviation() {
     let flip = Op::Flip { board: 0 };
     assert_eq!(t.adjust(6, &flip, &yes()), Err(Error::NeedReason));
     t.adjust(6, &flip, &Consent { reason: "4.4.3".into(), ..yes() }).unwrap();
+    finish(&mut t);
     let report = t.trf_report(Version::Trf26, None).unwrap();
     let lines: Vec<&str> = report.lines().filter(|l| l.starts_with("### deviation")).collect();
     assert_eq!(lines.len(), 2, "{report}");
