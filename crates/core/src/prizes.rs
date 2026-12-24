@@ -1,6 +1,7 @@
 //! Prize money and prizes (spec S12): who gets what from the final ranking.
 //! Money is counted in hundredths, so that nothing is lost to fractions.
 
+use crate::reports::age_in;
 use std::collections::{BTreeMap, BTreeSet};
 
 use serde::{Deserialize, Serialize};
@@ -92,9 +93,9 @@ fn age_limit(value: &str) -> Option<(bool, i32)> {
     }
 }
 
-/// Whether a player belongs to a category in the year ages are counted in. An
-/// U12 prize is for everyone of eleven or less (as S09 counts), and not only
-/// for those no younger category holds.
+/// Whether a player belongs to a category in the year ages are counted in. A
+/// U12 prize is for everyone whose age by FIDE's count is twelve or less, and
+/// not only for those no younger category holds.
 pub fn eligible(category: &str, p: &Player, year: i32) -> bool {
     if category == OVERALL || category.is_empty() {
         return true;
@@ -106,18 +107,14 @@ pub fn eligible(category: &str, p: &Player, year: i32) -> bool {
             "federation" => p.federation == value,
             "club" => p.club == value,
             "below" => value.parse::<u32>().is_ok_and(|limit| p.rating.is_some_and(|r| r < limit)),
-            "age" => match (born(p), age_limit(value)) {
-                (Some(born), Some((true, under))) => year - born < under,
-                (Some(born), Some((false, from))) => year - born >= from,
+            "age" => match (age_in(&p.birth, year), age_limit(value)) {
+                (Some(age), Some((true, under))) => age <= under,
+                (Some(age), Some((false, from))) => age >= from,
                 _ => false,
             },
             _ => false,
         }
     })
-}
-
-fn born(p: &Player) -> Option<i32> {
-    p.birth.get(..4)?.parse().ok()
 }
 
 /// A group level on points and what its places brought.
@@ -385,7 +382,7 @@ pub fn allocate(table: &PrizeTable, ranking: &[Standing], players: &[Player], ye
     }
     out.unawarded = unawarded(&out.awards, &order, ranking, players, year);
     if order.iter().any(|c| c.split('+').any(|part| part.starts_with("age:"))) {
-        out.missing_birth = players.iter().filter(|p| !p.no_prize && born(p).is_none()).count() as u32;
+        out.missing_birth = players.iter().filter(|p| !p.no_prize && age_in(&p.birth, year).is_none()).count() as u32;
     }
     out
 }

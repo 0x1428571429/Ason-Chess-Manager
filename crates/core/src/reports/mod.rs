@@ -8,6 +8,7 @@ mod html;
 mod lists;
 mod prizes;
 
+pub(crate) use lists::age_in;
 pub use lists::{age_group, columns, groups, notes, written, MISSING_COLUMNS};
 
 use std::collections::BTreeMap;

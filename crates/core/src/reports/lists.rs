@@ -69,10 +69,16 @@ fn numeric(key: &str) -> bool {
         | "whiteDifference" | "blackDifference" | "amount" | "received")
 }
 
+/// The age FIDE counts in `year`: by the year of birth alone, so that U12 in
+/// 2027 is everyone born in 2015 or later. Every age rule goes through this.
+pub(crate) fn age_in(birth: &str, year: i32) -> Option<i32> {
+    birth.get(..4).and_then(|y| y.parse::<i32>().ok()).map(|born| year - born)
+}
+
 /// The age group by the year of the tournament, as youth and senior events count.
 pub fn age_group(birth: &str, year: i32) -> String {
-    let Some(born) = birth.get(..4).and_then(|y| y.parse::<i32>().ok()) else { return String::new() };
-    match year - born {
+    let Some(age) = age_in(birth, year) else { return String::new() };
+    match age {
         age @ 0..=20 => format!("U{}", (age.max(7) + 1) / 2 * 2),
         65.. => "S65".into(),
         50.. => "S50".into(),

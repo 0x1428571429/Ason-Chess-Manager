@@ -5,7 +5,7 @@ mod fx;
 use std::collections::BTreeMap;
 
 use op_core::prizes::{allocate, eligible, Allocation, ConflictRule, Prize, PrizeTable, SplitMode};
-use op_core::reports::{Format, List, Request, Table};
+use op_core::reports::{age_group, Format, List, Request, Table};
 use op_core::standings::Standing;
 use op_core::{Code, GameResult, Player, System, TieBreakSpec, Tournament};
 
@@ -174,10 +174,26 @@ fn s12_e01_no_year_of_birth_keeps_out_of_age_prizes() {
 }
 
 #[test]
+fn s12_the_printed_age_group_and_the_age_prize_count_the_same_way() {
+    let born = |birth: &str| Player { birth: birth.into(), ..Player::default() };
+    for (birth, group) in [("2015-01-01", "U12"), ("2015-12-31", "U12"), ("2014-01-01", "U14"), ("2014-12-31", "U14")] {
+        assert_eq!(age_group(birth, YEAR), group, "{birth}");
+        assert!(eligible(&format!("age:{group}"), &born(birth), YEAR), "{birth}");
+    }
+}
+
+#[test]
 fn s12_age_and_rating_categories_take_everyone_within_them() {
     let born = |birth: &str| Player { birth: birth.into(), sex: "f".into(), rating: Some(1700), ..Player::default() };
-    // Under 12 is eleven or less and holds the under tens; over 50 holds the over 65s.
-    assert!(eligible("age:U12", &born("2018"), YEAR) && eligible("age:U12", &born("2016-01-01"), YEAR) && !eligible("age:U12", &born("2015-12-31"), YEAR));
+    // FIDE counts by the year of birth: U12 in 2027 is born 2015 or later, and
+    // holds the under tens; over 50 holds the over 65s.
+    assert_eq!(YEAR, 2027);
+    for birth in ["2015-01-01", "2015-12-31", "2016-01-01", "2018"] {
+        assert!(eligible("age:U12", &born(birth), YEAR), "{birth}");
+    }
+    for birth in ["2014-12-31", "2014-01-01"] {
+        assert!(!eligible("age:U12", &born(birth), YEAR), "{birth}");
+    }
     assert!(eligible("age:S50", &born("1950"), YEAR) && !eligible("age:S65", &born("1970"), YEAR));
     assert!(eligible("age:U12+sex:f", &born("2018"), YEAR) && !eligible("age:U12+sex:m", &born("2018"), YEAR));
     assert!(eligible("below:1800", &born(""), YEAR) && !eligible("below:1700", &born(""), YEAR));
