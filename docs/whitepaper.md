@@ -168,16 +168,21 @@ cargo build --release -p op-core --bin open-pairing
 
 ## 8. Performance
 
-Measured on an Apple-silicon MacBook; data in [bench.csv](data/bench.csv). Slowest round per field size (this engine / bbpPairings) and rounds with identical pairings.
+Measured with Ason-Chess-Engine 0.5.0 on a Linux virtual machine (Intel Xeon,
+2.1 GHz; the engines use one core); data in [bench.csv](data/bench.csv). Slowest
+round and peak memory per field size (this engine / bbpPairings) and rounds with
+identical pairings.
 
-- 64 players: 0.002 s / 0.006 s, identical 7/7
-- 128 players: 0.012 s / 0.038 s, identical 9/9
-- 250 players: 0.08 s / 0.26 s, identical 9/9
-- 500 players: 0.69 s / 2.2 s, identical 9/9
-- 1000 players: 5.9 s / 49 s, identical 11/11
-- 2000 players: 68 s / 248 s, identical 4/4
+- 64 players: 0.003 s / 0.009 s, 5 MB / 5 MB, identical 9/9
+- 128 players: 0.019 s / 0.054 s, 5 MB / 6 MB, identical 9/9
+- 250 players: 0.10 s / 0.38 s, 6 MB / 10 MB, identical 9/9
+- 500 players: 0.66 s / 3.7 s, 9 MB / 35 MB, identical 9/9
+- 1000 players: 5.4 s / 36 s, 20 MB / 130 MB, identical 11/11
+- 2000 players: 57 s / 417 s, 59 MB / 336 MB, identical 4/4
 
-Up to 1,000 players a round takes at most 6 s; the slowest round at 2,000 took about 68 s. The engine refuses a single group of roughly 4,000 or more; split the field into groups.
+Up to 1,000 players a round takes at most 6 s; the slowest round at 2,000 took
+about 57 s. A single group of more than about 4,000 is refused; split the field
+into groups.
 
 ## 9. Towards FIDE endorsement
 
