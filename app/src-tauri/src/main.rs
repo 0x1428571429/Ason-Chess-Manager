@@ -345,6 +345,8 @@ fn main() {
             rounds::reinstate,
             rounds::set_bye_rules,
             rounds::set_prize_table,
+            rounds::set_categories,
+            rounds::category_view,
             set_ranking,
             draw_lots,
             undo_lots,

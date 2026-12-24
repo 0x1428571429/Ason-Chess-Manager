@@ -7,6 +7,7 @@ mod ratings;
 
 use std::sync::Mutex;
 
+use op_core::categories::Categories;
 use op_core::numbers::{Late, Numbering};
 use op_core::adjust::{Consent, Op, TagRule};
 use op_core::checks::Known;
@@ -92,6 +93,8 @@ enum Call {
     LeavePairedRound { index: usize, number: u32, kind: ByeType, withdraw: bool, repair: Repair, overrule: bool },
     SetByeRules { index: usize, rules: ByeRules },
     SetPrizeTable { index: usize, table: PrizeTable, excluded: Vec<u32> },
+    SetCategories { index: usize, categories: Categories },
+    CategoryView { index: usize, draft: Option<Categories>, rounds: u32, year: i32 },
     CorrectResult { index: usize, round: usize, board: usize, result: GameResult },
     SwapPlayers { index: usize, a: u32, b: u32 },
     DecideRegistration { index: usize, place: usize, accept: bool },
@@ -205,6 +208,8 @@ fn run(call: Call, all: &mut Vec<Tournament>) -> Result<Value, Error> {
         }
         Call::SetByeRules { index, rules } => at(all, index)?.set_bye_rules(rules)?,
         Call::SetPrizeTable { index, table, excluded } => at(all, index)?.set_prizes(table, &excluded),
+        Call::SetCategories { index, categories } => at(all, index)?.set_categories(categories),
+        Call::CategoryView { index, draft, rounds, year } => return Ok(json!(at(all, index)?.category_view(draft, rounds, year))),
         Call::CorrectResult { index, round, board, result } => at(all, index)?.correct_result(round, board, result)?,
         Call::SwapPlayers { index, a, b } => at(all, index)?.swap_players(a, b)?,
         Call::DecideRegistration { index, place, accept } => at(all, index)?.decide_registration(place, accept)?,

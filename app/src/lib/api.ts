@@ -24,7 +24,7 @@ export interface Ranking { noTieBreaks?: boolean; sharedPlaces: boolean; unrated
 export interface Detail { round: number; opponent: number | null; base: number; value: number; cut: boolean; rule: string | null }
 export interface Player {
   name: string; latinName?: string; rating: number | null; nationalId?: string; k?: number | null; standardRating?: number | null; nationalRating?: number | null; manualOrder?: number | null; fideId: number | null; title: string; federation: string;
-  birth: string; sex: string; club: string; contact: string; rankCorrection?: number | null; playoffPoints?: number | null; withdrawnFromRound?: number; noPrize?: boolean; enteredAtRound?: number; rrWithdrawalCounts?: boolean; requested: Record<string, ByeType>; answers: Record<string, string>; paid: boolean; present: boolean; reference: string; tags?: string[]; fixedBoard?: number | null;
+  birth: string; type?: string; group?: string; entryRating?: number | null; sex: string; club: string; contact: string; rankCorrection?: number | null; playoffPoints?: number | null; withdrawnFromRound?: number; noPrize?: boolean; enteredAtRound?: number; rrWithdrawalCounts?: boolean; requested: Record<string, ByeType>; answers: Record<string, string>; paid: boolean; present: boolean; reference: string; tags?: string[]; fixedBoard?: number | null;
 }
 export type Need = 'hidden' | 'optional' | 'required';
 /** The same names and defaults as `op_core::FIELDS`. */
@@ -105,7 +105,18 @@ export interface TrfImport {
   };
 }
 export interface Standing { rank: number; number: number; points: number; values: number[]; tied: boolean }
+export interface Category {
+  id: number; name: string; ageFrom: number | null; ageTo: number | null; ratingFrom: number | null; ratingTo: number | null;
+  sex: string; types: string[]; groups: string[]; federations: string[]; clubs: string[]; unratedOnly: boolean;
+}
+export interface Categories { referenceDate: string; manualTypes: boolean; list: Category[] }
+export interface Placed { number: number; rank: number; overall: number }
+export interface CategoryView {
+  referenceDate: string; members: Placed[][]; types: string[]; missingBirth: number[];
+  exampleBirth: string; exampleGroup: string; generated: Category[];
+}
 export interface Tournament {
+  categories?: Categories;
   /** What the shelf (S14) knows an event by and how it stands. */
   id?: string; archived?: boolean; trashed?: number | null; group?: string; format?: number;
   ratingRules?: { kind: 'standard' | 'rapid' | 'blitz'; version: string; standardFallback: boolean };

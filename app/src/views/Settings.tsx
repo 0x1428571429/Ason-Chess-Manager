@@ -4,6 +4,7 @@ import { points, type ByeRules, type Numbering, type Scoring, type Tournament } 
 import { isFide, presetOf, sameList, SCORINGS, chosenTies } from '../lib/ties';
 import { TieBreaks } from './TieBreaks';
 import { Forbid } from './Forbid';
+import { Categories } from './Categories';
 import { Translated, type Asked } from '../components/Ask';
 import type { Key, Translate } from '../lib/i18n';
 import type { ViewProps } from './Players';
@@ -233,6 +234,7 @@ export function Settings({ t, index, tournament, run, exportFile, onDelete, onIm
       </form>
       {sorting && <SortNumbers {...{ t, index, tournament, run }} onClose={() => setSorting(false)} />}
       {tournament.system === 'swiss' && <Forbid {...{ t, index, tournament, run }} />}
+      <Categories {...{ t, index, tournament, run }} />
       <h2>{t('exportTitle')}</h2>
       <div className="toolbar">
         <Btn onClick={() => exportFile('trf26')}>{t('trfDraft')}</Btn>

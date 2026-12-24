@@ -1,30 +1,18 @@
 //! Ranked lists: the ranking, its tie-break columns and the notes under it.
 
 use super::context::Context;
+use crate::categories::ranked_within;
 
-use crate::reports::{Cell, Column, Request, Table};
+use crate::reports::{Cell, Column, Group, Request, Table};
 use crate::{Code, Standing, System, TieBreakSpec, Tournament};
 
 /// The ranking after the round asked for, ranked anew within a group.
 pub(super) fn ranking(c: &Context) -> Vec<(u32, Standing)> {
     let rows = c.t.standings_after(c.round);
-    let whole = c.item.group.is_empty();
-    let mut kept: Vec<(u32, Standing)> = Vec::new();
-    let mut last: Option<(u32, u32)> = None;
-    for row in rows.into_iter().filter(|row| c.shown(row.number)) {
-        let rank = if whole {
-            row.rank
-        } else {
-            // Players who shared a place overall share one in the group.
-            match last {
-                Some((overall, within)) if overall == row.rank => within,
-                _ => kept.len() as u32 + 1,
-            }
-        };
-        last = Some((row.rank, rank));
-        kept.push((rank, row));
+    if c.item.group.is_empty() {
+        return rows.into_iter().map(|row| (row.rank, row)).collect();
     }
-    kept
+    ranked_within(rows, |number| c.shown(number))
 }
 
 /// The average of the opponents' ratings and the performance, worked out by the
@@ -60,6 +48,7 @@ pub(super) fn ranked_cell(c: &Context, key: &str, rank: u32, row: &Standing, rat
     let optional = |n: Option<f64>| n.map_or(Cell::text("—"), Cell::number);
     match key {
         "rank" => Cell::number(rank),
+        "overall" => Cell::number(row.rank),
         "points" => Cell::number(row.points),
         "opponentAverage" => optional(rated.get(row.number as usize - 1).and_then(|r| r.0)),
         "performance" => optional(rated.get(row.number as usize - 1).and_then(|r| r.1)),
@@ -127,8 +116,28 @@ pub(super) fn standings(c: &Context, mut table: Table) -> Table {
     with_ties(c, &mut table);
     table.subtitle = if c.round == 0 { String::new() } else { c.r.fill("afterRound", &[("n", c.round.to_string())]) };
     let rated = if table.columns.iter().any(|col| col.key == "performance" || col.key == "opponentAverage") { performances(c.t, c.round) } else { Vec::new() };
-    for (rank, row) in ranking(c) {
-        table.rows.push(table.columns.iter().map(|col| ranked_cell(c, &col.key, rank, &row, &rated)).collect());
+    let cells = |table: &Table, rank, row: &Standing| table.columns.iter().map(|col| ranked_cell(c, &col.key, rank, row, &rated)).collect();
+    let categories = c.categories();
+    if categories.is_empty() {
+        for (rank, row) in ranking(c) {
+            let row = cells(&table, rank, &row);
+            table.rows.push(row);
+        }
+    } else {
+        // Each category under its name, its own places before the overall ones.
+        let after_rank = table.columns.iter().position(|col| col.key == "rank").map_or(0, |i| i + 1);
+        table.columns.insert(after_rank, c.column("overall"));
+        for category in categories {
+            let on = c.t.reference(c.year);
+            let within = ranked_within(c.t.standings_after(c.round), |n| c.t.in_category(category, c.player(n), on));
+            if !within.is_empty() {
+                table.groups.push(Group { title: category.name.clone(), start: table.rows.len() });
+            }
+            for (rank, row) in within {
+                let row = cells(&table, rank, &row);
+                table.rows.push(row);
+            }
+        }
     }
     table.notes = notes(c.t, c.r);
     by_hand(c, &mut table.notes);

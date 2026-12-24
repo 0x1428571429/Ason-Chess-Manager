@@ -7,6 +7,7 @@ use op_pairing::Outcome;
 use serde::{Deserialize, Serialize};
 
 pub mod adjust;
+pub mod categories;
 pub mod engine;
 pub mod exchange;
 mod byes;
@@ -118,6 +119,16 @@ pub struct Player {
     /// Three-letter federation code.
     pub federation: String,
     pub birth: String,
+    /// Swiss-Manager's Type, e.g. "U14"; empty is worked out from the birth year.
+    #[serde(rename = "type", skip_serializing_if = "String::is_empty")]
+    pub player_type: String,
+    /// Swiss-Manager's Group, free text.
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub group: String,
+    /// The rating the event was entered with, kept when a later list changes
+    /// `rating` after round 1; rating categories go by it. 0 is unrated.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub entry_rating: Option<u32>,
     pub sex: String,
     pub club: String,
     /// Phone or e-mail from a registration. Never published.
@@ -320,6 +331,8 @@ pub struct Tournament {
     /// What can be won, to be worked out; `info.prizes` is the organizer's text.
     #[serde(skip_serializing_if = "prizes::PrizeTable::is_default")]
     pub prize_table: prizes::PrizeTable,
+    #[serde(skip_serializing_if = "categories::Categories::is_default")]
+    pub categories: categories::Categories,
     /// Manual pairing, forbidden meetings and their record (S04).
     pub desk: adjust::Desk,
     /// How the starting numbers are given, and late entries (S07).

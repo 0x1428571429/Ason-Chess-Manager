@@ -9,7 +9,7 @@ mod results;
 mod round;
 mod summaries;
 
-pub use ages::{age_group, groups};
+pub use ages::{age_group, groups, Reference};
 pub(crate) use ages::{age_in, birth_year, year_of};
 pub use columns::{columns, MISSING_COLUMNS};
 pub(in crate::reports) use context::Context;

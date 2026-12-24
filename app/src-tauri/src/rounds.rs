@@ -1,6 +1,7 @@
 //! The commands that pair rounds and change them: results, byes and what the
 //! arbiter does by hand.
 
+use op_core::categories::{Categories, CategoryView};
 use op_core::adjust::{Consent, Difference, Op, TagRule, Verdict};
 use op_core::checks::{Finding, Known};
 use op_core::prizes::PrizeTable;
@@ -103,6 +104,19 @@ pub fn set_prize_table(store: State<Store>, index: usize, table: PrizeTable, exc
         t.set_prizes(table, &excluded);
         Ok(())
     })
+}
+
+#[tauri::command(async)]
+pub fn set_categories(store: State<Store>, index: usize, categories: Categories) -> Reply {
+    store.edit(index, |t| {
+        t.set_categories(categories);
+        Ok(())
+    })
+}
+
+#[tauri::command(async)]
+pub fn category_view(store: State<Store>, index: usize, draft: Option<Categories>, rounds: u32, year: i32) -> Result<CategoryView, String> {
+    store.read(index, |t| t.category_view(draft, rounds, year))
 }
 
 #[tauri::command(async)]

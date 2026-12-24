@@ -3,6 +3,7 @@
 use super::age_group;
 use super::columns::{columns, numeric};
 
+use crate::categories::Category;
 use crate::reports::{Cell, Column, Item, List, Request, Table};
 use crate::{ByeType, Player, Round, TieBreakSpec, Tournament};
 
@@ -20,6 +21,13 @@ impl Context<'_> {
         &self.t.players[number as usize - 1]
     }
 
+    /// The categories the list is asked for, "category:1,3", in their own order.
+    pub(super) fn categories(&self) -> Vec<&Category> {
+        let Some(ids) = self.item.group.strip_prefix("category:") else { return Vec::new() };
+        let ids: Vec<u32> = ids.split(',').filter_map(|id| id.parse().ok()).collect();
+        self.t.categories.list.iter().filter(|c| ids.contains(&c.id)).collect()
+    }
+
     pub(super) fn shown(&self, number: u32) -> bool {
         let p = self.player(number);
         let Some((kind, value)) = self.item.group.split_once(':') else { return true };
@@ -28,7 +36,8 @@ impl Context<'_> {
             "federation" => p.federation == value,
             "club" => p.club == value,
             "player" => value.parse() == Ok(number),
-            "age" => age_group(&p.birth, self.year) == value,
+            "age" => age_group(&p.birth, self.t.reference(self.year)) == value,
+            "category" => self.categories().iter().any(|c| self.t.in_category(c, p, self.t.reference(self.year))),
             _ => true,
         }
     }
@@ -46,7 +55,9 @@ impl Context<'_> {
             "fideId" => p.fide_id.map_or(Cell::text(""), |id| Cell::Number(id as f64)),
             "birth" => Cell::text(&p.birth),
             "sex" => Cell::text(&p.sex),
-            "ageGroup" => Cell::text(age_group(&p.birth, self.year)),
+            "ageGroup" => Cell::text(age_group(&p.birth, self.t.reference(self.year))),
+            "type" => Cell::text(self.t.player_type(p, self.t.reference(self.year))),
+            "group" => Cell::text(&p.group),
             "bonus" => p.playoff_points.map_or(Cell::text(""), Cell::number),
             "signature" => Cell::text(""),
             _ => return None,

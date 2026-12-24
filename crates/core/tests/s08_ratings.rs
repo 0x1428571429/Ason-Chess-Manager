@@ -442,3 +442,14 @@ fn t10_the_mapping_is_read_from_what_the_screens_send() {
     let sent = r#"{"kind":"national","name":"CCA","mapping":{"0":"nationalId","1":"name"},"origin":{}}"#;
     assert!(serde_json::from_str::<op_core::ratings::Upload>(sent).is_ok());
 }
+
+#[test]
+fn a_list_taken_in_after_round_one_keeps_the_rating_entered_with() {
+    let mut t = event(vec![person("Quell, Hanna", "2001", Some(9_100_001)), person("Quell, Ivo", "2002", Some(9_100_002))]);
+    let mut before = t.clone();
+    before.refresh(&searched(), &BTreeMap::new(), &all_fields(), false, "").unwrap();
+    assert_eq!(before.players[0].entry_rating, None, "before round 1 the new rating is the one entered with");
+    t.pair_next_round().unwrap();
+    t.refresh(&searched(), &BTreeMap::new(), &all_fields(), false, "").unwrap();
+    assert_eq!((t.players[0].rating, t.players[0].entry_rating), (Some(2100), Some(1000)));
+}

@@ -5,6 +5,7 @@ import { Btn } from '../components/ui';
 const FIELDS = [
   ['name', 'name', 'helpName'], ['title', 'title', 'helpTitle'], ['rating', 'rating', 'helpRating'], ['nationalRating', 'nationalRating', 'helpNational'], ['fideId', 'fideId', 'helpFideId'],
   ['federation', 'federation', 'helpFederation'], ['club', 'club', 'helpClub'], ['birth', 'birth', 'helpBirth'], ['sex', 'sex', 'helpSex'],
+  ['type', 'smType', 'helpType'], ['group', 'playerGroup', 'helpGroup'],
 ] as const satisfies readonly (readonly [keyof Player, Key, Key])[];
 
 /** A player's details; rounds missed are set in their own window. */
@@ -23,8 +24,10 @@ export function PlayerForm({ t, number, tournament, onSave, onClose, onAbsences 
     const whole = (key: string) => (text(key) ? Number(text(key)) : null);
     onSave({
       ...player,
+      // A rating typed here is a correction, and the one entered with.
+      entryRating: whole('rating') === player.rating ? player.entryRating : null,
       name: text('name'), latinName: text('latinName'), title: text('title'), federation: text('federation'), club: text('club'),
-      birth: text('birth'), sex: text('sex'), rating: whole('rating'), nationalRating: whole('nationalRating'), fideId: whole('fideId'),
+      birth: text('birth'), sex: text('sex'), type: text('type'), group: text('group'), rating: whole('rating'), nationalRating: whole('nationalRating'), fideId: whole('fideId'),
       rankCorrection: whole('rankCorrection'), playoffPoints: whole('playoffPoints'),
       tags: text('tags').split(/[,，;；]/).map((tag) => tag.trim()).filter(Boolean), fixedBoard: whole('fixedBoard') || null,
     });

@@ -218,11 +218,11 @@ export function App() {
   };
 
   /** The lists of the tab on screen, or every list there is. */
-  const openCenter = useCallback((list?: List, round?: number) => {
+  const openCenter = useCallback((list?: List, round?: number, group?: string) => {
     const here = tab === 'players' || tab === 'pairings' || tab === 'standings' ? TAB_LISTS[tab] : undefined;
     const lists: readonly List[] = here && (!list || (here as List[]).includes(list)) ? here : LISTS;
     setPrintMenu(false);
-    setCenter({ lists, list: list ?? lists[0], round });
+    setCenter({ lists, list: list ?? lists[0], round, group });
   }, [tab]);
 
   const [ranking, setRanking] = useState<RankingView>('ranking');

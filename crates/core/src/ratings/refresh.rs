@@ -233,7 +233,10 @@ impl Tournament {
                 }),
             };
             if let Some(entry) = entry {
-                let new = self.renewed(p, &entry, Some(fields)).0;
+                let mut new = self.renewed(p, &entry, Some(fields)).0;
+                if !self.rounds.is_empty() && new.rating != p.rating && new.entry_rating.is_none() {
+                    new.entry_rating = Some(p.rating.unwrap_or(0));
+                }
                 if new != *p {
                     renewed.push((number, new));
                 }
