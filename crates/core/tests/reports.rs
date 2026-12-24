@@ -306,3 +306,10 @@ fn the_categories_offered_are_the_ones_that_select() {
         assert!(!t.report_table(&ask, &ask.items[0]).rows.is_empty(), "{group}");
     }
 }
+
+/// Youth groups go by the year of the event: born 2014, playing in 2027, is U14.
+#[test]
+fn born_2014_in_2027_is_under_14() {
+    assert_eq!(op_core::reports::age_group("2014-09-15", 2027), "U14");
+    assert_eq!(op_core::reports::age_group("2014-09-15", 2026), "U12");
+}

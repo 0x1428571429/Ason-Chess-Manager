@@ -417,7 +417,7 @@ fn open_screen(app: tauri::AppHandle, index: usize) -> Result<(), String> {
         window.close().map_err(|e| e.to_string())?;
     }
     WebviewWindowBuilder::new(&app, "screen", WebviewUrl::App("index.html".into()))
-        .title("Open Pairing")
+        .title("Ason Chess Manager")
         .inner_size(1280.0, 720.0)
         .initialization_script(format!("window.__SCREEN__ = {index};"))
         .build()

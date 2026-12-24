@@ -42,7 +42,7 @@ test('every error the core reports has a message', () => {
 
 // Words written straight into a view would stay put when the language changes.
 test('no view carries words of its own', () => {
-  const allowed = ['Open Pairing', 'GitHub'];
+  const allowed = ['Ason Chess Manager', 'GitHub'];
   const found: string[] = [];
   for (const file of new Glob('{src,pages/*}/*.tsx').scanSync(app)) {
     const text = readFileSync(join(app, file), 'utf8');

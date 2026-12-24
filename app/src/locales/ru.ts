@@ -283,7 +283,7 @@ export const ru: Record<Key, string> = {
   footerArbiter: "Главный судья",
   footerPrinted: "Напечатано",
   footerPage: "Страница {n} из {m}",
-  footerGenerated: "Создано в Open Pairing",
+  footerGenerated: "Создано в Ason Chess Manager",
   certificateTitle: "Грамота",
   certificateBody: "{name} — {rank}-е место в турнире «{event}», очков: {points}.",
   stat_players: "Участников",

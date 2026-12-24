@@ -3,6 +3,7 @@ import { done, next, over, STEPS } from './lib/steps';
 import { Working } from './components/Working';
 import { Tabs } from '@heroui/react';
 import { useCallback, useEffect, useEffectEvent, useState } from 'react';
+import { decodeText } from './lib/text';
 import { call, invoke, type Tournament, type TrfCheck } from './lib/api';
 import { TrfExport, TrfImportDialog, type ReportKind } from './components/TrfDialogs';
 import { PrintCenter, type Ask as CenterAsk } from './views/PrintCenter';
@@ -223,14 +224,7 @@ export function App() {
 
   /** A saved event is opened at once; a report is shown first. */
   const openFile = (file: File) => void file.arrayBuffer().then(async (bytes) => {
-    let text: string;
-    let legacy = false;
-    try {
-      text = new TextDecoder('utf-8', { fatal: true }).decode(bytes);
-    } catch {
-      text = new TextDecoder('windows-1252').decode(bytes);
-      legacy = true;
-    }
+    const { text, legacy } = decodeText(bytes);
     setError('');
     if (/^\ufeff?\s*[[{]/.test(text)) opened(await run('import_tournament', { text }));
     else setIncoming({ text, legacy });
@@ -288,7 +282,7 @@ export function App() {
       <main inert={!!(entering || gate || report || incoming || stuck || center)}>
         <header className="topbar" data-tauri-drag-region>
           {collapsed && toggle}
-          <h1 data-tauri-drag-region>{shown?.name ?? 'Open Pairing'}</h1>
+          <h1 data-tauri-drag-region>{shown?.name ?? 'Ason Chess Manager'}</h1>
           {shown?.cancelled && <span className="badge">{t('cancelledBadge')}</span>}
           {shown && (
             <>
