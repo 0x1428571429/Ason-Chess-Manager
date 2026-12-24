@@ -1,3 +1,4 @@
+import type { Score } from '../../src/lib/replay';
 import { boardNumber } from '../../src/lib/seats';
 import type { Strings } from './strings';
 
@@ -7,7 +8,7 @@ export type Published = {
   cancelled?: boolean;
   info?: { prizes?: string };
   players: { name: string }[];
-  rounds: { vacated?: number[]; boards: { white: number; black: number; result?: string | null }[]; byes: { player: number; kind: string }[] }[];
+  rounds: { vacated?: number[]; boards: { white: number; black: number; result?: string | null; game?: Score }[]; byes: { player: number; kind: string }[] }[];
   standings: { rank: number; number: number; points: number | string }[];
 };
 export type Tab = 'p' | 's';
@@ -25,4 +26,11 @@ export function rows(data: Published, tab: Tab, T: Strings): (string | number)[]
     ...round.boards.map((b, i) => [boardNumber(round, i), name(b.white), b.result === 'adjourned' ? T.adjourned : b.result ? SHOWN[b.result] : '–', name(b.black)]),
     ...round.byes.map((b) => ['—', name(b.player), b.kind === 'zero' ? T.absent : T.bye + (BYE[b.kind] ?? ''), '']),
   ];
+}
+
+/** The imported scores of the latest round, by table. */
+export function scores(data: Published): { table: number; game: Score; title: string }[] {
+  const round = data.rounds.at(-1);
+  return (round?.boards ?? []).flatMap((b, i) => (b.game
+    ? [{ table: boardNumber(round!, i), game: b.game, title: `${data.players[b.white - 1].name} – ${data.players[b.black - 1].name}` }] : []));
 }

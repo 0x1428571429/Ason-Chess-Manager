@@ -4,6 +4,7 @@
 import type { Language } from '../../src/lib/languages';
 
 const en = {
+  game: "Game", download: "Download PGN", first: "To the start", previous: "Previous move", next: "Next move", last: "To the end",
     prizes: "Prizes",
     cancelled: "Cancelled",
   p: "Pairings",
@@ -26,6 +27,7 @@ export type Strings = typeof en;
 export const STRINGS: Record<Language, Strings> = {
   en,
   zh: {
+    game: "棋谱", download: "下载 PGN", first: "开头", previous: "上一步", next: "下一步", last: "结尾",
     prizes: "奖金与奖项",
     cancelled: "本赛事已取消",
     p: "对阵",
@@ -43,6 +45,7 @@ export const STRINGS: Record<Language, Strings> = {
     adjourned: "续",
   },
   "zh-Hant": {
+    game: "棋譜", download: "下載 PGN", first: "開頭", previous: "上一步", next: "下一步", last: "結尾",
     prizes: "獎金與獎項",
     cancelled: "本賽事已取消",
     p: "對陣",
@@ -60,6 +63,7 @@ export const STRINGS: Record<Language, Strings> = {
     adjourned: "續",
   },
   es: {
+    game: "Partida", download: "Descargar PGN", first: "Al principio", previous: "Jugada anterior", next: "Jugada siguiente", last: "Al final",
     prizes: "Premios",
     cancelled: "Torneo cancelado",
     p: "Emparejamientos",
@@ -77,6 +81,7 @@ export const STRINGS: Record<Language, Strings> = {
     adjourned: "apl.",
   },
   ru: {
+    game: "Партия", download: "Скачать PGN", first: "В начало", previous: "Предыдущий ход", next: "Следующий ход", last: "В конец",
     prizes: "Призы",
     cancelled: "Турнир отменён",
     p: "Пары",
@@ -94,6 +99,7 @@ export const STRINGS: Record<Language, Strings> = {
     adjourned: "отл.",
   },
   de: {
+    game: "Partie", download: "PGN herunterladen", first: "Zum Anfang", previous: "Zug zurück", next: "Zug vor", last: "Zum Ende",
     prizes: "Preise",
     cancelled: "Turnier abgesagt",
     p: "Paarungen",
@@ -111,6 +117,7 @@ export const STRINGS: Record<Language, Strings> = {
     adjourned: "vert.",
   },
   fr: {
+    game: "Partie", download: "Télécharger le PGN", first: "Au début", previous: "Coup précédent", next: "Coup suivant", last: "À la fin",
     prizes: "Prix",
     cancelled: "Tournoi annulé",
     p: "Appariements",
@@ -128,6 +135,7 @@ export const STRINGS: Record<Language, Strings> = {
     adjourned: "ajour.",
   },
   ar: {
+    game: "المباراة", download: "تنزيل PGN", first: "إلى البداية", previous: "النقلة السابقة", next: "النقلة التالية", last: "إلى النهاية",
     prizes: "الجوائز",
     cancelled: "أُلغيت البطولة",
     p: "المواجهات",
@@ -145,6 +153,7 @@ export const STRINGS: Record<Language, Strings> = {
     adjourned: "مؤجلة",
   },
   hi: {
+    game: "बाज़ी", download: "PGN डाउनलोड करें", first: "शुरू में", previous: "पिछली चाल", next: "अगली चाल", last: "अंत में",
     prizes: "पुरस्कार",
     cancelled: "प्रतियोगिता रद्द",
     p: "जोड़ियाँ",
