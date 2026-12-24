@@ -36,8 +36,10 @@ impl Step {
 /// back from a game it leaves as it was.
 fn keep_checks(old: &mut Tournament, now: &Tournament) {
     for (old, now) in old.rounds.iter_mut().zip(&now.rounds) {
-        for (old, now) in old.boards.iter_mut().zip(&now.boards) {
-            if (old.white, old.black, old.result) == (now.white, now.black, now.result) {
+        // By who plays, not by place: a game can leave a round and move the rest.
+        for old in &mut old.boards {
+            let game = (old.white, old.black, old.result);
+            if let Some(now) = now.boards.iter().find(|now| (now.white, now.black, now.result) == game) {
                 old.verified = now.verified;
             }
         }
@@ -152,5 +154,31 @@ mod tests {
         assert!(history.undo(&mut all));
         assert!(all[0].players.is_empty());
         assert_eq!(all[0].registrations.len(), 1);
+    }
+
+    #[test]
+    fn s02_tf2_undo_keeps_the_checks_on_games_that_had_moved() {
+        let mut t = Tournament::new("T", System::Swiss, 9);
+        t.add_players((0..11).map(|i| Player::named(&format!("P{i:02}"), Some(2200 - i * 20))).collect()).unwrap();
+        t.pair_next_round().unwrap();
+        let first = t.rounds[0].boards[0].white;
+        let mut all = vec![t];
+        let mut history = History::new();
+        change(&mut history, &mut all, |all| {
+            all[0].leave_paired_round(first, crate::ByeType::Zero, true, crate::Repair::Board, false).unwrap();
+        });
+        // Entered and checked after the board had gone.
+        for board in 0..all[0].rounds[0].boards.len() {
+            all[0].set_result(0, board, Some(crate::GameResult::Draw)).unwrap();
+            all[0].verify_result(0, board, true).unwrap();
+        }
+        let checked = all[0].rounds[0].boards.clone();
+        let mut back = all[0].clone();
+        back.rounds[0].boards.insert(0, crate::Board { white: first, black: 11, result: None, manual: false, verified: None });
+        for board in &mut back.rounds[0].boards {
+            board.verified = None;
+        }
+        keep_checks(&mut back, &all[0]);
+        assert_eq!(back.rounds[0].boards[1..], checked[..]);
     }
 }

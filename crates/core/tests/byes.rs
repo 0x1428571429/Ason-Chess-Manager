@@ -403,6 +403,21 @@ fn s02_tf2_the_one_left_over_can_take_the_empty_chair() {
     assert_eq!(t.entry(5, 4), None);
 }
 
+/// The opponent's bye is the allocated one: it is worth what the event says.
+#[test]
+fn s02_tf2_the_bye_is_worth_what_the_event_gives() {
+    let mut t = eleven();
+    let mut rules = t.bye_rules.clone();
+    rules.pab_points = Score::Draw;
+    t.set_bye_rules(rules).unwrap();
+    play(&mut t, 2);
+    t.pair_next_round().unwrap();
+    let (white, other) = games(&t)[0];
+    let before = points(&t, other);
+    t.leave_paired_round(white, ByeType::Zero, true, Repair::Board, false).unwrap();
+    assert_eq!(points(&t, other), before + 0.5);
+}
+
 #[test]
 fn s02_tf3_pairing_again_is_pairing_after_the_withdrawal() {
     let mut late = published();
