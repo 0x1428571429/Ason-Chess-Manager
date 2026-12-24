@@ -24,5 +24,6 @@ test('a player list saved by Windows as Windows-1252 keeps its accents', async (
   const box = page.getByRole('dialog', { name: sheet.importTitle });
   await box.locator('input[type=file]').setInputFiles({ name: 'p.csv', mimeType: 'text/csv', buffer: Buffer.from('Jürgen Müller, 1900\r\n', 'latin1') });
   await box.getByRole('button', { name: sheet.importRun, exact: true }).click();
+  await expect(box).toBeHidden();
   await expect(page.getByText('Jürgen Müller')).toBeVisible();
 });
