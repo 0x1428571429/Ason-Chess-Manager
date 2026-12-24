@@ -111,7 +111,7 @@ const RECORD: [(u32, [f64; 7]); 16] = [
 ];
 
 #[test]
-fn exercises_1_to_13_scores_of_opponents() {
+fn t13_exercises_1_to_13_scores_of_opponents() {
     let specs = [spec(Code::BH), cut(Code::BH), spec(Code::AOB), spec(Code::FB), spec(Code::SB), cut(Code::SB)];
     let mut wrong = Vec::new();
     for (column, spec) in specs.into_iter().enumerate() {
@@ -129,7 +129,7 @@ fn exercises_1_to_13_scores_of_opponents() {
 }
 
 #[test]
-fn exercises_14_to_16_round_robin() {
+fn t13_exercises_14_to_16_round_robin() {
     let of = |spec| values(round_robin(), spec);
     assert_eq!(of(spec(Code::SB)), [9.25, 6.25, 6.25, 4.25, 3.25, 2.25]);
     assert_eq!(of(cut(Code::SB)), [9.25, 4.75, 4.75, 4.25, 3.25, 1.50]);
@@ -142,7 +142,7 @@ fn exercises_14_to_16_round_robin() {
 }
 
 #[test]
-fn exercises_17_to_22_ratings() {
+fn t13_exercises_17_to_22_ratings() {
     let specs = [spec(Code::ARO), cut(Code::ARO), spec(Code::TPR), spec(Code::APRO), spec(Code::PTP), spec(Code::APPO)];
     for (column, spec) in specs.into_iter().enumerate() {
         for ((number, official), ours) in RATINGS.iter().zip(values(swiss(), spec)) {
@@ -155,7 +155,7 @@ fn exercises_17_to_22_ratings() {
 }
 
 #[test]
-fn exercises_27_to_33_own_record() {
+fn t13_exercises_27_to_33_own_record() {
     let specs = [
         spec(Code::WIN),
         spec(Code::WON),
@@ -188,7 +188,7 @@ fn direct(mut t: Tournament, tied: &[u32]) -> Vec<Vec<u32>> {
 }
 
 #[test]
-fn exercises_23_to_26_direct_encounter() {
+fn t13_exercises_23_to_26_direct_encounter() {
     // 23 and 24: nothing is broken, in any group.
     for group in [vec![1, 3, 4, 16], vec![5, 8, 11], vec![12, 14, 15], vec![7, 9, 13]] {
         assert_eq!(direct(swiss(), &group), [group.clone()]);
