@@ -10,7 +10,7 @@ const Laptop = lazy(() => import('./Laptop'));
 
 const REPO = 'https://github.com/0x1428571429/Ason-Chess-Manager';
 const STEPS = [0, 1, 2, 3, 4] as const;
-const CARDS = [0, 1, 2, 3] as const;
+const CARDS = [0, 1, 2, 3, 4, 5] as const;
 
 /** Without WebGL the 3D picture fails; a screenshot stands in. */
 class Fallback extends Component<{ shot: string; children: ReactNode }, { failed: boolean }> {
