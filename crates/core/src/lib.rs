@@ -15,7 +15,7 @@ mod publish;
 pub mod ratings;
 pub mod standings;
 mod view;
-pub use byes::{ByeRules, Entry, Exception, Repair, Score, Source};
+pub use byes::{ByeRules, Reason, Entry, Exception, Repair, Score, Source};
 pub use publish::RESULTS_PAGE;
 pub use history::History;
 pub use split::{split, SplitBy};
@@ -299,6 +299,10 @@ pub enum Error {
     FullNotAllowed,
     /// The allocated bye's worth is fixed once one has been given.
     ByeScoreLocked,
+    /// An absence reason without a name, or worth the allocated bye.
+    BadReason,
+    /// A full point for an absence under FIDE scoring.
+    FideReason,
 }
 
 impl Tournament {
@@ -532,9 +536,36 @@ impl Tournament {
         Ok(())
     }
 
-    /// Removes the last round so it can be paired again.
+    /// Removes the last round so it can be paired again. What was entered for
+    /// the players in it, absences and byes, is kept for the next pairing
+    /// (S02 R03); games, results and the allocated bye go.
     pub fn delete_last_round(&mut self) {
-        self.rounds.pop();
+        let round = self.paired();
+        let Some(popped) = self.rounds.pop() else { return };
+        for bye in popped.byes {
+            // A withdrawal and a late entry are derived from the player.
+            if bye.source != Source::Arbiter || bye.kind == ByeType::Pairing {
+                continue;
+            }
+            let player = &mut self.players[bye.player as usize - 1];
+            player.requested.insert(round, bye.kind);
+            if !bye.note.is_empty() {
+                player.request_notes.insert(round, bye.note);
+            }
+        }
+    }
+
+    /// Pairs the last round once more, as deleting it and pairing would.
+    /// Refused while it holds a result, which would be lost.
+    pub fn pair_again(&mut self) -> Result<(), Error> {
+        if self.rounds.last().is_none_or(|r| r.boards.iter().any(|b| b.result.is_some())) {
+            return Err(Error::HasResult);
+        }
+        let mut next = self.clone();
+        next.delete_last_round();
+        next.pair_next_round()?;
+        *self = next;
+        Ok(())
     }
 
     fn round_robin_round(&self) -> Round {

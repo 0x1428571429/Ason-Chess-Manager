@@ -435,3 +435,106 @@ fn s02_tf3_pairing_again_is_pairing_after_the_withdrawal() {
     assert_eq!(t.leave_paired_round(white, ByeType::Zero, true, Repair::Round, false), Err(Error::HasResult));
     assert_eq!(games(&t).len(), 5);
 }
+
+fn kinds(t: &Tournament, round: usize) -> Vec<(u32, ByeType)> {
+    let mut byes: Vec<(u32, ByeType)> = t.rounds[round - 1].byes.iter().filter(|b| b.kind != ByeType::Pairing).map(|b| (b.player, b.kind)).collect();
+    byes.sort_by_key(|b| b.0);
+    byes
+}
+
+/// Two absent and one on a half-point bye entered before round 3 is paired, one
+/// more taken off a board after it, and a later round's request.
+fn entered_late() -> Tournament {
+    let mut t = eleven();
+    play(&mut t, 2);
+    t.set_absences(2, &[(3, Some(ByeType::Zero))], "", false).unwrap();
+    t.set_absences(3, &[(3, Some(ByeType::Zero))], "", false).unwrap();
+    t.set_absences(4, &[(3, Some(ByeType::Half))], "", false).unwrap();
+    t.pair_next_round().unwrap();
+    let dropped = t.rounds[2].boards[0].white;
+    t.leave_paired_round(dropped, ByeType::Half, false, Repair::Board, false).unwrap();
+    t.set_absences(6, &[(4, Some(ByeType::Half))], "school", false).unwrap();
+    t
+}
+
+/// S02 T-C-63 (the locked boards of the case come with S04).
+#[test]
+fn s02_tc63_deleting_a_round_keeps_what_was_entered() {
+    let mut t = entered_late();
+    let entered = kinds(&t, 3);
+    t.delete_last_round();
+    assert_eq!(t.entry(2, 3).map(|e| e.kind), Some(ByeType::Zero));
+    assert_eq!(t.entry(4, 3).map(|e| e.kind), Some(ByeType::Half));
+    assert_eq!(t.entry(6, 4).map(|e| (e.kind, e.note)), Some((ByeType::Half, "school".into())));
+    t.pair_next_round().unwrap();
+    assert_eq!(kinds(&t, 3), entered);
+    assert_eq!(entered.len(), 4);
+    assert!(entered.iter().all(|&(n, _)| !seated(&t, 3, n)));
+    assert_eq!(cell(&t, 4, 3), cell(&entered_late(), 4, 3));
+}
+
+/// S02 T-C-64.
+#[test]
+fn s02_tc64_pairing_the_round_again_keeps_what_was_entered() {
+    let mut deleted = entered_late();
+    deleted.delete_last_round();
+    deleted.pair_next_round().unwrap();
+    let mut again = entered_late();
+    again.pair_again().unwrap();
+    assert_eq!(games(&again), games(&deleted));
+    assert_eq!(kinds(&again, 3), kinds(&deleted, 3));
+    finish(&mut again);
+    assert_eq!(again.pair_again(), Err(Error::HasResult));
+}
+
+/// S02 T-C-65: the game stays, the player is out from the next round.
+#[test]
+fn s02_tc65_a_player_with_games_is_withdrawn_not_removed() {
+    let mut t = eleven();
+    play(&mut t, 1);
+    let before = points(&t, 5);
+    assert_eq!(t.remove_player(5), Err(Error::AlreadyStarted));
+    t.withdraw(5, 2, false).unwrap();
+    t.pair_next_round().unwrap();
+    assert!(!seated(&t, 2, 5));
+    assert_eq!(points(&t, 5), before);
+}
+
+/// S02 T-C-67: three reasons, scored as set and unplayed for the tie-breaks.
+#[test]
+fn s02_tc67_an_absence_reason_sets_what_the_round_is_worth() {
+    let reason = |name: &str, kind| op_core::Reason { name: name.into(), kind };
+    let mut t = eleven();
+    let mut rules = t.bye_rules.clone();
+    rules.reasons = vec![reason("no excuse", ByeType::Zero), reason("asked ahead", ByeType::Half), reason("for the club", ByeType::Full)];
+    assert_eq!(t.set_bye_rules(rules.clone()), Err(Error::FideReason));
+    t.scoring.win = 6;
+    t.scoring.draw = 2;
+    t.set_bye_rules(rules.clone()).unwrap();
+    for (n, r) in rules.reasons.iter().enumerate() {
+        t.set_absences(n as u32 + 1, &[(1, Some(r.kind))], &r.name, false).unwrap();
+    }
+    t.pair_next_round().unwrap();
+    assert_eq!((points(&t, 1), points(&t, 2)), (0.0, 1.0));
+    assert!((1..=3).all(|n| t.unplayed_category(n, 1).is_some()));
+    assert_eq!(t.entry(3, 1).map(|e| e.note), Some("for the club".into()));
+}
+
+/// S02 T-C-33: three rounds asked for ahead, one taken back again.
+#[test]
+fn s02_tc33_leave_for_several_rounds_is_applied_as_each_is_paired() {
+    let mut t = eleven();
+    play(&mut t, 2);
+    t.pair_next_round().unwrap();
+    let ahead = [(4, Some(ByeType::Half)), (5, Some(ByeType::Zero)), (6, Some(ByeType::Half))];
+    t.set_absences(5, &ahead, "", false).unwrap();
+    finish(&mut t);
+    for (round, kind) in [(4, ByeType::Half), (5, ByeType::Zero)] {
+        play(&mut t, round);
+        assert_eq!(t.entry(5, round as u32).map(|e| e.kind), Some(kind));
+        assert!(!seated(&t, round, 5));
+    }
+    t.set_absences(5, &[(6, None)], "", false).unwrap();
+    play(&mut t, 6);
+    assert!(seated(&t, 6, 5) || pab(&t, 6) == [5]);
+}

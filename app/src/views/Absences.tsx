@@ -3,7 +3,7 @@ import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { Translated, type Asked } from '../components/Ask';
 import { Btn } from '../components/ui';
 import { call, points, shownResult, type ByeType, type Tournament } from '../lib/api';
-import { entryOf, findPlayers } from '../lib/byes';
+import { entryOf, findPlayers, gamesPlayed } from '../lib/byes';
 import { cells } from '../lib/cells';
 import type { Key, Translate } from '../lib/i18n';
 
@@ -95,8 +95,8 @@ function Sheet({ t, index, tournament, number, onData, onClose }: Props & { numb
     const kind = saved(round);
     return kind === null || kind === 'pairing' ? [] : CHOICES.filter((c) => c !== null);
   };
-  const set = (round: number, choice: Choose) => {
-    if (allowed(round).includes(choice)) setPicked({ ...picked, [round]: choice });
+  const set = (round: number, choice: Choose, byReason = false) => {
+    if (byReason || allowed(round).includes(choice)) setPicked({ ...picked, [round]: choice });
     setMenu(0);
     setError('');
   };
@@ -182,6 +182,7 @@ function Sheet({ t, index, tournament, number, onData, onClose }: Props & { numb
     choices: [{ label: 'ok', run: () => void run().then(done, (reason) => { setQuestion(null); setError(String(reason)); }) }, { label: 'back', run: () => setQuestion(null) }],
   });
   const gone = player.withdrawnFromRound !== undefined;
+  const { played, scheduled } = gamesPlayed(tournament, number);
 
   const onKey = useEffectEvent((event: KeyboardEvent) => {
     if (question) return;
@@ -231,11 +232,27 @@ function Sheet({ t, index, tournament, number, onData, onClose }: Props & { numb
               </div>
             ))}
           </div>
+          {tournament.byeRules.reasons.length > 0 && (
+            <label>{t('absenceReason')}
+              <select value={tournament.byeRules.reasons.some((r) => r.name === note) ? note : ''} disabled={!allowed(at).length}
+                onChange={(e) => {
+                  const reason = tournament.byeRules.reasons.find((r) => r.name === e.target.value);
+                  setNote(reason?.name ?? '');
+                  if (reason) set(at, reason.kind, true);
+                }}>
+                <option value="">–</option>
+                {tournament.byeRules.reasons.map((r) => <option key={r.name} value={r.name}>{r.name} · {worth(r.kind)}</option>)}
+              </select>
+            </label>
+          )}
           <label>{t('note')}<input maxLength={200} value={note} onChange={(e) => setNote(e.target.value)} /></label>
           {error && <p className="error" role="alert">{t(error as Key)}</p>}
           {first > 0 && tournament.system === 'roundRobin' && !gone && (
             <label className="check"><input type="checkbox" checked={counts} onChange={(e) => setCounts(e.target.checked)} />
               {t('countGames')} <span className="hint">{t('asRegulations')}</span></label>
+          )}
+          {first > 0 && tournament.system === 'roundRobin' && !gone && (
+            <p className="hint">{t(played * 2 < scheduled ? 'rrFewPlayed' : 'rrMostPlayed', played, scheduled)}</p>
           )}
           <div className="row">
             {first > 0 && (gone

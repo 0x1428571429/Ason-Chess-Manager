@@ -36,6 +36,7 @@ export interface Round { vacated?: number[]; boards: Board[]; byes: { player: nu
 export interface ByeRules {
   pabPoints: 'win' | 'draw' | 'loss'; halfAllowed: boolean; halfMax: number; halfClosed: number;
   fullAllowed: boolean; lateHalf: boolean; lateHalfMax: number;
+  reasons: { name: string; kind: Exclude<ByeType, 'pairing'> }[];
 }
 export interface Info {
   organizer: string; arbiter: string; city: string; federation: string;

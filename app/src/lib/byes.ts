@@ -37,3 +37,12 @@ export function findPlayers(players: Player[], text: string, limit = 20): number
   if (/^\d+$/.test(wanted)) return players[Number(wanted) - 1] ? [Number(wanted)] : [];
   return players.flatMap((p, i) => (p.name.toLowerCase().includes(wanted) ? [i + 1] : [])).slice(0, limit);
 }
+
+/** Round robin: games a player has finished, of those the schedule gives them. */
+export function gamesPlayed(tournament: Tournament, number: number) {
+  const field = tournament.players.length;
+  const forfeit = ['whiteForfeitWin', 'blackForfeitWin', 'doubleForfeit'];
+  const played = tournament.rounds.flatMap((r) => r.boards)
+    .filter((b) => (b.white === number || b.black === number) && b.result && !forfeit.includes(b.result)).length;
+  return { played, scheduled: (field - 1) * Math.max(tournament.cycles, 1) };
+}

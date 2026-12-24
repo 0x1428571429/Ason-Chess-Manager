@@ -207,6 +207,11 @@ fn delete_last_round(store: State<Store>, index: usize) -> Reply {
 }
 
 #[tauri::command(async)]
+fn pair_again(store: State<Store>, index: usize) -> Reply {
+    store.edit(index, |t| t.pair_again())
+}
+
+#[tauri::command(async)]
 fn set_result(store: State<Store>, index: usize, round: usize, board: usize, result: Option<GameResult>) -> Reply {
     store.edit(index, |t| t.set_result(round, board, result))
 }
@@ -390,6 +395,7 @@ fn main() {
             pair,
             pair_by_hand,
             delete_last_round,
+            pair_again,
             rename_tournament,
             set_cancelled,
             delete_tournament,

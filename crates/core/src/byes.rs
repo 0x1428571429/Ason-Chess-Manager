@@ -7,7 +7,7 @@ use std::collections::BTreeMap;
 use op_pairing::{ByeKind, Outcome, Round as Played};
 use serde::{Deserialize, Deserializer, Serialize};
 
-use crate::{Board, Bye, ByeType, Error, GameResult, Player, System, Tournament};
+use crate::{Board, Bye, ByeType, Error, GameResult, Player, Scoring, System, Tournament};
 
 /// Who made an entry.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -30,6 +30,14 @@ pub enum Score {
     Loss,
 }
 
+/// Why someone may be absent, and what the round is then worth: a full, half
+/// or zero point bye. The round counts as unplayed for the tie-breaks.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Reason {
+    pub name: String,
+    pub kind: ByeType,
+}
+
 /// The event's own rules on byes.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default, rename_all = "camelCase")]
@@ -44,6 +52,9 @@ pub struct ByeRules {
     /// Rounds a late entry missed count half, up to this many; otherwise zero.
     pub late_half: bool,
     pub late_half_max: u32,
+    /// The club's own reasons for an absence, offered when one is entered; an
+    /// empty list leaves the choice as Swiss-Manager has it (S02 R63).
+    pub reasons: Vec<Reason>,
 }
 
 impl Default for ByeRules {
@@ -56,6 +67,7 @@ impl Default for ByeRules {
             full_allowed: false,
             late_half: false,
             late_half_max: 1,
+            reasons: Vec::new(),
         }
     }
 }
@@ -111,7 +123,7 @@ impl Player {
 }
 
 impl Tournament {
-    fn paired(&self) -> u32 {
+    pub(crate) fn paired(&self) -> u32 {
         self.rounds.len() as u32
     }
 
@@ -153,6 +165,13 @@ impl Tournament {
 
     /// What the allocated bye is worth cannot change once one has been given.
     pub fn set_bye_rules(&mut self, rules: ByeRules) -> Result<(), Error> {
+        if rules.reasons.iter().any(|r| r.kind == ByeType::Pairing || r.name.trim().is_empty()) {
+            return Err(Error::BadReason);
+        }
+        // Under FIDE scoring an absence is worth nothing or a half point.
+        if self.scoring == Scoring::default() && rules.reasons.iter().any(|r| r.kind == ByeType::Full) {
+            return Err(Error::FideReason);
+        }
         let given = self.rounds.iter().flat_map(|r| &r.byes).any(|b| b.kind == ByeType::Pairing);
         if given && rules.pab_points != self.bye_rules.pab_points {
             return Err(Error::ByeScoreLocked);
@@ -208,7 +227,9 @@ impl Tournament {
                 exceptions.push((round, Error::HalfClosed));
             }
         }
-        if !rules.full_allowed && changes.iter().any(|c| c.1 == Some(ByeType::Full)) {
+        // A reason of the club's own that is worth a point allows it by itself.
+        let by_reason = rules.reasons.iter().any(|r| r.kind == ByeType::Full && r.name == note);
+        if !rules.full_allowed && !by_reason && changes.iter().any(|c| c.1 == Some(ByeType::Full)) {
             return Err(exceptions.first().filter(|_| !overrule).map_or(Error::FullNotAllowed, |e| e.1));
         }
         if let Some(&(_, rule)) = exceptions.first().filter(|_| !overrule) {
@@ -307,11 +328,7 @@ impl Tournament {
                 }
             }
             Repair::Round => {
-                let popped = next.rounds.pop().unwrap_or_default();
-                // What the arbiter changed since pairing outlives the pairing.
-                for bye in popped.byes.iter().filter(|b| b.source == Source::Arbiter && b.kind != ByeType::Pairing) {
-                    next.players[bye.player as usize - 1].requested.insert(round, bye.kind);
-                }
+                next.delete_last_round();
                 if withdraw {
                     gone(&mut next.players[number as usize - 1]);
                 } else {

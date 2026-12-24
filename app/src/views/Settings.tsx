@@ -10,7 +10,7 @@ import { Btn } from '../components/ui';
 
 const INFO = ['organizer', 'arbiter', 'city', 'federation', 'startDate', 'endDate', 'timeControl'] as const;
 
-const DEFAULT_RULES: ByeRules = { pabPoints: 'win', halfAllowed: true, halfMax: 2, halfClosed: 2, fullAllowed: false, lateHalf: false, lateHalfMax: 1 };
+const DEFAULT_RULES: ByeRules = { pabPoints: 'win', halfAllowed: true, halfMax: 2, halfClosed: 2, fullAllowed: false, lateHalf: false, lateHalfMax: 1, reasons: [] };
 
 /** How a round without a game counts; anything unusual has to be announced. */
 function ByeSettings({ t, tournament }: { t: Translate; tournament: Tournament }) {
@@ -50,6 +50,24 @@ function ByeSettings({ t, tournament }: { t: Translate; tournament: Tournament }
         {note('lateHalf')}
       </label>
       {rules.lateHalf && whole('lateHalfMax', 'lateHalfMax')}
+      <details className="reasons" open={rules.reasons.length > 0}>
+        <summary>{t('absenceReasons')}</summary>
+        <input type="hidden" name="reasons" value={JSON.stringify(rules.reasons)} />
+        {rules.reasons.map((reason, i) => (
+          <div className="row" key={i}>
+            <input aria-label={`${t('absenceReason')} ${i + 1}`} maxLength={60} value={reason.name}
+              onChange={(e) => set({ reasons: rules.reasons.map((r, j) => (j === i ? { ...r, name: e.target.value } : r)) })} />
+            <select aria-label={`${t('points')} ${i + 1}`} value={reason.kind}
+              onChange={(e) => set({ reasons: rules.reasons.map((r, j) => (j === i ? { ...r, kind: e.target.value as typeof r.kind } : r)) })}>
+              <option value="zero">{t('scoreLoss')}</option>
+              <option value="half">{t('scoreDraw')}</option>
+              <option value="full">{t('scoreWin')}</option>
+            </select>
+            <Btn label={`${t('remove')} ${i + 1}`} onClick={() => set({ reasons: rules.reasons.filter((_, j) => j !== i) })}>×</Btn>
+          </div>
+        ))}
+        <Btn onClick={() => set({ reasons: [...rules.reasons, { name: '', kind: 'zero' }] })}>{t('addReason')}</Btn>
+      </details>
     </fieldset>
   );
 }
@@ -128,8 +146,9 @@ export function Settings({ t, index, tournament, run, exportFile, onDelete }: Vi
       halfAllowed: data.get('halfAllowed') === 'on', halfMax: Number(text('halfMax')), halfClosed: Number(text('halfClosed')),
       fullAllowed: data.get('fullAllowed') === 'on',
       lateHalf: text('lateScore') === 'half', lateHalfMax: Number(text('lateHalfMax') || tournament.byeRules.lateHalfMax),
+      reasons: JSON.parse(text('reasons') || '[]') as ByeRules['reasons'],
     };
-    if ((Object.keys(rules) as (keyof ByeRules)[]).some((key) => rules[key] !== tournament.byeRules[key])) void run('set_bye_rules', { index, rules });
+    if ((Object.keys(rules) as (keyof ByeRules)[]).some((key) => JSON.stringify(rules[key]) !== JSON.stringify(tournament.byeRules[key]))) void run('set_bye_rules', { index, rules });
   };
   return (
     <section>

@@ -7,7 +7,9 @@ import { usePage } from '../components/Pager';
 import { Checklist } from './Checklist';
 import { Sheets, type Sheet } from './Sheets';
 import { Btn } from '../components/ui';
+import { Confirm, type Question } from '../components/Confirm';
 import { nextRoundSummary } from '../lib/byes';
+import type { Key } from '../lib/i18n';
 
 const BYES: Record<ByeType, 'bye' | 'byeFull' | 'byeHalf' | 'byeZero'> = { pairing: 'bye', full: 'byeFull', half: 'byeHalf', zero: 'byeZero' };
 
@@ -33,6 +35,7 @@ export function Rounds({ t, index, tournament, run, onEnter }: ViewProps & { onE
   const done = useCallback(() => setSheet(null), []);
   const current = tournament.rounds[round];
   const [onlyOpen, setOnlyOpen] = useState(false);
+  const [question, setQuestion] = useState<Question | null>(null);
   const boards = current?.boards ?? [];
   const { shown, pager, print } = usePage(boards.flatMap((b, i) => (onlyOpen && b.result ? [] : [i])));
   const name = (number: number) => `${number}. ${tournament.players[number - 1].name}`;
@@ -64,6 +67,17 @@ export function Rounds({ t, index, tournament, run, onEnter }: ViewProps & { onE
   if (checking && current) return <section><Checklist {...{ t, index, tournament }} onClose={() => setChecking(false)} /></section>;
   if (!current) return <section>{summary}<p className="hint">{t('noRounds')}</p>{handPanel}</section>;
   const last = round === tournament.rounds.length - 1;
+  const recorded = boards.filter((b) => b.result).length;
+  // What was entered for players stays for the next pairing of this round.
+  const entered = (kind: ByeType) => current.byes.filter((b) => b.kind === kind && b.source !== 'pairing').length;
+  const askDelete = () => setQuestion({
+    text: 'deleteRoundAsk', n: round + 1, action: 'deleteRound',
+    more: [
+      ['deleteRoundLoses', boards.length, recorded],
+      ...(entered('zero') + entered('half') + entered('full') ? [['deleteRoundKeeps', entered('zero'), entered('half'), entered('full')] as [Key, number, number, number]] : []),
+    ],
+    run: () => void run('delete_last_round', { index }).then((all) => { if (all) setRound(all[index].rounds.length - 1); }),
+  });
   return (
     <section className={sheet ? 'printing-sheet' : undefined}>
       <h2 className="print-only">{tournament.name} · {t('round', round + 1)}</h2>
@@ -80,7 +94,8 @@ export function Rounds({ t, index, tournament, run, onEnter }: ViewProps & { onE
         <Btn onClick={() => setSheet('names')}>{t('printByName')}</Btn>
         <Btn onClick={() => setSheet('slips')}>{t('printSlips')}</Btn>
         {tournament.system === 'swiss' && <Btn selected={checking} onClick={() => setChecking(!checking)}>{t('checklist')}</Btn>}
-        {last && <Btn onClick={() => void run('delete_last_round', { index })}>{t('deleteRound')}</Btn>}
+        {last && tournament.system === 'swiss' && !recorded && <Btn onClick={() => void run('pair_again', { index })}>{t('pairAgain')}</Btn>}
+        {last && <Btn onClick={askDelete}>{t('deleteRound')}</Btn>}
       </div>
       <table>
         <thead><tr><th>{t('board')}</th><th>{t('white')}</th><th>{t('result')}</th><th>{t('black')}</th><th /></tr></thead>
@@ -103,11 +118,12 @@ export function Rounds({ t, index, tournament, run, onEnter }: ViewProps & { onE
             );
           })}
           {!onlyOpen && current.byes.map((bye) => (
-            <tr key={`bye-${bye.player}`}><td>—</td><td>{name(bye.player)}</td><td>{t(BYES[bye.kind])}</td><td /><td /></tr>
+            <tr key={`bye-${bye.player}`}><td>—</td><td>{name(bye.player)}</td><td>{t(BYES[bye.kind])}{bye.source === 'arbiter' && tournament.players[bye.player - 1].requested[String(round + 1)] === bye.kind && ` · ${t('preEntered')}`}</td><td /><td /></tr>
           ))}
         </tbody>
       </table>
       {pager}
+      {question && <Confirm t={t} question={question} onClose={() => setQuestion(null)} />}
       {last && (
         <div className="toolbar">
           <span>{t('swapPlayers')}</span>

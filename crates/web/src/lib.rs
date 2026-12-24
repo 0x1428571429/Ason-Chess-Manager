@@ -36,6 +36,7 @@ enum Call {
     MarkPaid { index: usize, text: String },
     PairByHand { index: usize, boards: Vec<(u32, u32)>, byes: Vec<(u32, ByeType)> },
     DeleteLastRound { index: usize },
+    PairAgain { index: usize },
     RenameTournament { index: usize, name: String },
     SetCancelled { index: usize, cancelled: bool },
     SplitTournament { index: usize, by: SplitBy, size: u32 },
@@ -109,6 +110,7 @@ fn run(call: Call, all: &mut Vec<Tournament>) -> Result<Value, Error> {
             all.remove(index);
         }
         Call::SplitTournament { index, by, size } => split(all, index, by, size)?,
+        Call::PairAgain { index } => at(all, index)?.pair_again()?,
         Call::DeleteLastRound { index } => {
             at(all, index)?.delete_last_round();
         }

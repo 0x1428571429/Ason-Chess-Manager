@@ -10,6 +10,7 @@ import type { Translate } from '../lib/i18n';
 import { usePage } from '../components/Pager';
 import { Btn } from '../components/ui';
 import { Registrations } from './Registrations';
+import { Translated, type Asked } from '../components/Ask';
 
 export interface ViewProps {
   t: Translate;
@@ -55,6 +56,19 @@ export function Players({ t, index, tournament, run, exportFile, fail, onAbsence
         });
       }} />
   );
+  const [blocked, setBlocked] = useState<Asked | null>(null);
+  /** Someone who is in a round stays: taking them out would break the opponents' games. */
+  const remove = (number: number, name: string) => {
+    const games = tournament.rounds.filter((r) => r.boards.some((b) => b.white === number || b.black === number)).length;
+    if (started) {
+      setBlocked({
+        title: ['removeBlocked', games, undefined, name],
+        choices: [{ label: 'withdrawInstead', run: () => { setBlocked(null); onAbsences(number); } }, { label: 'cancel', run: () => setBlocked(null) }],
+      });
+      return;
+    }
+    setEditing(null); setAt(null); void run('remove_player', { index, number });
+  };
   const [statement, setStatement] = useState('');
   const [split, setSplit] = useState<{ by: 'rating' | 'birth'; size: number } | null>(null);
   const add = async (value: string) => {
@@ -128,6 +142,8 @@ export function Players({ t, index, tournament, run, exportFile, fail, onAbsence
           {shown.map(({ player, number }) => {
             const state = stateOf(tournament, player);
             const absent = next <= tournament.roundsPlanned && state !== 'withdrawn' ? entryOf(tournament, number, next) : undefined;
+            // Entered ahead for rounds further on: marked until it is taken back.
+            const later = Object.keys(player.requested).map(Number).filter((r) => r > next).sort((a, b) => a - b);
             return (
               <tr key={number} className={state === 'withdrawn' ? 'out' : ''}
                 onContextMenu={(e) => { e.preventDefault(); setMenu({ number, x: e.clientX, y: e.clientY }); }}>
@@ -148,11 +164,12 @@ export function Players({ t, index, tournament, run, exportFile, fail, onAbsence
                   <Btn variant="ghost" label={`${t('absences')} ${player.name}`} onClick={() => onAbsences(number)}>
                     {t(state === 'withdrawn' ? 'withdrawn' : state === 'late' ? 'late' : 'plays')}
                     {absent && ` · ${t(absent === 'half' ? 'cellHalf' : absent === 'zero' ? 'cellZero' : 'bye')}`}
+                    {later.length > 0 && ` · ${later.map((r) => t('round', r)).join(' ')} ${t('preEntered')}`}
                   </Btn>
                 </td>
                 <td>
                   <Btn onClick={() => setEditing(number)}>{t('edit')}</Btn>
-                  {!started && <Btn onClick={() => { setEditing(null); setAt(null); void run('remove_player', { index, number }); }}>{t('remove')}</Btn>}
+                  <Btn onClick={() => remove(number, player.name)}>{t('remove')}</Btn>
                 </td>
               </tr>
             );
@@ -161,6 +178,7 @@ export function Players({ t, index, tournament, run, exportFile, fail, onAbsence
       </table>
       </div>
       {pager}
+      {blocked && <Translated t={t} asked={blocked} />}
       {menu && (
         <div className="context" onClick={() => setMenu(null)} onContextMenu={(e) => { e.preventDefault(); setMenu(null); }}>
           <ul role="menu" style={{ left: menu.x, top: menu.y }}>
