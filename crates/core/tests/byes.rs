@@ -459,7 +459,7 @@ fn entered_late() -> Tournament {
 
 /// S02 T-C-63, with the two locked boards of S04.
 #[test]
-fn s02_tc63_deleting_a_round_keeps_what_was_entered() {
+fn t_c_63_deleting_a_round_keeps_what_was_entered_and_locked_boards() {
     let mut t = entered_late();
     let entered = kinds(&t, 3);
     t.delete_last_round();

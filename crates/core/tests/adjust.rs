@@ -2,6 +2,8 @@
 //! and R60). The event of the cases: forty players, a Swiss of nine rounds,
 //! round 6 drafted.
 
+mod fx;
+
 use std::time::Instant;
 
 use op_core::adjust::{Action, Change, Consent, Mark, Op, Severity, TagRule};
@@ -325,7 +327,7 @@ fn s04_n06_a_third_white_in_a_row_is_marked() {
     let at = games(&t, 3).iter().position(|&(w, b)| w == white || b == white).unwrap();
     assert_eq!(games(&t, 3)[at].1, white);
     t.adjust(3, &Op::Flip { board: at }, &because("第三次执白")).unwrap();
-    assert!(t.board_marks(3)[at].contains(&Mark::Colour { player: white, white: true }));
+    assert!(t.board_marks(3)[at].contains(&Mark::Colour { player: white, white: true, run: true }));
 }
 
 #[test]
@@ -416,10 +418,22 @@ fn s04_b03_five_hundred_forbidden_pairs() {
     assert_eq!(all.len(), 1000);
     assert!(all.iter().all(|&(w, b)| !pairs.contains(&[w.min(b), w.max(b)])));
     assert!(took <= plain * 1.5 + 0.5, "{plain} -> {took}");
+
+    // And the two seconds as written, for 500 forbidden pairs on FX-02: every
+    // pair of the same parity, and 120 of the others, the closest first.
+    let mut t = fx::fx02();
+    let mut pairs: Vec<[u32; 2]> = (1..=40).flat_map(|a| (a + 1..=40).map(move |b| [a, b])).collect();
+    pairs.sort_by_key(|&[a, b]| ((b - a) % 2, b - a, a));
+    pairs.truncate(500);
+    t.set_pairing_desk(false, pairs.clone(), false, Vec::new(), 2).unwrap();
+    let started = Instant::now();
+    t.pair_next_round().unwrap();
+    assert!(started.elapsed().as_secs_f64() <= 2.0);
+    assert!(games(&t, 1).iter().all(|&(w, b)| !pairs.contains(&[w.min(b), w.max(b)])));
 }
 
 #[test]
-fn s04_tc68_forbidding_in_a_rated_event_is_warned_once_and_recorded_each_round() {
+fn t_c_68_forbidding_in_a_rated_event_is_warned_once_and_recorded_each_round() {
     let mut t = event(8, 5);
     assert!(!t.desk.warned);
     t.set_pairing_desk(false, vec![[1, 5]], false, Vec::new(), 2).unwrap();
@@ -439,7 +453,7 @@ fn s04_tc68_forbidding_in_a_rated_event_is_warned_once_and_recorded_each_round()
 }
 
 #[test]
-fn s04_tc69_two_rounds_of_a_round_robin_trade_places() {
+fn t_c_69_two_rounds_of_a_round_robin_trade_places() {
     let mut t = Tournament::new("RR", System::RoundRobin, 9);
     t.add_players((0..10).map(|i| Player::named(&format!("P{i}"), Some(2000 - i))).collect()).unwrap();
     for _ in 0..6 {
@@ -463,7 +477,7 @@ fn s04_tc69_two_rounds_of_a_round_robin_trade_places() {
 }
 
 #[test]
-fn s04_tc70_a_swiss_round_moves_only_without_results_and_nothing_after_it() {
+fn t_c_70_a_swiss_round_moves_only_without_results_and_nothing_after_it() {
     let mut t = draft(12, 5);
     t.set_result(5, 0, Some(GameResult::Draw)).unwrap();
     assert_eq!(t.swap_rounds(5, 6, ""), Err(Error::HasResult));

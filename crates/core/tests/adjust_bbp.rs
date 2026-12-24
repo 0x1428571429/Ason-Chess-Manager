@@ -189,6 +189,21 @@ fn s04_bbp_withdrawals_absences_and_fixed_tables() {
 #[test]
 fn s04_bbp_forbidden_pairs_tags_and_clubs() {
     all(Case { forbidding: true, ..Case::default() }, "forbidding");
+
+    // The bar is a real one: without it the engine makes exactly this game.
+    let first = |forbidden: bool| {
+        let mut t = Tournament::new("Harbour Open", System::Swiss, 5);
+        t.add_players((0..40).map(player).collect()).unwrap();
+        if forbidden {
+            t.set_pairing_desk(false, vec![[1, 21]], false, Vec::new(), 2).unwrap();
+        }
+        t.pair_next_round().unwrap();
+        (unordered(t.rounds[0].boards.iter().map(|b| (b.white.min(b.black), b.white.max(b.black)))), bbp(&t, 0, &[], Version::Trf26))
+    };
+    assert!(first(false).0.contains(&(1, Some(21))));
+    let (ours, theirs) = first(true);
+    assert!(!ours.contains(&(1, Some(21))));
+    assert!(!theirs.iter().any(|&(w, b)| (w, b) == (1, Some(21)) || (w, b) == (21, Some(1))));
 }
 
 #[test]
