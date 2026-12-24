@@ -527,6 +527,8 @@ export const en = {
   missingField: "Something the form requires is missing.", full: "There are no places left.",
   takeRegistrations: "Let players register from their phones",
   webDemo: 'Sharing on the local network needs the desktop app.',
+  alreadyOpen: 'This app is already open in another tab. Close that tab, then reload this one.',
+  notStored: 'The browser could not store the change.',
   registerCaption: "Scan to register",
   registrations: "Waiting for approval",
   accept: "Accept",

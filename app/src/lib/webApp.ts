@@ -1,0 +1,43 @@
+// Stands in for @tauri-apps/api/core in the web app: the desktop app's screens,
+// the same Rust core as WebAssembly, and the data kept in this browser.
+import type { FromApp, ToApp } from './webApp.worker';
+import { answer } from './webShared';
+import url from '../demo/op_web.wasm?url';
+
+const screen = new URLSearchParams(location.search).get('screen') !== null;
+
+// One tab writes. A second one would silently undo the first one's changes.
+const owner = screen ? Promise.resolve(false) : new Promise<boolean>((resolve) => {
+  void navigator.locks.request('ason-chess-manager', { ifAvailable: true }, (lock) => {
+    resolve(lock !== null);
+    // Held until the tab closes.
+    return lock ? new Promise(() => {}) : undefined;
+  });
+});
+
+const worker = new Worker(new URL('./webApp.worker.ts', import.meta.url), { type: 'module' });
+const waiting = new Map<number, (reply: FromApp) => void>();
+worker.onmessage = ({ data }: MessageEvent<FromApp>) => {
+  waiting.get(data.id)?.(data);
+  waiting.delete(data.id);
+};
+const started = owner.then((mine) => {
+  // Asks the browser not to clear the data when space runs short.
+  if (mine) void navigator.storage?.persist?.();
+  worker.postMessage({ start: { wasm: new URL(url, location.href).href, readOnly: !mine } } satisfies ToApp);
+});
+
+let asks = 0;
+async function ask<T>(command: string, args: Record<string, unknown>): Promise<T> {
+  await started;
+  if (!screen && !(await owner)) throw 'alreadyOpen';
+  const id = ++asks;
+  return new Promise((done, failed) => {
+    waiting.set(id, (reply) => (reply.error !== undefined ? failed(reply.error) : done(reply.value as T)));
+    worker.postMessage({ id, command, args } satisfies ToApp);
+  });
+}
+
+export function invoke<T>(command: string, args: Record<string, unknown> = {}): Promise<T> {
+  return answer<T>(command, args, ask);
+}

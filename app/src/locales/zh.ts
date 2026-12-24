@@ -529,6 +529,8 @@ export const zh: Record<Key, string> = {
   missingField: "报名表的必填项没有填。", full: "名额已满。",
   takeRegistrations: "允许用手机扫码报名",
   webDemo: '网页演示里不能用局域网分享，请下载桌面版。',
+  alreadyOpen: '本应用已在另一个标签页中打开。请关闭那个标签页，再刷新本页。',
+  notStored: '浏览器未能保存这次改动。',
   registerCaption: "扫码报名",
   registrations: "待审核的报名",
   accept: "通过",

@@ -13,13 +13,19 @@ copyFileSync(new URL('../docs/register.html', import.meta.url), new URL('./publi
 const version = process.env.VITE_APP_VERSION
   ?? (JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8')) as { version: string }).version;
 
-// `vite build --mode web` makes the demo on the website (see docs/demo).
+// `vite build --mode web` makes the demo on the website (see docs/demo);
+// `vite build --mode app` the web app, which keeps real data and is not published.
 export default defineConfig(({ mode }) => ({
   plugins: [react(), babel({ presets: [reactCompilerPreset()] }), tailwindcss()],
   ...(mode === 'web' && {
     base: './',
     resolve: { alias: { '@tauri-apps/api/core': fileURLToPath(new URL('./src/lib/web.ts', import.meta.url)) } },
     build: { outDir: '../docs/demo', emptyOutDir: true },
+  }),
+  ...(mode === 'app' && {
+    base: './',
+    resolve: { alias: { '@tauri-apps/api/core': fileURLToPath(new URL('./src/lib/webApp.ts', import.meta.url)) } },
+    build: { outDir: 'dist-web', emptyOutDir: true },
   }),
   clearScreen: false,
   define: { 'import.meta.env.VITE_APP_VERSION': JSON.stringify(version) },

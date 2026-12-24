@@ -554,6 +554,8 @@ export const fr: Record<Key, string> = {
   full: "Il n’y a plus de places.",
   takeRegistrations: "Autoriser l’inscription par téléphone",
   webDemo: "Le partage sur le réseau local nécessite l’application de bureau.",
+  alreadyOpen: 'L’application est déjà ouverte dans un autre onglet. Fermez-le, puis rechargez celui-ci.',
+  notStored: 'Le navigateur n’a pas pu enregistrer la modification.',
   registerCaption: "Scannez pour vous inscrire",
   registrations: "En attente de validation",
   accept: "Accepter",

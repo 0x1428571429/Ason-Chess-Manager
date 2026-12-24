@@ -554,6 +554,8 @@ export const de: Record<Key, string> = {
   full: "Keine Plätze mehr frei.",
   takeRegistrations: "Anmeldung per Handy zulassen",
   webDemo: "Das Teilen im lokalen Netz braucht die Desktop-App.",
+  alreadyOpen: 'Die App ist bereits in einem anderen Tab geöffnet. Schließen Sie ihn und laden Sie diesen neu.',
+  notStored: 'Der Browser konnte die Änderung nicht speichern.',
   registerCaption: "Zum Anmelden scannen",
   registrations: "Warten auf Bestätigung",
   accept: "Annehmen",

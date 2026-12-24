@@ -554,6 +554,8 @@ export const zhHant: Record<Key, string> = {
   full: "名額已滿。",
   takeRegistrations: "允許用手機掃碼報名",
   webDemo: "區域網路分享需要桌面版。",
+  alreadyOpen: '本應用程式已在另一個分頁中開啟。請關閉該分頁，再重新整理本頁。',
+  notStored: '瀏覽器未能儲存這次變更。',
   registerCaption: "掃碼報名",
   registrations: "待審核",
   accept: "通過",

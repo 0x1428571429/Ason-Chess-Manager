@@ -11,7 +11,7 @@ export default defineConfig({
   forbidOnly: !!process.env.CI,
   use: { baseURL: `http://localhost:${port}`, channel: 'chrome', viewport: { width: 1280, height: 800 } },
   projects: [
-    { name: 'window', testIgnore: /perf/ },
+    { name: 'window', testIgnore: /perf|app-mode/ },
     { name: 'perf', testMatch: /perf/ },
   ],
   webServer: {

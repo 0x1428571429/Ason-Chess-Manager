@@ -554,6 +554,8 @@ export const es: Record<Key, string> = {
   full: "No quedan plazas.",
   takeRegistrations: "Permitir inscribirse desde el móvil",
   webDemo: "Compartir en la red local requiere la aplicación de escritorio.",
+  alreadyOpen: 'La aplicación ya está abierta en otra pestaña. Cierre esa pestaña y recargue esta.',
+  notStored: 'El navegador no pudo guardar el cambio.',
   registerCaption: "Escanea para inscribirte",
   registrations: "Pendientes de aprobación",
   accept: "Aceptar",

@@ -554,6 +554,8 @@ export const ar: Record<Key, string> = {
   full: "لم تبقَ أماكن.",
   takeRegistrations: "السماح بالتسجيل من الهاتف",
   webDemo: "المشاركة على الشبكة المحلية تتطلب تطبيق سطح المكتب.",
+  alreadyOpen: 'التطبيق مفتوح بالفعل في علامة تبويب أخرى. أغلقها ثم أعد تحميل هذه.',
+  notStored: 'تعذّر على المتصفح حفظ التغيير.',
   registerCaption: "امسح للتسجيل",
   registrations: "بانتظار الموافقة",
   accept: "قبول",

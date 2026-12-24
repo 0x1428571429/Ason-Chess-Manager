@@ -3,6 +3,7 @@
 import type { FromCore, ToCore } from './web.worker';
 import { samples } from './samples';
 import { resolveLanguage } from './i18n';
+import { answer } from './webShared';
 import url from '../demo/op_web.wasm?url';
 
 // The website passes its own language, so that the sample event matches it.
@@ -48,39 +49,13 @@ function ask<T>(request: object, save = false): Promise<T> {
   });
 }
 
-const screen = query.get('screen');
-if (screen !== null) Object.assign(window, { __SCREEN__: Number(screen) });
-
-function download(blob: Blob, name: string) {
-  const link = document.createElement('a');
-  link.href = URL.createObjectURL(blob);
-  link.download = name;
-  link.click();
-  return name;
-}
-
 export async function invoke<T>(command: string, args: Record<string, unknown> = {}): Promise<T> {
-  switch (command) {
-    case 'sharing': return null as T;
-    case 'save_card':
-      return download(new Blob([new Uint8Array(args.bytes as Uint8Array)]), `${args.name}.${args.extension === 'json' ? 'template' : 'card'}.${args.extension}`) as T;
-    case 'set_sharing':
-      if (args.index === null) return null as T;
-      throw 'webDemo';
-    case 'save_file':
-      return download(new Blob([new Uint8Array(args.bytes as number[])]), `${args.name}.${args.extension === 'json' ? 'print.json' : args.extension}`) as T;
-    case 'has_printer': return !('__NO_PRINTER__' in window) as T;
-    case 'open_screen':
-      window.open(`?screen=${args.index}`);
-      return undefined as T;
-  }
-  if (command === 'qr_code') return ask<T>({ qr_code: args });
-  if (command === 'export') {
-    const { name, text } = await ask<{ name: string; text: string }>({ export: args });
-    return download(new Blob([text]), name) as T;
-  }
   // Stands in, in tests, for a file that cannot be written.
   if ((command === 'record_result' || command === 'set_absences') && '__WRITE_ERROR__' in window) throw window.__WRITE_ERROR__;
-  // A recorded result is stored with the `list` that follows it shortly.
-  return ask<T>({ [command]: args }, !['record_result', 'report', 'pgn_preview', 'pgn_view', 'check_adjust', 'verify_round'].includes(command));
+  return answer<T>(command, args, (name, rest) => {
+    if (name === 'qr_code') return ask({ qr_code: rest });
+    if (name === 'export') return ask({ export: rest });
+    // A recorded result is stored with the `list` that follows it shortly.
+    return ask({ [name]: rest }, !['record_result', 'report', 'pgn_preview', 'pgn_view', 'check_adjust', 'verify_round'].includes(name));
+  });
 }
