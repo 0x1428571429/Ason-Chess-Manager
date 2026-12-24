@@ -4,6 +4,7 @@ import { screenLanguage, translator } from '../lib/i18n';
 import type { ViewProps } from './Players';
 import { loadPromo, savePromo, type Promo } from '../lib/promo';
 import { Btn } from '../components/ui';
+import { PhoneApp } from './PhoneApp';
 
 interface Props extends ViewProps { registering: boolean; setRegistering: (on: boolean) => void }
 
@@ -50,6 +51,7 @@ export function ScreenSettings({ t, index, registering, setRegistering }: Props)
         </div>
       )}
       {failed && <p className="error" role="alert">{failed}</p>}
+      <PhoneApp {...{ t, index }} address={shared?.url} />
     </section>
   );
 }

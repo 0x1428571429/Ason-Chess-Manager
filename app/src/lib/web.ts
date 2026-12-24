@@ -62,6 +62,8 @@ function download(blob: Blob, name: string) {
 export async function invoke<T>(command: string, args: Record<string, unknown> = {}): Promise<T> {
   switch (command) {
     case 'sharing': return null as T;
+    // Needs the desktop app, so it is not offered here.
+    case 'event_code': return null as T;
     case 'save_card':
       return download(new Blob([new Uint8Array(args.bytes as Uint8Array)]), `${args.name}.${args.extension === 'json' ? 'template' : 'card'}.${args.extension}`) as T;
     case 'set_sharing':

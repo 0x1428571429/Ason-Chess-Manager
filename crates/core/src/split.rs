@@ -73,7 +73,8 @@ pub fn split(all: &mut Vec<Tournament>, index: usize, by: SplitBy, size: u32) ->
     if groups.len() < 2 || groups.iter().any(|(_, players)| players.len() < 2) {
         return Err(Error::CannotSplit);
     }
-    let settings = Tournament { players: Vec::new(), ..t.clone() };
+    // Each group is an event of its own.
+    let settings = Tournament { players: Vec::new(), publication: None, ..t.clone() };
     let mut made = Vec::with_capacity(groups.len());
     for (name, players) in groups {
         let mut group = settings.clone();

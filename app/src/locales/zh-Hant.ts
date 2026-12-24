@@ -679,4 +679,9 @@ export const zhHant: Record<Key, string> = {
   cutValue: "已去掉",
   article: "第 {n} 條",
   noBreakdown: "該項不是按輪累加的數值。",
+  phoneApp: "Ason Chess 手機 App",
+  phoneAppHint: "給手機 App 使用，沒有網際網路也可以。把賽事存成檔案傳到手機，或者開啟區域網路分享後掃碼。包含姓名、等級分和 FIDE ID，不含出生日期、俱樂部和聯絡方式。",
+  phoneAppSave: "存成手機 App 檔案",
+  phoneAppScan: "同一 Wi-Fi，用手機 App 掃碼",
+  badPublishKeys: "無法讀取這台電腦上的發佈金鑰，請檢查 publish-keys.json。",
 };

@@ -12,7 +12,7 @@ pub const VERSION: u32 = 3;
 /// organizer decided about publishing it.
 pub struct Publication {
     pub id: String,
-    /// One higher each time anything is published under this id.
+    /// Higher each time something new is published under this id.
     pub revision: u64,
     /// UTC, as `2026-12-24T07:17:32Z`.
     pub updated_at: String,

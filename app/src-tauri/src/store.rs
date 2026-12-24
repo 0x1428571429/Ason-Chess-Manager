@@ -2,7 +2,7 @@
 
 use std::{fs, io, path::PathBuf, sync::Mutex};
 
-use op_core::{views, Error, History, Player, Tournament, View};
+use op_core::{views, Error, History, Player, Published, Tournament, View};
 
 pub struct Store {
     path: PathBuf,
@@ -102,6 +102,28 @@ impl Store {
         let t = &all[index];
         self.history.lock().map_err(|e| e.to_string())?.arrived(&t.name, &t.registrations[had..]);
         Ok(())
+    }
+
+    /// Lets `prepare` look at every tournament, and keeps the record it gives
+    /// back for one of them. Undo does not take that back.
+    pub fn publish<T>(
+        &self,
+        index: usize,
+        prepare: impl FnOnce(&[Tournament]) -> Result<(T, Option<Published>), String>,
+    ) -> Result<T, String> {
+        let mut all = self.all.lock().map_err(|e| e.to_string())?;
+        if index >= all.len() {
+            return Err(Error::NoSuchEntry.code());
+        }
+        let (made, record) = prepare(&all)?;
+        if record.is_some() {
+            let before = std::mem::replace(&mut all[index].publication, record);
+            if let Err(error) = self.save(&all) {
+                all[index].publication = before;
+                return Err(error.to_string());
+            }
+        }
+        Ok(made)
     }
 
     pub fn edit(

@@ -13,6 +13,7 @@ mod history;
 mod pinyin;
 mod split;
 pub mod pgn;
+mod publication;
 mod publish;
 pub mod ratings;
 pub mod reports;
@@ -20,6 +21,7 @@ pub mod standings;
 pub mod trf;
 mod view;
 pub use byes::{ByeRules, Reason, Entry, Exception, Repair, Score, Source};
+pub use publication::{Known, Published};
 pub use publish::{file_name, RESULTS_PAGE};
 pub use pinyin::latin_name;
 pub use trf::{TrfCheck, TrfError};
@@ -269,6 +271,9 @@ pub struct Tournament {
     /// The rules the event was started under; empty before round 1.
     #[serde(skip_serializing_if = "String::is_empty")]
     pub pairing_rules: String,
+    /// Who this is to the phones that follow it. Nothing until it is published.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub publication: Option<Published>,
 }
 
 /// One line of the arbiter's pairing checklist.

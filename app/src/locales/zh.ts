@@ -654,4 +654,9 @@ export const zh: Record<Key, string> = {
   cutValue: "已去掉",
   article: "第 {n} 条",
   noBreakdown: "该项不是按轮累加的数值。",
+  phoneApp: "Ason Chess 手机 App",
+  phoneAppHint: "给手机 App 用，没有互联网也可以。把赛事存成文件发到手机，或者开启局域网分享后扫码。包含姓名、等级分和 FIDE ID，不含出生日期、俱乐部和联系方式。",
+  phoneAppSave: "存成手机 App 文件",
+  phoneAppScan: "同一 Wi-Fi，用手机 App 扫码",
+  badPublishKeys: "无法读取这台电脑上的发布密钥，请检查 publish-keys.json。",
 };

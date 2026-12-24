@@ -5,6 +5,7 @@
 
 pub mod event;
 pub mod list;
+pub mod record;
 pub mod seal;
 
 #[cfg(test)]

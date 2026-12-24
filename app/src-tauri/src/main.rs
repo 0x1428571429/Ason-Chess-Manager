@@ -1,5 +1,6 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod events;
 mod pgn;
 mod printing;
 mod qr;
@@ -385,7 +386,7 @@ fn set_sharing(app: tauri::AppHandle, index: Option<usize>, registration: bool) 
             let form = move || handle.state::<Store>().read(index, |t| share::form(t).to_string()).ok();
             share::Registration { take: Box::new(take), form: Box::new(form) }
         });
-        let started = share::Server::start(std::sync::Arc::new(source), registration.map(std::sync::Arc::new)).map_err(|e| e.to_string())?;
+        let started = share::Server::start(std::sync::Arc::new(source), registration.map(std::sync::Arc::new), events::node(&app, index)).map_err(|e| e.to_string())?;
         *server = Some((index, started));
     }
     Ok(server.as_ref().map(|(_, s)| s.url.clone()))
@@ -495,7 +496,9 @@ fn main() {
             open_screen,
             set_sharing,
             decide_registration,
-            sharing
+            sharing,
+            events::event_code,
+            events::save_event
         ])
         .run(tauri::generate_context!())
         .expect("failed to start");

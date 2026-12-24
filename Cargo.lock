@@ -2220,6 +2220,7 @@ dependencies = [
  "op-core",
  "serde",
  "serde_json",
+ "sha2 0.10.9",
 ]
 
 [[package]]
@@ -2243,6 +2244,7 @@ name = "open-pairing"
 version = "0.1.0"
 dependencies = [
  "op-core",
+ "op-publish",
  "qrcode",
  "serde",
  "serde_json",

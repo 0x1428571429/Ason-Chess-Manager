@@ -679,4 +679,9 @@ export const de: Record<Key, string> = {
   cutValue: "Gestrichen",
   article: "Art. {n}",
   noBreakdown: "Dieser Wert ist keine Summe über Runden.",
+  phoneApp: "Ason Chess App",
+  phoneAppHint: "Für die Handy-App, auch ohne Internet. Turnier als Datei speichern und an ein Handy senden, oder im lokalen Netz freigeben und den Code scannen. Enthalten sind Namen, Wertungszahlen und FIDE-IDs, nicht aber Geburtsdaten, Vereine und Kontakte.",
+  phoneAppSave: "Für die Handy-App speichern",
+  phoneAppScan: "Gleiches WLAN: mit der Handy-App scannen",
+  badPublishKeys: "Die Schlüssel zum Veröffentlichen auf diesem Computer sind nicht lesbar. Bitte publish-keys.json prüfen.",
 };

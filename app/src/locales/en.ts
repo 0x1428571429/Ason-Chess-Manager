@@ -652,5 +652,10 @@ export const en = {
   cutValue: "Left out",
   article: "Art. {n}",
   noBreakdown: "This value is not a sum over rounds.",
+  phoneApp: "Ason Chess phone app",
+  phoneAppHint: "For the phone app, also without internet. Save the event as a file and send it to a phone, or share on the local network and scan the code. Names, ratings and FIDE IDs are included; birth dates, clubs and contacts are not.",
+  phoneAppSave: "Save for the phone app",
+  phoneAppScan: "Same Wi-Fi: scan with the phone app",
+  badPublishKeys: "The publishing keys on this computer cannot be read. Check publish-keys.json.",
 };
 export type Key = keyof typeof en;

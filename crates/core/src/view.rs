@@ -28,6 +28,7 @@ pub fn views(all: &[Tournament]) -> Vec<View> {
 /// Scores can run to megabytes; the screens ask for one when it is opened.
 fn without_scores(t: &Tournament) -> Tournament {
     let mut t = t.clone();
+    t.publication = None;
     for game in t.rounds.iter_mut().flat_map(|r| r.games.values_mut()) {
         game.pgn = Default::default();
     }

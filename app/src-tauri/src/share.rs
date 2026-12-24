@@ -56,6 +56,10 @@ pub fn form(t: &Tournament) -> Value {
     })
 }
 
+/// The sealed file of the event with this id, if that is the one shared.
+/// See `docs/event-format.md`.
+pub type Events = dyn Fn(&str) -> Option<Arc<Vec<u8>>> + Send + Sync;
+
 pub struct Server {
     pub url: String,
     port: u16,
@@ -63,7 +67,7 @@ pub struct Server {
 }
 
 impl Server {
-    pub fn start(source: Arc<Source>, registration: Option<Arc<Registration>>) -> io::Result<Self> {
+    pub fn start(source: Arc<Source>, registration: Option<Arc<Registration>>, events: Option<Arc<Events>>) -> io::Result<Self> {
         let any = |port| TcpListener::bind((Ipv4Addr::UNSPECIFIED, port));
         // The usual port first, so that the address survives a restart.
         let listener = any(PORT).or_else(|_| any(0))?;
@@ -82,9 +86,9 @@ impl Server {
                     open.fetch_sub(1, Ordering::SeqCst);
                     continue;
                 }
-                let (source, registration, open) = (source.clone(), registration.clone(), open.clone());
+                let (source, registration, events, open) = (source.clone(), registration.clone(), events.clone(), open.clone());
                 thread::spawn(move || {
-                    let _ = answer(stream, &*source, registration.as_deref());
+                    let _ = answer(stream, &*source, registration.as_deref(), events.as_deref());
                     open.fetch_sub(1, Ordering::SeqCst);
                 });
             }
@@ -109,7 +113,7 @@ fn local_address() -> io::Result<IpAddr> {
     Ok(socket.local_addr()?.ip())
 }
 
-fn answer(mut stream: TcpStream, source: &Source, registration: Option<&Registration>) -> io::Result<()> {
+fn answer(mut stream: TcpStream, source: &Source, registration: Option<&Registration>, events: Option<&Events>) -> io::Result<()> {
     stream.set_read_timeout(Some(Duration::from_secs(5)))?;
     stream.set_write_timeout(Some(Duration::from_secs(10)))?;
     let mut request = Vec::new();
@@ -129,6 +133,17 @@ fn answer(mut stream: TcpStream, source: &Source, registration: Option<&Registra
     let line = &head;
     let mut words = line.split_whitespace();
     let (method, path) = (words.next().unwrap_or(""), words.next().unwrap_or(""));
+    let event = events.filter(|_| method == "GET").zip(path.strip_prefix("/v1/events/"));
+    if let Some(file) = event.and_then(|(events, id)| events(id)) {
+        write!(
+            stream,
+            "HTTP/1.1 200 OK\r\nContent-Type: application/octet-stream\r\nContent-Length: {}\r\n\
+             Access-Control-Allow-Origin: *\r\nCache-Control: no-store\r\nX-Content-Type-Options: nosniff\r\n\
+             Connection: close\r\n\r\n",
+            file.len()
+        )?;
+        return stream.write_all(&file);
+    }
     let (status, kind, body) = match (method, path) {
         ("GET", "/") => ("200 OK", "text/html", RESULTS_PAGE.to_owned()),
         ("GET", "/data.json") => match source() {
@@ -200,7 +215,7 @@ mod tests {
             answers: [("Shirt size".to_owned(), "Private-M".to_owned())].into(),
             ..Player::named("Waiting Person", None)
         });
-        let server = Server::start(Arc::new(move || Some(t.published().to_string())), None).unwrap();
+        let server = Server::start(Arc::new(move || Some(t.published().to_string())), None, None).unwrap();
         let data = get(server.port, "/data.json");
         assert!(data.starts_with("HTTP/1.1 200"));
         assert!(data.contains("\"open-pairing.share\""));
@@ -224,7 +239,7 @@ mod tests {
             }),
             form: Box::new(|| Some(form(&Tournament::new("Open", System::Swiss, 3)).to_string())),
         });
-        let server = Server::start(Arc::new(|| None), Some(registration)).unwrap();
+        let server = Server::start(Arc::new(|| None), Some(registration), None).unwrap();
         let send = |kind: &str, body: &str| {
             let mut stream = TcpStream::connect((Ipv4Addr::LOCALHOST, server.port)).unwrap();
             write!(stream, "POST /register HTTP/1.1\r\nContent-Type: {kind}\r\nContent-Length: {}\r\n\r\n{body}", body.len()).unwrap();

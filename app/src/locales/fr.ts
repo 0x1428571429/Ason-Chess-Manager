@@ -679,4 +679,9 @@ export const fr: Record<Key, string> = {
   cutValue: "Retiré",
   article: "Art. {n}",
   noBreakdown: "Cette valeur n'est pas une somme par ronde.",
+  phoneApp: "Application mobile Ason Chess",
+  phoneAppHint: "Pour l'application mobile, même sans internet. Enregistrez le tournoi dans un fichier et envoyez-le à un téléphone, ou partagez-le sur le réseau local et scannez le code. Les noms, classements et ID FIDE sont inclus ; pas les dates de naissance, clubs et contacts.",
+  phoneAppSave: "Enregistrer pour l'application mobile",
+  phoneAppScan: "Même Wi-Fi : scannez avec l'application mobile",
+  badPublishKeys: "Impossible de lire les clés de publication de cet ordinateur. Vérifiez publish-keys.json.",
 };

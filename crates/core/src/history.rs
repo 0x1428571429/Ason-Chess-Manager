@@ -1,7 +1,7 @@
 //! Undo and redo, shared by the desktop app and the web demo. Kept in memory:
 //! closing the program forgets it.
 
-use crate::Tournament;
+use crate::{publication, Tournament};
 
 const LIMIT: usize = 30;
 
@@ -18,9 +18,16 @@ impl Step {
         match self {
             Step::One(index, mut old) => {
                 keep_checks(&mut old, &all[index]);
+                publication::keep(&mut old, &all[index]);
                 Step::One(index, Box::new(std::mem::replace(&mut all[index], *old)))
             }
             Step::All(mut old) => {
+                let names: Vec<usize> = old.iter().map(|t| old.iter().filter(|o| o.name == t.name).count()).collect();
+                for (t, names) in old.iter_mut().zip(names) {
+                    if let Some(now) = publication::find(t, names, all) {
+                        publication::keep(t, now);
+                    }
+                }
                 for t in &mut old {
                     if let Some(now) = all.iter().find(|now| now.name == t.name) {
                         keep_checks(t, now);

@@ -42,6 +42,9 @@ No real key belongs in this repository. Those in `samples` are test keys.
 
 - The `id` inside must be the one asked for.
 - The higher `revision` wins. An older one is refused, wherever it came from.
+  It is the time of the change in milliseconds, or one more than the last one if
+  that is higher. It moves only when something published has changed, and undo in
+  the program never takes it back.
 - With the same `revision`, the later `updatedAt` wins; if that is the same too,
   the copy already there stays. This happens when two computers publish without
   internet.
@@ -90,6 +93,37 @@ No real key belongs in this repository. Those in `samples` are test keys.
 Never published: birth date, sex, club, contact, arbiters' notes (also the one
 on a bye), and whether a result was checked.
 
+## Which event is which
+
+The id, the revision and the ids of the players are kept inside the tournament
+(`publication`), so they are saved in the same step and go along when its file
+is opened on another computer. Going by the name or the place in the list would
+not do: names are not unique and places move. An id never goes to another event:
+
+- renaming, undo and redo keep it; deleting others changes nothing
+- a new event of the same name, and every group of a split one, gets its own
+- of a file opened twice on one computer, the first keeps the id
+
+A player keeps an id while the list changes, found again by FIDE ID, name, birth
+date and club, which stay on the computer. Before round 1 a player whose name is
+corrected, with no FIDE ID to go by, counts as a new one.
+
+One computer at a time should make new versions of an event. Others can pass its
+files on as they are.
+
+## On the organizer's computer
+
+The keys are read from `publish-keys.json` in the folder of the program's data:
+
+```json
+{ "encryptionId": 1, "encryption": "64 hexadecimal digits", "signingId": 1, "signing": "64 hexadecimal digits" }
+```
+
+Without that file the program is as before: no button, no code, no address. With
+it, the page for the big screen offers to save the file, and sharing on the
+local network also answers `/v1/events/{id}`, for the shared event only. Turning
+sharing off is not a withdrawal.
+
 ## The public list
 
 `/v1/events` is one sealed file of the same kind, with `format`
@@ -123,6 +157,9 @@ Tested on every change, without internet (`crates/publish/src/samples.rs`,
 - with no computer left, the phone keeps what it had
 - an old copy does not bring back a withdrawn event
 - a file passed on twice is still the same event
+- the program itself serves the sealed file, then a new result, then an undone
+  one, each with a higher revision (`app/src-tauri/src/events.rs`)
+- the id never moves to another event (`crates/publish/src/record.rs`)
 
 Can only be tested once the parts are built, before each release, on real
 iPhones and Android phones:
@@ -137,8 +174,8 @@ iPhones and Android phones:
 
 ## Not built or tried yet
 
-Publishing, serving these files on the local network, and everything in the
-phone app. To check on real phones before relying on the local network:
+Publishing on the web, hiding a player, withdrawing, and everything in the phone
+app. To check on real phones before relying on the local network:
 
 - whether iOS and Android let the app read plain HTTP on a local address, and
   what they ask the user

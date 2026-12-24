@@ -25,8 +25,8 @@ const SIGNATURE: usize = 64;
 /// No event comes near this once unpacked.
 pub const MAX_JSON: usize = 16 * 1024 * 1024;
 
-/// What a publishing computer holds. Never part of the program: it is entered
-/// there and kept in the system's key store.
+/// What a publishing computer holds. Never part of the program: it is read from
+/// a file on that computer.
 pub struct Keys {
     pub encryption_id: u8,
     pub encryption: [u8; 32],
@@ -102,4 +102,9 @@ pub fn open(file: &[u8], reader: &Reader) -> Result<Vec<u8>, Error> {
         .decrypt(Nonce::from_slice(&header[8..]), Payload { msg: sealed, aad: header })
         .map_err(|_| Error::BadData)?;
     miniz_oxide::inflate::decompress_to_vec_with_limit(&packed, MAX_JSON).map_err(|_| Error::BadData)
+}
+
+/// The half of a signing key that readers hold.
+pub fn public(signing: &[u8; 32]) -> [u8; 32] {
+    SigningKey::from_bytes(signing).verifying_key().to_bytes()
 }
