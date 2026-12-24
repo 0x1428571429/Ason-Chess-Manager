@@ -126,6 +126,24 @@ test('T04: “改为棋谱” changes the recorded result only when chosen', asy
   await expect(table(page, 12).getByRole('img')).toHaveCount(0);
 });
 
+test('taking the score’s result in an earlier round asks first', async ({ page }) => {
+  const made = await chinese();
+  const [all] = made.saved() as [{ players: { name: string }[]; rounds: { boards: { white: number; black: number }[] }[] }];
+  const first = all.rounds[0].boards[0];
+  await open(page, made);
+  await page.getByRole('tab', { name: '设置' }).click();
+  await choose(page, game(all.players[first.white - 1].name, all.players[first.black - 1].name, '1. e4 e5', '0-1', '1'));
+  await dialog(page).getByRole('radio', { name: '改为棋谱' }).check();
+  await dialog(page).getByRole('button', { name: '导入 1 局' }).click();
+  const asked = page.getByRole('button', { name: '修改', exact: true });
+  await expect(asked).toBeVisible();
+  await asked.click();
+  await expect(dialog(page)).toBeHidden();
+  await page.getByRole('tab', { name: '对阵' }).click();
+  await page.getByRole('button', { name: '第 1 轮', exact: true }).click();
+  await expect(table(page, 1).locator('select')).toHaveValue('blackWins');
+});
+
 test('the results page shows an imported score and saves it', async ({ page }) => {
   const made = await chinese();
   const [w, b] = made.at(1);
