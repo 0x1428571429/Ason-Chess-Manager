@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { LANGUAGES, preference, setPreference, type Preference, type Translate } from '../lib/i18n';
+import { Relay } from './Relay';
 import { Shortcuts } from './Shortcuts';
 
 interface Props { t: Translate; onChange: () => void }
@@ -27,6 +28,7 @@ export function Prefs({ t, onChange }: Props) {
         ))}
       </section>
       <Shortcuts t={t} />
+      {'__TAURI_INTERNALS__' in window && <Relay t={t} />}
     </>
   );
 }

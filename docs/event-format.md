@@ -124,6 +124,17 @@ it, the page for the big screen offers to save the file, and sharing on the
 local network also answers `/v1/events/{id}`, for the shared event only. Turning
 sharing off is not a withdrawal.
 
+## Other computers that help
+
+In the settings of the program, a computer on the same network can take the code
+shown on the organizer's computer and pass the event on. It needs no key: it
+hands out the files as they came, asks for a newer one every two seconds, and
+keeps the last on disk, so it goes on after the first computer, or itself, was
+switched off. It cannot tell a forged file from a real one; the phone can, and
+asks the next computer. Its own code works for phones and for a further
+computer. All of this is within one local network: computers behind a home or
+venue router cannot be reached from the internet.
+
 ## The public list
 
 `/v1/events` is one sealed file of the same kind, with `format`
@@ -159,6 +170,8 @@ Tested on every change, without internet (`crates/publish/src/samples.rs`,
 - a file passed on twice is still the same event
 - the program itself serves the sealed file, then a new result, then an undone
   one, each with a higher revision (`app/src-tauri/src/events.rs`)
+- a second and a third computer pass on every change, and go on with the first
+  one switched off, also after a restart (`app/src-tauri/src/relay.rs`)
 - the id never moves to another event (`crates/publish/src/record.rs`)
 
 Can only be tested once the parts are built, before each release, on real

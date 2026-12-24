@@ -6,6 +6,7 @@ mod printing;
 mod qr;
 mod share;
 mod ratings;
+mod relay;
 mod store;
 
 use std::{fs, path::Path};
@@ -432,6 +433,7 @@ fn main() {
         .setup(|app| {
             let dir = app.path().app_data_dir()?;
             app.manage(share::Sharing::default());
+            app.manage(relay::Relaying::default());
             app.manage(Store::open(dir.join("tournaments.json"))?);
             Ok(())
         })
@@ -498,7 +500,9 @@ fn main() {
             decide_registration,
             sharing,
             events::event_code,
-            events::save_event
+            events::save_event,
+            relay::set_relay,
+            relay::relay
         ])
         .run(tauri::generate_context!())
         .expect("failed to start");

@@ -684,4 +684,13 @@ export const de: Record<Key, string> = {
   phoneAppSave: "Für die Handy-App speichern",
   phoneAppScan: "Gleiches WLAN: mit der Handy-App scannen",
   badPublishKeys: "Die Schlüssel zum Veröffentlichen auf diesem Computer sind nicht lesbar. Bitte publish-keys.json prüfen.",
+  relay: "Ein Turnier weitergeben",
+  relayHint: "Dieser Computer holt ein Turnier vom veröffentlichenden Computer und bietet es Handys im selben WLAN an, auch wenn jener ausgeschaltet ist. Ändern kann er nichts. Den Code gibt es auf dem anderen Computer unter „Ason Chess App“.",
+  relayCode: "Code des Turniers",
+  relayStart: "Weitergabe starten",
+  relayStop: "Weitergabe beenden",
+  relayLive: "Wird weitergegeben. Der andere Computer antwortet.",
+  relayAlone: "Der andere Computer antwortet nicht. Handys erhalten den letzten Stand.",
+  relayBadCode: "Das ist kein Code eines Turniers im lokalen Netz.",
+  relayNoAnswer: "Der andere Computer antwortet nicht. Bitte prüfen, ob er freigibt und im selben WLAN ist.",
 };

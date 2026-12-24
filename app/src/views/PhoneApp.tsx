@@ -7,6 +7,7 @@ import { Btn } from '../components/ui';
 export function PhoneApp({ t, index, address }: { t: Translate; index: number; address?: string }) {
   const [here, setHere] = useState(false);
   const [picture, setPicture] = useState('');
+  const [code, setCode] = useState('');
   const [saved, setSaved] = useState('');
   const [failed, setFailed] = useState('');
   const fail = (reason: unknown) => setFailed(String(reason));
@@ -19,6 +20,7 @@ export function PhoneApp({ t, index, address }: { t: Translate; index: number; a
       if (!current) return;
       setHere(!!found);
       setPicture(drawn);
+      setCode(found?.code ?? '');
       setFailed('');
     })().catch((reason) => { if (current) fail(reason); });
     return () => { current = false; };
@@ -35,7 +37,7 @@ export function PhoneApp({ t, index, address }: { t: Translate; index: number; a
       {picture && (
         <div className="shared">
           <img src={`data:image/svg+xml;utf8,${encodeURIComponent(picture)}`} alt="" />
-          <span>{t('phoneAppScan')}</span>
+          <span>{t('phoneAppScan')}<br /><code>{code}</code></span>
         </div>
       )}
       {error}

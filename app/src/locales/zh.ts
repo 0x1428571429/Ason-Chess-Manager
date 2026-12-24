@@ -659,4 +659,13 @@ export const zh: Record<Key, string> = {
   phoneAppSave: "存成手机 App 文件",
   phoneAppScan: "同一 Wi-Fi，用手机 App 扫码",
   badPublishKeys: "无法读取这台电脑上的发布密钥，请检查 publish-keys.json。",
+  relay: "帮忙转发赛事",
+  relayHint: "这台电脑会从发布赛事的电脑取得数据，提供给同一 Wi-Fi 里的手机；那台电脑关机后也能继续提供。它不能改动赛事内容。请在那台电脑的“Ason Chess 手机 App”下面复制赛事码。",
+  relayCode: "赛事码",
+  relayStart: "开始转发",
+  relayStop: "停止转发",
+  relayLive: "正在转发，发布赛事的电脑有回应。",
+  relayAlone: "发布赛事的电脑没有回应，手机会读到最后一份数据。",
+  relayBadCode: "这不是局域网里的赛事码。",
+  relayNoAnswer: "发布赛事的电脑没有回应。请确认它正在分享，并且在同一 Wi-Fi 里。",
 };

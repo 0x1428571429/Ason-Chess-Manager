@@ -657,5 +657,14 @@ export const en = {
   phoneAppSave: "Save for the phone app",
   phoneAppScan: "Same Wi-Fi: scan with the phone app",
   badPublishKeys: "The publishing keys on this computer cannot be read. Check publish-keys.json.",
+  relay: "Help pass on an event",
+  relayHint: "This computer fetches an event from the computer that publishes it and offers it to phones on the same Wi-Fi, also after that computer is switched off. It cannot change anything in it. Copy the code from under “Ason Chess phone app” on the other computer.",
+  relayCode: "Code of the event",
+  relayStart: "Start passing on",
+  relayStop: "Stop passing on",
+  relayLive: "Passing on. The other computer answers.",
+  relayAlone: "The other computer does not answer. Phones get the last copy.",
+  relayBadCode: "This is not the code of an event on the local network.",
+  relayNoAnswer: "The other computer does not answer. Check that it is sharing and on the same Wi-Fi.",
 };
 export type Key = keyof typeof en;

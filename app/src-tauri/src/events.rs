@@ -120,7 +120,7 @@ pub fn node(app: &tauri::AppHandle, index: usize) -> Option<Arc<share::Events>> 
 }
 
 /// `chess://event/{id}?lan=192.168.1.5:8737`
-fn code(id: &str, url: &str) -> String {
+pub fn code(id: &str, url: &str) -> String {
     format!("chess://event/{id}?lan={}", url.trim_start_matches("http://").trim_end_matches('/'))
 }
 

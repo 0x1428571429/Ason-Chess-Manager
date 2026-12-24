@@ -684,4 +684,13 @@ export const zhHant: Record<Key, string> = {
   phoneAppSave: "存成手機 App 檔案",
   phoneAppScan: "同一 Wi-Fi，用手機 App 掃碼",
   badPublishKeys: "無法讀取這台電腦上的發佈金鑰，請檢查 publish-keys.json。",
+  relay: "協助轉發賽事",
+  relayHint: "這台電腦會從發佈賽事的電腦取得資料，提供給同一 Wi-Fi 裡的手機；那台電腦關機後也能繼續提供。它不能更動賽事內容。請在那台電腦的「Ason Chess 手機 App」下面複製賽事碼。",
+  relayCode: "賽事碼",
+  relayStart: "開始轉發",
+  relayStop: "停止轉發",
+  relayLive: "正在轉發，發佈賽事的電腦有回應。",
+  relayAlone: "發佈賽事的電腦沒有回應，手機會讀到最後一份資料。",
+  relayBadCode: "這不是區域網路裡的賽事碼。",
+  relayNoAnswer: "發佈賽事的電腦沒有回應。請確認它正在分享，並且在同一 Wi-Fi 裡。",
 };

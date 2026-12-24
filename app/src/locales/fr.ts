@@ -684,4 +684,13 @@ export const fr: Record<Key, string> = {
   phoneAppSave: "Enregistrer pour l'application mobile",
   phoneAppScan: "Même Wi-Fi : scannez avec l'application mobile",
   badPublishKeys: "Impossible de lire les clés de publication de cet ordinateur. Vérifiez publish-keys.json.",
+  relay: "Aider à relayer un tournoi",
+  relayHint: "Cet ordinateur récupère un tournoi auprès de celui qui le publie et le propose aux téléphones du même Wi-Fi, même une fois l'autre éteint. Il ne peut rien y changer. Copiez le code sous « Application mobile Ason Chess » sur l'autre ordinateur.",
+  relayCode: "Code du tournoi",
+  relayStart: "Commencer à relayer",
+  relayStop: "Arrêter de relayer",
+  relayLive: "Relais en cours. L'autre ordinateur répond.",
+  relayAlone: "L'autre ordinateur ne répond pas. Les téléphones reçoivent la dernière copie.",
+  relayBadCode: "Ce n'est pas le code d'un tournoi du réseau local.",
+  relayNoAnswer: "L'autre ordinateur ne répond pas. Vérifiez qu'il partage et qu'il est sur le même Wi-Fi.",
 };
