@@ -160,7 +160,7 @@ fn s02_t06_withdrawal_takes_every_round_from_the_one_named() {
     let mut t = eleven();
     play(&mut t, 5);
     t.set_absences(9, &[(7, Some(ByeType::Half))], "", false).unwrap();
-    t.withdraw(9, 6).unwrap();
+    t.withdraw(9, 6, false).unwrap();
     for round in 6..=9 {
         let entry = t.entry(9, round).unwrap();
         assert_eq!((entry.kind, entry.source), (ByeType::Zero, Source::Withdrawal), "round {round}");
@@ -173,7 +173,7 @@ fn s02_t06_withdrawal_takes_every_round_from_the_one_named() {
 fn s02_t07_a_paired_round_cannot_be_withdrawn_from() {
     let mut t = eleven();
     play(&mut t, 5);
-    assert_eq!(t.withdraw(9, 5), Err(Error::RoundPaired));
+    assert_eq!(t.withdraw(9, 5, false), Err(Error::RoundPaired));
     assert_eq!(t.players[8].withdrawn_from_round, None);
 }
 
@@ -182,7 +182,7 @@ fn s02_t08_reinstated_for_the_rounds_still_to_be_paired() {
     let mut t = eleven();
     play(&mut t, 5);
     t.set_absences(9, &[(7, Some(ByeType::Half))], "", false).unwrap();
-    t.withdraw(9, 6).unwrap();
+    t.withdraw(9, 6, false).unwrap();
     play(&mut t, 6);
     t.reinstate(9).unwrap();
     assert_eq!(t.entry(9, 6).map(|e| e.kind), Some(ByeType::Zero));
@@ -195,7 +195,7 @@ fn s02_t08_reinstated_for_the_rounds_still_to_be_paired() {
 fn s02_t08_playing_one_round_again_in_the_dialog_reinstates_from_it() {
     let mut t = eleven();
     play(&mut t, 5);
-    t.withdraw(9, 6).unwrap();
+    t.withdraw(9, 6, false).unwrap();
     t.set_absences(9, &[(7, None)], "", false).unwrap();
     assert_eq!(t.players[8].withdrawn_from_round, None);
 }
@@ -204,7 +204,7 @@ fn s02_t08_playing_one_round_again_in_the_dialog_reinstates_from_it() {
 fn s02_t09_the_report_writes_z_for_a_withdrawn_round() {
     let mut t = eleven();
     play(&mut t, 5);
-    t.withdraw(9, 6).unwrap();
+    t.withdraw(9, 6, false).unwrap();
     play(&mut t, 6);
     assert_eq!(cell(&t, 9, 6), "0000 - Z");
 }
@@ -297,4 +297,45 @@ fn a_file_saved_before_still_opens() {
     assert_eq!(old.players[0].withdrawn_from_round, Some(1));
     assert_eq!(old.players[1].withdrawn_from_round, None);
     assert_eq!(old.bye_rules, t.bye_rules);
+}
+
+fn round_robin_without_three(counts: bool) -> Tournament {
+    let mut t = Tournament::new("R", System::RoundRobin, 7);
+    t.cycles = 1;
+    t.add_players((0..8).map(|i| Player::named(&format!("P{i}"), Some(2000 - i * 10))).collect()).unwrap();
+    play(&mut t, 4);
+    t.withdraw(3, 5, counts).unwrap();
+    while t.rounds.len() < 7 {
+        t.pair_next_round().unwrap();
+        finish(&mut t);
+    }
+    for round in &t.rounds[4..] {
+        let board = round.boards.iter().find(|b| b.white == 3 || b.black == 3).unwrap();
+        let forfeit = if board.white == 3 { GameResult::BlackForfeitWin } else { GameResult::WhiteForfeitWin };
+        assert_eq!(board.result, Some(forfeit));
+        assert!(round.byes.is_empty());
+    }
+    t
+}
+
+#[test]
+fn s02_t10_round_robin_withdrawal_whose_games_do_not_count() {
+    let t = round_robin_without_three(false);
+    let rows = t.standings();
+    assert!(t.struck_out(3));
+    assert_eq!(rows.len(), 7);
+    assert!(rows.iter().all(|r| r.number != 3));
+    assert_eq!(rows.iter().map(|r| r.points).sum::<f64>(), 21.0, "the games among the seven others");
+    assert_eq!(rows.iter().map(|r| r.rank).collect::<Vec<_>>(), [1, 2, 3, 4, 5, 6, 7]);
+    // The games themselves are still reported for rating.
+    assert_ne!(cell(&t, 3, 1), "0000 - Z");
+}
+
+#[test]
+fn s02_t11_round_robin_withdrawal_whose_games_count() {
+    let t = round_robin_without_three(true);
+    let rows = t.standings();
+    assert!(!t.struck_out(3));
+    assert_eq!(rows.len(), 8);
+    assert_eq!(rows.iter().map(|r| r.points).sum::<f64>(), 28.0);
 }

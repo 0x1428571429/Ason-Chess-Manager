@@ -7,7 +7,7 @@ use std::collections::BTreeMap;
 use op_pairing::{ByeKind, Outcome, Round as Played};
 use serde::{Deserialize, Deserializer, Serialize};
 
-use crate::{Bye, ByeType, Error, Player, System, Tournament};
+use crate::{Bye, ByeType, Error, GameResult, Player, System, Tournament};
 
 /// Who made an entry.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -237,8 +237,9 @@ impl Tournament {
     }
 
     /// Out of the event from a round still to be paired. What had been asked for
-    /// from then on is dropped.
-    pub fn withdraw(&mut self, number: u32, from: u32) -> Result<(), Error> {
+    /// from then on is dropped. In a round robin the games not yet recorded are
+    /// forfeited, and `counts` says whether the games of the player still count.
+    pub fn withdraw(&mut self, number: u32, from: u32, counts: bool) -> Result<(), Error> {
         self.player(number)?;
         if from <= self.paired() || from > self.rounds_planned {
             return Err(Error::RoundPaired);
@@ -247,7 +248,24 @@ impl Tournament {
         player.withdrawn_from_round = Some(from);
         player.requested.retain(|&round, _| round < from);
         player.request_notes.retain(|&round, _| round < from);
+        if self.system == System::RoundRobin {
+            player.rr_withdrawal_counts = counts;
+            for board in self.rounds.iter_mut().flat_map(|r| &mut r.boards).filter(|b| b.result.is_none()) {
+                if board.white == number {
+                    board.result = Some(GameResult::BlackForfeitWin);
+                } else if board.black == number {
+                    board.result = Some(GameResult::WhiteForfeitWin);
+                }
+            }
+        }
         Ok(())
+    }
+
+    /// Round robin: a player who left, and whose games are kept for rating but
+    /// count for nobody.
+    pub fn struck_out(&self, number: u32) -> bool {
+        self.system == System::RoundRobin
+            && self.player(number).is_ok_and(|p| p.withdrawn_from_round.is_some() && !p.rr_withdrawal_counts)
     }
 
     /// Back for every round still to be paired.

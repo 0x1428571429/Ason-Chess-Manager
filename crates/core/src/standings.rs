@@ -3,7 +3,7 @@
 
 use std::cmp::Ordering;
 
-use op_pairing::{half_points, Outcome, Round as Played};
+use op_pairing::{half_points, ByeKind, Outcome, Round as Played};
 
 use crate::byes::{category, voluntary};
 use serde::{Deserialize, Serialize};
@@ -57,6 +57,7 @@ impl Tournament {
         let table = Table::new(self);
         let order = self.tie_break_list();
         let mut rows: Vec<Standing> = (0..self.players.len())
+            .filter(|&i| !self.struck_out(i as u32 + 1))
             .map(|i| Standing {
                 rank: 0,
                 number: i as u32 + 1,
@@ -116,7 +117,17 @@ fn score(round: &Played) -> f64 {
 
 impl<'a> Table<'a> {
     fn new(tournament: &'a Tournament) -> Self {
-        let histories = tournament.scored_histories();
+        let mut histories = tournament.scored_histories();
+        let struck: Vec<bool> = (1..=histories.len() as u32).map(|n| tournament.struck_out(n)).collect();
+        for (i, history) in histories.iter_mut().enumerate() {
+            for round in history {
+                if let Played::Game { opponent, .. } = *round {
+                    if struck[i] || struck[opponent as usize - 1] {
+                        *round = Played::Bye(ByeKind::Zero);
+                    }
+                }
+            }
+        }
         let points: Vec<f64> = histories.iter().map(|h| h.iter().map(score).sum()).collect();
         let adjusted = histories
             .iter()

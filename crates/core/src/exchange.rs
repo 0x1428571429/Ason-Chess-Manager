@@ -1,6 +1,7 @@
 //! Getting data in and out, so no step is locked into this program: player
 //! lists as CSV, the whole event as a FIDE TRF report, tables as CSV.
 
+use std::collections::BTreeMap;
 use std::fmt::Write as _;
 
 use op_pairing::cell;
@@ -227,12 +228,13 @@ impl Tournament {
                 out.push('\n');
             }
         }
-        let mut standings = self.standings();
-        standings.sort_by_key(|s| s.number);
+        let standings: BTreeMap<u32, _> = self.standings().into_iter().map(|s| (s.number, s)).collect();
+        // Every game stays in the report, also those that count for nobody.
+        let scores = self.round_points();
         let histories = self.histories();
         for (i, p) in self.players.iter().enumerate() {
             let number = i as u32 + 1;
-            let row = standings.get(i);
+            let row = standings.get(&number);
             let history = &histories[i];
             let cut = |s: &str, n: usize| one_line(s).chars().take(n).collect::<String>();
             let _ = write!(
@@ -249,7 +251,7 @@ impl Tournament {
                 fed = cut(&p.federation, 3),
                 fide = p.fide_id.map_or(String::new(), |r| r.to_string()),
                 birth = cut(&p.birth, 10),
-                points = row.map_or(0.0, |r| r.points),
+                points = if self.struck_out(number) { scores[i].iter().sum() } else { row.map_or(0.0, |r| r.points) },
                 rank = row.map_or(number, |r| r.rank),
             );
             for (r, round) in history.iter().enumerate() {
