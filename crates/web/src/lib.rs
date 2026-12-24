@@ -47,6 +47,8 @@ enum Call {
     Organize { call: organize::Call },
     OrganizeRead { call: organize::Call },
     Save {},
+    TeamChange { index: usize, change: op_core::team::TeamChange },
+    TeamView { index: usize },
     Create { name: String, system: System, rounds: u32 },
     ImportTournament { text: String },
     PreviewTrf { text: String, points: Option<Points> },
@@ -126,6 +128,11 @@ enum Call {
     SetRanking { index: usize, scoring: Scoring, ranking: Ranking },
     DrawLots { index: usize, at: u64, seed: u64 },
     UndoLots { index: usize },
+    SetSwapLast { index: usize, on: bool },
+    SetTwoGames { index: usize, on: bool },
+    SetKnockout { index: usize, groups: u32, qualifiers: u32, games: u32 },
+    SetGroupPlaces { index: usize, group: u32, order: Vec<u32> },
+    DrawNumbers { index: usize, numbers: Vec<u32>, seed: u32 },
     StandingsAfter { index: usize, rounds: u32 },
     Explain { index: usize, number: u32, tie: usize, rounds: u32 },
     PairingExplain { index: usize, round: u32, board: usize, recompute: bool },
@@ -209,6 +216,8 @@ fn run(call: Call, all: &mut Vec<Tournament>) -> Result<Value, Error> {
             let lists = if call.wants_lists() { Some(ratings::lists()?) } else { None };
             return organize::run(all, call, lists.as_ref().and_then(|l| l.as_ref()));
         }
+        Call::TeamChange { index, change } => at(all, index)?.change_teams(change)?,
+        Call::TeamView { index } => return Ok(json!(at(all, index)?.team_view()?)),
         Call::PairAgain { index } => at(all, index)?.pair_again()?,
         Call::DeleteLastRound { index } => {
             at(all, index)?.delete_last_round();
@@ -256,6 +265,11 @@ fn run(call: Call, all: &mut Vec<Tournament>) -> Result<Value, Error> {
         }
         Call::DrawLots { index, at: time, seed } => at(all, index)?.draw_lots(time, seed),
         Call::UndoLots { index } => at(all, index)?.undo_lots(),
+        Call::SetSwapLast { index, on } => at(all, index)?.set_swap_last(on)?,
+        Call::SetTwoGames { index, on } => at(all, index)?.set_two_games(on)?,
+        Call::SetKnockout { index, groups, qualifiers, games } => at(all, index)?.set_knockout(groups, qualifiers, games)?,
+        Call::SetGroupPlaces { index, group, order } => at(all, index)?.set_group_places(group, &order)?,
+        Call::DrawNumbers { index, numbers, seed } => at(all, index)?.draw_numbers(&numbers, seed)?,
         Call::Checks { index, known } => return Ok(json!(at(all, index)?.checks(&known))),
         Call::StandingsAfter { index, rounds } => return Ok(json!(at(all, index)?.standings_after(rounds))),
         Call::Explain { index, number, tie, rounds } => return Ok(json!(at(all, index)?.explain(number, tie, rounds))),

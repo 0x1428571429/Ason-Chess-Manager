@@ -99,6 +99,9 @@ impl Tournament {
     /// Pairs the last round once more (or presets and all). Results are only
     /// given up on request, and never under a later round.
     pub fn repair_round(&mut self, round: u32, keep_presets: bool, discard_results: bool, at: &str) -> Result<(), Error> {
+        if self.teams.is_some() {
+            return Err(Error::TeamEvent);
+        }
         if round < self.rounds.len() as u32 {
             return Err(Error::LaterRounds);
         }
@@ -124,6 +127,9 @@ impl Tournament {
     /// Two rounds trade everything: pairings, results and absences (R60). A
     /// Swiss round can only move while neither has a result and none follows.
     pub fn swap_rounds(&mut self, a: u32, b: u32, at: &str) -> Result<(), Error> {
+        if self.teams.is_some() {
+            return Err(Error::TeamEvent);
+        }
         let (a, b) = (a.min(b), a.max(b));
         let paired = self.rounds.len() as u32;
         if a == 0 || a == b || b > paired {

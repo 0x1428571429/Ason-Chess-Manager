@@ -6,11 +6,6 @@ use op_pairing::{ByeKind, Color, Constraints, Float, Strength};
 use crate::{engine, Board, Bye, ByeType, Check, Error, GameResult, Round, Source, System, Tournament, PAIRING_RULES};
 
 impl Tournament {
-    pub fn round_robin_length(&self) -> u32 {
-        let players = self.players.len() as u32;
-        (players.saturating_sub(1) + players % 2) * self.cycles.max(1)
-    }
-
     fn unfinished(&self) -> bool {
         self.rounds.iter().flat_map(|r| &r.boards).any(|b| b.result.is_none())
     }
@@ -35,6 +30,12 @@ impl Tournament {
     pub fn pair_next_round(&mut self) -> Result<(), Error> {
         if self.cancelled {
             return Err(Error::Cancelled);
+        }
+        if self.teams.is_some() {
+            return self.pair_team_round();
+        }
+        if self.knockout.is_some() {
+            return self.pair_knockout_round();
         }
         if self.players.len() < 2 {
             return Err(Error::TooFewPlayers);
@@ -74,6 +75,7 @@ impl Tournament {
         self.rounds.push(round);
         self.note_forbidding();
         self.note_trace();
+        self.add_second_game();
         Ok(())
     }
 
@@ -85,6 +87,12 @@ impl Tournament {
             return Err(Error::Cancelled);
         }
         self.ready_to_pair()?;
+        if self.knockout.is_some() {
+            return Err(Error::SwissOnly);
+        }
+        if self.teams.is_some() {
+            return Err(Error::TeamEvent);
+        }
         if self.system == System::RoundRobin || self.rounds.len() as u32 >= self.rounds_planned {
             return Err(Error::AllRoundsPaired);
         }
@@ -106,6 +114,7 @@ impl Tournament {
             Bye { player, kind, source, note: String::new() }
         }));
         self.rounds.push(round);
+        self.add_second_game();
         Ok(())
     }
 
@@ -113,9 +122,25 @@ impl Tournament {
     /// the players in it, absences and byes, is kept for the next pairing
     /// (S02 R03); games, results and the allocated bye go.
     pub fn delete_last_round(&mut self) {
+        // The two games of a match go together.
+        if self.two_games && self.rounds.len() % 2 == 0 {
+            self.delete_one_round();
+        }
+        self.delete_one_round();
+        let paired = self.rounds.len() as u32;
+        if let Some(k) = self.knockout.as_deref_mut() {
+            k.stages.retain(|s| s.first < paired);
+        }
+    }
+
+    fn delete_one_round(&mut self) {
         let round = self.paired();
         let Some(popped) = self.rounds.pop() else { return };
         self.desk.forget_round(round);
+        if let Some(event) = self.teams.as_deref_mut() {
+            event.matches.truncate(self.rounds.len());
+            event.lineups.retain(|l| l.round != round || l.submitted);
+        }
         for bye in popped.byes {
             // A withdrawal and a late entry are derived from the player.
             if bye.source != Source::Arbiter || bye.kind == ByeType::Pairing {
@@ -140,31 +165,6 @@ impl Tournament {
         next.pair_next_round()?;
         *self = next;
         Ok(())
-    }
-
-    fn round_robin_round(&self) -> Round {
-        let players = self.players.len() as u32;
-        let cycle_length = players - 1 + players % 2;
-        let index = self.rounds.len() as u32;
-        let (cycle, step) = (index / cycle_length, index % cycle_length);
-        let mut round = Round::default();
-        for (white, black) in berger_round(players, step) {
-            let Some(black) = black else {
-                round.byes.push(Bye { player: white, kind: ByeType::Pairing, source: Source::Pairing, note: String::new() });
-                continue;
-            };
-            // Every second cycle swaps the colours.
-            let (white, black) = if cycle % 2 == 0 { (white, black) } else { (black, white) };
-            let gone = |n: u32| self.absence(n).is_some();
-            let result = match (gone(white), gone(black)) {
-                (false, false) => None,
-                (false, true) => Some(GameResult::WhiteForfeitWin),
-                (true, false) => Some(GameResult::BlackForfeitWin),
-                (true, true) => Some(GameResult::DoubleForfeit),
-            };
-            round.boards.push(Board { white, black, result, manual: false, verified: None });
-        }
-        round
     }
 
     /// Virtual points in halves for rounds 1 to `through` (C.04.7): the first
@@ -228,13 +228,14 @@ impl Tournament {
             return Ok((Round { byes: absent, ..Round::default() }, false));
         }
         let mut constraints = self.constraints(out, true);
-        let history = self.histories();
+        let history = if self.two_games { self.match_histories() } else { self.histories() };
+        let planned = if self.two_games { self.rounds_planned.div_ceil(2) } else { self.rounds_planned };
         let first = if self.black_first { Color::Black } else { Color::White };
-        let mut answer = engine::pair_next(&history, &constraints, self.rounds_planned, first);
+        let mut answer = engine::pair_next(&history, &constraints, planned, first);
         let mut dropped = false;
         if matches!(answer, Err(op_pairing::Error::NoValidPairing(_))) && !self.club_groups_in(self.rounds.len() as u32 + 1).is_empty() {
             constraints = self.constraints(constraints.absent, false);
-            answer = engine::pair_next(&history, &constraints, self.rounds_planned, first);
+            answer = engine::pair_next(&history, &constraints, planned, first);
             dropped = answer.is_ok();
         }
         let pairs = answer
@@ -286,7 +287,7 @@ impl Tournament {
 }
 
 /// One round of the Berger table as (white, black); `None` is the free round.
-fn berger_round(players: u32, round: u32) -> Vec<(u32, Option<u32>)> {
+pub(crate) fn berger_round(players: u32, round: u32) -> Vec<(u32, Option<u32>)> {
     let size = players + players % 2;
     let cycle = size - 1;
     // The player paired with the fixed last number moves by half a cycle each round.

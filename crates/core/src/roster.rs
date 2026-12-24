@@ -29,14 +29,17 @@ impl Tournament {
         rate_special: bool,
     ) -> Result<(), Error> {
         // Only a number newly typed is held to what the field allows.
-        if self.system == System::Swiss && rounds != self.rounds_planned && self.players.len() >= 2 && rounds > self.most_rounds() {
+        let teams = self.teams.as_deref().map(|e| e.teams.len());
+        let most = if teams.is_some() { self.most_team_rounds() } else { self.most_rounds() };
+        if self.system == System::Swiss && rounds != self.rounds_planned && teams.unwrap_or(self.players.len()) >= 2 && rounds > most * if self.two_games { 2 } else { 1 } {
             return Err(Error::TooManyRounds);
         }
         self.rate_special = rate_special;
         self.info = info;
+        let rounds = if self.two_games { rounds + rounds % 2 } else { rounds };
         self.rounds_planned = rounds.max(self.rounds.len() as u32);
         if self.rounds.is_empty() {
-            self.cycles = cycles.clamp(1, 4);
+            self.cycles = cycles.clamp(1, 30);
         }
         self.protect_club = protect_club;
         self.accelerated = accelerated;
@@ -56,8 +59,17 @@ impl Tournament {
             return Err(Error::AlreadyStarted);
         }
         self.system = system;
+        self.knockout = None;
+        if system != System::Swiss && self.two_games {
+            self.two_games = false;
+            self.rounds_planned = self.rounds_planned.div_ceil(2);
+        }
+        self.swap_last = system == System::RoundRobin;
         if system == System::RoundRobin {
-            self.rounds_planned = self.round_robin_length();
+            self.rounds_planned = match &self.teams {
+                Some(_) => self.most_team_rounds() * self.cycles.max(1),
+                None => self.round_robin_length(),
+            };
         }
         Ok(())
     }
@@ -156,6 +168,7 @@ impl Tournament {
             .map(|n| if n == number { 0 } else { n - u32::from(n > number) })
             .collect();
         self.desk.renumber(&to);
+        self.renumber_teams(&to);
         Ok(())
     }
 }

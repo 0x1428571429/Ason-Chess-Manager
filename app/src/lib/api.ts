@@ -121,6 +121,8 @@ export interface CategoryView {
 export type RoundState = 'notPaired' | 'draft' | 'reviewed' | 'published' | 'complete';
 
 export interface Tournament {
+  /** A team event (S15). */
+  teams?: import('./team').TeamEvent;
   categories?: Categories;
   /** What the shelf (S14) knows an event by and how it stands. */
   id?: string; archived?: boolean; trashed?: number | null; group?: string; format?: number;
@@ -129,7 +131,9 @@ export interface Tournament {
   arrangement: Arrangement;
   roundStates?: RoundState[];
   relaxedByRound?: number[];
-  name: string; info: Info; system: System; roundsPlanned: number; colourDrawn?: boolean; blackFirst?: boolean; accelerationPoints?: number[][]; cycles: number; protectClub: boolean; accelerated: boolean; rateSpecial: boolean;
+  name: string; info: Info; system: System; roundsPlanned: number; colourDrawn?: boolean; blackFirst?: boolean; accelerationPoints?: number[][]; cycles: number; swapLast?: boolean; twoGames?: boolean; matchPoints?: number[];
+  knockout?: { groups: number; qualifiers: number; games: number; stages: unknown[] };
+  knockoutView?: import('./knockout').KnockoutView; protectClub: boolean; accelerated: boolean; rateSpecial: boolean;
   tieBreaks: TieBreak[]; tieBreakList: TieBreak[]; droppedTieBreaks: TieBreak[];
   scoring: Scoring; ranking: Ranking; lots?: { at: number; groups: number[][] } | null;
   players: Player[]; rounds: Round[]; standings: Standing[]; cancelled: boolean;

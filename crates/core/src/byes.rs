@@ -280,6 +280,9 @@ impl Tournament {
         repair: Repair,
         overrule: bool,
     ) -> Result<(), Error> {
+        if self.teams.is_some() {
+            return Err(Error::TeamEvent);
+        }
         self.player(number)?;
         let round = self.paired();
         let seat = |b: &Board| b.white == number || b.black == number;

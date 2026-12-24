@@ -4,6 +4,7 @@ mod download;
 mod files;
 mod live;
 mod organize;
+mod team;
 mod pgn;
 mod printing;
 mod qr;
@@ -217,6 +218,31 @@ fn set_ranking(store: State<Store>, index: usize, scoring: Scoring, ranking: Ran
 }
 
 #[tauri::command(async)]
+fn set_swap_last(store: State<Store>, index: usize, on: bool) -> Reply {
+    store.edit(index, |t| t.set_swap_last(on))
+}
+
+#[tauri::command(async)]
+fn set_two_games(store: State<Store>, index: usize, on: bool) -> Reply {
+    store.edit(index, |t| t.set_two_games(on))
+}
+
+#[tauri::command(async)]
+fn set_knockout(store: State<Store>, index: usize, groups: u32, qualifiers: u32, games: u32) -> Reply {
+    store.edit(index, |t| t.set_knockout(groups, qualifiers, games))
+}
+
+#[tauri::command(async)]
+fn set_group_places(store: State<Store>, index: usize, group: u32, order: Vec<u32>) -> Reply {
+    store.edit(index, |t| t.set_group_places(group, &order))
+}
+
+#[tauri::command(async)]
+fn draw_numbers(store: State<Store>, index: usize, numbers: Vec<u32>, seed: u32) -> Reply {
+    store.edit(index, |t| t.draw_numbers(&numbers, seed))
+}
+
+#[tauri::command(async)]
 fn draw_lots(store: State<Store>, index: usize, at: u64, seed: u64) -> Reply {
     store.edit(index, |t| {
         t.draw_lots(at, seed);
@@ -324,6 +350,8 @@ fn main() {
             delete_tournament,
             organize::organize,
             organize::organize_read,
+            team::team_change,
+            team::team_view,
             rounds::set_result,
             rounds::record_result,
             changes,
@@ -342,6 +370,11 @@ fn main() {
             rounds::category_view,
             set_ranking,
             draw_lots,
+            set_swap_last,
+            draw_numbers,
+            set_two_games,
+            set_knockout,
+            set_group_places,
             undo_lots,
             standings_after,
             rounds::checks,

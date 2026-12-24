@@ -3,6 +3,8 @@ import { invoke, points, type Detail, type Standing, type TieBreak, type Tournam
 import type { Translate } from '../lib/i18n';
 import { label, nameKey, params } from '../lib/ties';
 import { CrossTable } from './CrossTable';
+import { GroupTables } from './Knockout';
+import { MatchPoints } from './DoubleSwiss';
 import { useCategoryView } from '../lib/categories';
 import { PrizeList } from './PrizeList';
 import { Statistics } from './Statistics';
@@ -138,6 +140,8 @@ export function Standings({ t, index, tournament, run, exportFile, onPrint, onCs
       )}
       {adjourned > 0 && <p className="hint">{t('adjournedNote', adjourned)}</p>}
       {tournament.droppedTieBreaks.length > 0 && <p className="hint">{t('droppedNote', tournament.droppedTieBreaks.map(label).join(', '))}</p>}
+      <MatchPoints t={t} tournament={tournament} />
+      <GroupTables {...{ t, index, tournament, run }} />
       <table>
         <thead>
           <tr>

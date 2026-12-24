@@ -69,6 +69,11 @@ impl Tournament {
             System::Swiss => "Individual: Swiss-System (Dutch)",
             System::RoundRobin => "Individual: Round-Robin",
         };
+        let kind = match (self.teams.is_some(), self.system) {
+            (true, System::Swiss) => "Team: Swiss-System (Dutch)",
+            (true, System::RoundRobin) => "Team: Round-Robin",
+            _ => kind,
+        };
         record(&mut out, "092", kind);
         match (info.arbiter.trim(), info.arbiter_fide_id.trim()) {
             (name, "") => record(&mut out, "102", name),
@@ -88,6 +93,7 @@ impl Tournament {
             Version::Trf26 => self.write_2026(&mut out),
         }
         self.write_players(&mut out, filing);
+        self.write_trf_teams(&mut out);
         out
     }
 

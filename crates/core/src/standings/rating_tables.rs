@@ -3,7 +3,7 @@
 use std::cmp::Ordering;
 
 /// FIDE Rating Regulations, table 8.1.1: fractional score to rating difference.
-pub(super) fn rating_difference(fraction: f64) -> f64 {
+pub(crate) fn rating_difference(fraction: f64) -> f64 {
     const DP: [u16; 51] = [
         0, 7, 14, 21, 29, 36, 43, 50, 57, 65, 72, 80, 87, 95, 102, 110, 117, 125, 133, 141, 149, 158, 166, 175, 184,
         193, 202, 211, 220, 230, 240, 251, 262, 273, 284, 296, 309, 322, 336, 351, 366, 383, 401, 422, 444, 470,

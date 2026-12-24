@@ -11,6 +11,7 @@ mod values;
 use serde::Serialize;
 
 use crate::{System, Tournament};
+pub(crate) use rating_tables::rating_difference;
 use placing::drawn_last_round;
 use table::Table;
 
@@ -155,11 +156,14 @@ impl Tournament {
         let mut groups: Vec<Vec<u32>> = Vec::new();
         let mut i = 0;
         let order = self.tie_break_list();
+        let matches = self.ranked_first();
+        let mp = |number: u32| matches.get(number as usize - 1).copied();
         while i < table.len() {
             let mut j = i + 1;
             while j < table.len()
                 && table[j].tied
                 && table[j].points == table[i].points
+                && mp(table[j].number) == mp(table[i].number)
                 && table[j].values[..order.len()] == table[i].values[..]
             {
                 j += 1;

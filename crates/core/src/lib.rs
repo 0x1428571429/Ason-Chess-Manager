@@ -3,7 +3,6 @@
 
 use std::collections::BTreeMap;
 
-use op_pairing::Outcome;
 use serde::{Deserialize, Serialize};
 
 pub mod adjust;
@@ -17,7 +16,10 @@ pub mod stats;
 pub mod numbers;
 mod pairing;
 mod results;
+mod robin;
 mod roster;
+pub mod knockout;
+mod double;
 mod round_state;
 mod pairing_trace;
 mod form;
@@ -30,6 +32,7 @@ mod publish;
 pub mod ratings;
 pub mod reports;
 pub mod standings;
+pub mod team;
 pub mod trf;
 mod view;
 pub use pairing_trace::{set_recording, Candidate, Explanation, Manual, Side, PairingTrace, ScoreGroup, Seen, TraceBoard, TraceBye, WhyNot};
@@ -58,47 +61,8 @@ pub enum System {
     RoundRobin,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub enum GameResult {
-    WhiteWins,
-    Draw,
-    BlackWins,
-    /// 1F:0F, black did not play.
-    WhiteForfeitWin,
-    /// 0F:1F, white did not play.
-    BlackForfeitWin,
-    DoubleForfeit,
-    /// Played but not rated: the game ended before both sides had moved.
-    WhiteWinUnrated,
-    DrawUnrated,
-    BlackWinUnrated,
-    /// Played, and the arbiter gave white half a point and black nothing.
-    HalfZero,
-    ZeroHalf,
-    /// Played, and neither side scores. Not the same as two players absent.
-    ZeroZero,
-    /// To be finished later: a draw for pairing, nothing yet in the standings.
-    Adjourned,
-}
-
-impl GameResult {
-    pub fn forfeit(self) -> bool {
-        matches!(self, Self::WhiteForfeitWin | Self::BlackForfeitWin | Self::DoubleForfeit)
-    }
-
-    fn outcome(self, white: bool) -> Outcome {
-        match self {
-            Self::Draw | Self::DrawUnrated | Self::Adjourned => Outcome::Draw,
-            Self::DoubleForfeit | Self::ZeroZero => Outcome::Loss,
-            Self::HalfZero if white => Outcome::Draw,
-            Self::ZeroHalf if !white => Outcome::Draw,
-            Self::WhiteWins | Self::WhiteForfeitWin | Self::WhiteWinUnrated if white => Outcome::Win,
-            Self::BlackWins | Self::BlackForfeitWin | Self::BlackWinUnrated if !white => Outcome::Win,
-            _ => Outcome::Loss,
-        }
-    }
-}
+mod result_kind;
+pub use result_kind::GameResult;
 
 /// A bye a player is given in a round without sitting at a board.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -355,6 +319,18 @@ pub struct Tournament {
     /// Which rating the event is played on, and the lists it was taken from.
     #[serde(skip_serializing_if = "ratings::RatingRules::is_default")]
     pub rating_rules: ratings::RatingRules,
+    /// See `robin.rs`; off for events saved before it.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub swap_last: bool,
+    /// A double Swiss: see `double.rs`.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub two_games: bool,
+    /// Groups and a bracket, or a bracket alone: see `knockout.rs`.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub knockout: Option<Box<knockout::Knockout>>,
+    /// Teams, lineups and matches of a team event (S15).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub teams: Option<Box<team::TeamEvent>>,
 }
 
 /// One line of the arbiter's pairing checklist.
@@ -452,6 +428,21 @@ pub enum Error {
     NewerFormat,
     /// The name typed to delete for good does not match.
     NotConfirmed,
+    /// A lineup puts a player above one who stands higher in the team.
+    LineupOrder,
+    /// A lineup names someone who is not in the team, is away or sits twice.
+    LineupPlayer,
+    /// The board order is fixed once round 1 is paired.
+    OrderLocked,
+    TooFewTeams,
+    /// Drawn numbers that are not one each, from 1 up.
+    BadDraw,
+    /// Groups and qualifiers that the players cannot fill.
+    BadGroups,
+    /// Places in a group are level and decide who goes through.
+    GroupTie,
+    /// Boards of a team event are changed through the lineups.
+    TeamEvent,
 }
 
 impl Tournament {
@@ -461,6 +452,7 @@ impl Tournament {
             system,
             rounds_planned,
             cycles: 1,
+            swap_last: system == System::RoundRobin,
             ..Tournament::default()
         }
     }

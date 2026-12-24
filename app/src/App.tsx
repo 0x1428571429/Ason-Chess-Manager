@@ -17,12 +17,11 @@ import { Prefs } from './views/Prefs';
 import { actionOf, chordOf, keyOf, loadBindings } from './lib/shortcuts';
 import { Absences } from './views/Absences';
 import { GearIcon, PlusIcon, RedoIcon, SidebarIcon, UndoIcon } from './components/icons';
-import { Players } from './views/Players';
-import { Rounds } from './views/Rounds';
+import { Players, Rounds, Standings } from './views/team/Tabs';
 import { StatusBar } from './views/StatusBar';
 import { markPrinted, pairingsKey } from './lib/cycle';
 import { keepPairingTime } from './lib/timing';
-import { Standings, type RankingView } from './views/Standings';
+import type { RankingView } from './views/Standings';
 import { PlayerCard } from './views/PlayerCard';
 import { Settings } from './views/Settings';
 import { Invite } from './views/Invite';
@@ -185,7 +184,7 @@ export function App() {
   }, [tournament, index, proceed, pairNow]);
 
   // A Swiss round is asked about first; a round robin has nothing to ask.
-  const ask = useCallback(() => (options.current = undefined, tournament?.system === 'swiss' && !tournament.cancelled && !pairingBlock(tournament.rounds.filter((r) => !r.partial)) ? setAsking(true) : void pair()), [tournament, pair]);
+  const ask = useCallback(() => (options.current = undefined, tournament?.system === 'swiss' && !tournament.teams && !tournament.cancelled && !pairingBlock(tournament.rounds.filter((r) => !r.partial)) ? setAsking(true) : void pair()), [tournament, pair]);
 
   const enterResults = useCallback((start?: { round: number; missing: boolean; board?: number }) => {
     if (!tournament?.rounds.length) { setError('noRoundsYet'); return; }

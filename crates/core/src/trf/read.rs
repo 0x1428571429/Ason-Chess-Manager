@@ -87,6 +87,7 @@ pub fn read(text: &str, told: Option<Points>) -> Result<Report, TrfError> {
     let mut notes: Vec<String> = Vec::new();
     let mut warnings = Vec::new();
     let mut unknown = BTreeSet::new();
+    let mut teams: Vec<String> = Vec::new();
     let mut version = "TRF16";
     // What the report says outright about the scoring.
     let (mut explicit, mut pab) = (false, None::<u8>);
@@ -180,6 +181,9 @@ pub fn read(text: &str, told: Option<Points>) -> Result<Report, TrfError> {
                 }
             }
             "013" | "310" | "362" => {
+                if code == "013" {
+                    teams.push(line.to_owned());
+                }
                 if !warnings.contains(&Warning::Teams) {
                     warnings.push(Warning::Teams);
                 }
@@ -226,6 +230,9 @@ pub fn read(text: &str, told: Option<Points>) -> Result<Report, TrfError> {
             return Err(bad(r.at));
         }
     }
+    // Rounds that come from elsewhere were paired in the table's own order.
+    t.swap_last = false;
+    t.read_trf_teams(&teams);
     t.rounds_planned = t.rounds_planned.max(t.rounds.len() as u32);
     if records.is_empty() && t.rounds_planned == 0 && !t.info.round_dates.is_empty() {
         t.rounds_planned = t.info.round_dates.split(',').count() as u32;
