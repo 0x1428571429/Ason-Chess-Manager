@@ -3,7 +3,7 @@
 import { readFileSync } from 'node:fs';
 import { expect, test, type Download, type Page } from '@playwright/test';
 import { loadCore } from '../src/lib/core';
-import { event, open } from './event';
+import { event, open, confirmPair } from './event';
 
 const wasm = readFileSync(new URL('../src/demo/op_web.wasm', import.meta.url));
 
@@ -125,10 +125,11 @@ test('S05-T08: when the engine finds no pairing, try again, pair by hand or keep
   // Two players who are not to meet: a club alone is let go when nothing else pairs (S10 2.1).
   await open(page, await made(['Sample Ana', 'Sample Ben'], 0, true));
   await page.keyboard.press('F6');
+  await confirmPair(page);
   await page.getByRole('alertdialog').getByRole('button', { name: '继续编排' }).click();
   const failed = page.getByRole('alertdialog', { name: '引擎没能生成本轮配对' });
   // The engine's own sentence, not the app's words for a failure it cannot quote.
-  await expect(failed).toContainText('引擎没能生成本轮配对：The players could not be simultaneously matched while satisfying all absolute criteria。可以检查缺席名单后重试');
+  await expect(failed).toContainText('按现有规则找不到合法编排。可能原因：禁止配对过多。');
   await expect(failed).not.toContainText('没有符合规则的对阵');
   const download = page.waitForEvent('download');
   await failed.getByRole('button', { name: '导出诊断文件' }).click();

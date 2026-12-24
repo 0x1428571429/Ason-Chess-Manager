@@ -65,3 +65,11 @@ export async function key(page: Page, code: string, sent: string, virtual: numbe
   await cdp.send('Input.dispatchKeyEvent', { type: 'keyUp', ...common });
   await cdp.detach();
 }
+
+/** Answers the pairing window (S10) with what it proposes. */
+export async function confirmPair(page: Page) {
+  // Missing or adjourned results are said at once, with no window before them.
+  await expect(page.getByRole('alertdialog').first()).toBeVisible();
+  const answer = page.getByRole('button', { name: '编排 (Enter)' });
+  if (await answer.count()) await answer.click();
+}

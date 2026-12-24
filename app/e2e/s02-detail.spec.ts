@@ -2,7 +2,7 @@
 // eleven players, a Swiss of nine rounds, two half-point byes each.
 import { expect, test, type Page } from '@playwright/test';
 import type { Tournament } from '../src/lib/api';
-import { event, open } from './event';
+import { event, open, confirmPair } from './event';
 import { at, fx, json } from './fx';
 
 /** FX-03 with `rounds` rounds paired and played, `rules` changed, 5 named 张三. */
@@ -121,6 +121,7 @@ test('S02-N06: counted games stand and the rest go to the opponents', async ({ p
   await expect.poll(async () => (await kept(page)).players[2].withdrawnFromRound).toBe(4);
   for (let round = 4; round <= 7; round++) {
     await page.keyboard.press('F6');
+    await confirmPair(page);
     await question(page).getByRole('button', { name: '直接编排' }).click();
     await expect.poll(async () => (await kept(page)).rounds.length).toBe(round);
     const board = (await kept(page)).rounds[round - 1].boards.find((b) => b.white === 3 || b.black === 3)!;

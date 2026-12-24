@@ -1,6 +1,6 @@
 // Result entry spec (S01), section 12: the [W] cases.
 import { expect, test, type Page } from '@playwright/test';
-import { entry, event, f7, focused, key, now, open, progress, result, row } from './event';
+import { entry, event, f7, focused, key, now, open, progress, result, row, confirmPair } from './event';
 
 test('T01–T14: a round entered from the keyboard', async ({ page }) => {
   await open(page, await event());
@@ -128,6 +128,7 @@ test('T17, T24: an adjourned game lets the next round be paired, not the one aft
   await f7(page);
   for (const digit of ['1', '1', '7', '1', '1']) await page.keyboard.press(digit);
   await page.keyboard.press('F6');
+  await confirmPair(page);
   // The checks say how the adjourned game counts (S06).
   await page.getByRole('alertdialog').getByRole('button', { name: '继续编排' }).click();
   await pairAnyway();
@@ -311,6 +312,7 @@ test('T35: asked for, a missing check is pointed out before pairing, and can be 
   await page.keyboard.press('Escape');
   await expect(entry(page)).toBeHidden();
   await page.keyboard.press('F6');
+  await confirmPair(page);
   const ask = page.getByRole('alertdialog');
   await expect(ask.locator('p')).toHaveText('第 1 轮还有 5 台未复核。');
   await ask.getByRole('button', { name: '直接编排' }).click();

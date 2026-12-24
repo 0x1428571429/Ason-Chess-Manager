@@ -39,6 +39,9 @@ impl Tournament {
         if self.players.len() < 2 {
             return Err(Error::TooFewPlayers);
         }
+        if self.system == System::Swiss && self.rounds.last().is_some_and(|r| r.partial) {
+            return self.pair_rest();
+        }
         self.ready_to_pair()?;
         if self.system == System::RoundRobin {
             self.rounds_planned = self.round_robin_length();
@@ -47,7 +50,7 @@ impl Tournament {
             return Err(Error::AllRoundsPaired);
         }
         if self.rounds.is_empty() {
-            self.accelerated_group = self.players.len().div_ceil(4) as u32 * 2;
+            self.accelerated_group = self.desk.group_a.unwrap_or_else(|| self.default_group());
             if self.system == System::Swiss {
                 self.pairing_rules = PAIRING_RULES.to_owned();
             }
@@ -57,7 +60,7 @@ impl Tournament {
         let round = match self.system {
             System::RoundRobin => self.round_robin_round(),
             System::Swiss => {
-                let round = self.pair_around_presets();
+                let round = self.pair_top();
                 // Not having checked in is asked again if this round is undone.
                 self.players.iter_mut().zip(asked).for_each(|(p, asked)| p.requested = asked);
                 round?
@@ -169,7 +172,12 @@ impl Tournament {
         // A whole virtual point is worth a win, a half one half of that (C.04.7).
         let win = u32::from(self.scoring.win);
         let points: Vec<u32> = (1..=through)
-            .map(|r| if r <= accelerated.div_ceil(2) { win } else if r <= accelerated { win / 2 } else { 0 })
+            .map(|r| match self.desk.acceleration_stopped {
+                Some(stopped) if r >= stopped => 0,
+                _ if r <= accelerated.div_ceil(2) => win,
+                _ if r <= accelerated => win / 2,
+                _ => 0,
+            })
             .collect();
         let group = self.accelerated_group as usize;
         (0..self.players.len()).map(|i| if i < group { points.clone() } else { Vec::new() }).collect()

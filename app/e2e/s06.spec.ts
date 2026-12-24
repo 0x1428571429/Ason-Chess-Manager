@@ -1,7 +1,7 @@
 // The checks before pairing (S06, section 2), on FX-02 with four players renamed.
 import { expect, test, type Page } from '@playwright/test';
 import type { GameResult, Tournament } from '../src/lib/api';
-import { open } from './event';
+import { open, confirmPair } from './event';
 import { at, fx, json } from './fx';
 
 const NAMES = ['张三', '张珊', '王五', '李四'];
@@ -23,6 +23,7 @@ async function start(page: Page, t: Tournament, { prepare, stored = {} }: { prep
   prepare?.(made);
   await open(page, made, stored);
   await page.keyboard.press('F6');
+  await confirmPair(page);
 }
 const panel = (page: Page) => page.getByRole('alertdialog', { name: /^编排第 \d+ 轮前检查$/ });
 const line = (page: Page, id: string) => panel(page).locator(`[data-check="${id}"]`);
@@ -128,6 +129,7 @@ for (const [numbers, times] of [[[7, 8, 9, 10, 11], 1], [[1, 8, 9, 10, 11], 0]] 
   test(`S06-E04 the five lowest have ${times ? 'all' : 'not all'} had the bye`, async ({ page }) => {
     await open(page, await byes([...numbers]), ALWAYS);
     await page.keyboard.press('F6');
+    await confirmPair(page);
     await expect(line(page, 'odd_players')).toHaveCount(1);
     await expect(line(page, 'pab_candidates')).toHaveCount(times);
     if (times) await expect(words(page, 'pab_candidates')).toHaveText('所有低分棋手都已轮空过，编排会放宽条件。');
@@ -175,6 +177,7 @@ test('S06-N04 pairings not printed are mentioned until they are', async ({ page 
   await center.getByRole('button', { name: '打印', exact: true }).click();
   await expect(center).toHaveCount(0);
   await page.keyboard.press('F6');
+  await confirmPair(page);
   await expect(panel(page)).toBeVisible();
   await expect(line(page, 'unprinted_prev')).toHaveCount(0);
 });

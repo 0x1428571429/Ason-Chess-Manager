@@ -34,6 +34,21 @@ pub struct Desk {
     pub club_rounds: Option<u32>,
     /// The warning about forbidding in a rated event has been answered.
     pub warned: bool,
+    /// What `protect_club` keeps apart by: "club" (also when empty), "federation" or "group".
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub avoid_by: String,
+    /// The forbidden pairs are kept but not used.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub forbidden_off: bool,
+    /// First round paired without virtual points, once acceleration is off.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub acceleration_stopped: Option<u32>,
+    /// A group A of another size than C.04.7's.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub group_a: Option<u32>,
+    /// Tables to pair now; only during a pairing.
+    #[serde(skip)]
+    pub split: u32,
     /// Boards and byes set before a round is paired.
     pub presets: BTreeMap<u32, Preset>,
     /// What the engine answered, black 0 for a bye.
@@ -96,6 +111,8 @@ pub enum Action {
     Renumber,
     /// Late entries took the numbers their ratings give them.
     LateEntry,
+    /// Accelerated pairings were switched off during the accelerated rounds.
+    AccelerationStopped,
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]

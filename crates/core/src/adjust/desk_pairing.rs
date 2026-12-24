@@ -18,7 +18,8 @@ impl Tournament {
 
     /// Forbidden pairs and tags, without the clubs.
     pub(crate) fn kept_apart(&self, round: u32) -> Vec<Vec<u32>> {
-        let mut groups: Vec<Vec<u32>> = self.desk.forbidden.iter().map(|p| p.to_vec()).collect();
+        let pairs = self.desk.forbidden.iter().filter(|_| !self.desk.forbidden_off);
+        let mut groups: Vec<Vec<u32>> = pairs.map(|p| p.to_vec()).collect();
         groups.extend(self.tag_groups(round));
         groups
     }
@@ -40,8 +41,13 @@ impl Tournament {
         let mut clubs: BTreeMap<&str, Vec<u32>> = BTreeMap::new();
         if self.clubs_apart(round) {
             for (number, player) in (1..).zip(&self.players) {
-                if !player.club.is_empty() {
-                    clubs.entry(&player.club).or_default().push(number);
+                let shared = match self.desk.avoid_by() {
+                    "federation" => &player.federation,
+                    "group" => &player.group,
+                    _ => &player.club,
+                };
+                if !shared.is_empty() {
+                    clubs.entry(shared).or_default().push(number);
                 }
             }
         }

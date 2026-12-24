@@ -13,18 +13,30 @@ if (asked) localStorage.setItem('language', asked);
 const chinese = resolveLanguage(asked ?? navigator.language).startsWith('zh');
 const KEY = `open-pairing-demo-${chinese ? 'zh' : 'en'}`;
 
-const worker = new Worker(new URL('./web.worker.ts', import.meta.url), { type: 'module' });
+let worker: Worker;
 const waiting = new Map<number, (reply: FromCore) => void>();
-worker.onmessage = ({ data }: MessageEvent<FromCore>) => {
-  waiting.get(data.id)?.(data);
-  waiting.delete(data.id);
-};
-// A reload, or the big screen in its own tab, carries on where this left off.
-const saved = sessionStorage.getItem(KEY);
-worker.postMessage({ start: {
-  wasm: new URL(url, location.href).href,
-  all: saved ? JSON.parse(saved) : samples(chinese ? 'zh' : 'en'),
-} } satisfies ToCore);
+function start() {
+  worker = new Worker(new URL('./web.worker.ts', import.meta.url), { type: 'module' });
+  worker.onmessage = ({ data }: MessageEvent<FromCore>) => {
+    waiting.get(data.id)?.(data);
+    waiting.delete(data.id);
+  };
+  // A reload, or the big screen in its own tab, carries on where this left off.
+  const saved = sessionStorage.getItem(KEY);
+  worker.postMessage({ start: {
+    wasm: new URL(url, location.href).href,
+    all: saved ? JSON.parse(saved) : samples(chinese ? 'zh' : 'en'),
+  } } satisfies ToCore);
+}
+start();
+
+/** The engine cannot be told to stop, so the worker it runs in is ended. */
+function cancel() {
+  worker.terminate();
+  for (const [id, reply] of waiting) reply({ id, error: 'pairingStopped' });
+  waiting.clear();
+  start();
+}
 
 /** Game scores can outgrow what the tab may store; then all but them is kept. */
 function keep(saved: unknown) {
@@ -52,6 +64,7 @@ function ask<T>(request: object, save = false): Promise<T> {
 export async function invoke<T>(command: string, args: Record<string, unknown> = {}): Promise<T> {
   // Stands in, in tests, for a file that cannot be written.
   if ((command === 'record_result' || command === 'set_absences') && '__WRITE_ERROR__' in window) throw window.__WRITE_ERROR__;
+  if (command === 'cancel_pair') return cancel() as T;
   return answer<T>(command, args, (name, rest) => {
     // The demo has no file of its own, and no second copy of it.
     if (name === 'save_status') return Promise.resolve({ readOnly: false, unsaved: false, damaged: null, backup: null, backupFailed: false, savedAt: 0 } as never);
@@ -59,6 +72,6 @@ export async function invoke<T>(command: string, args: Record<string, unknown> =
     if (name === 'export') return ask({ export: rest });
     // A recorded result is stored with the `list` that follows it shortly.
     return ask({ [name]: rest }, !['record_result', 'entered_names', 'number_changes', 'report', 'pgn_preview', 'pgn_view', 'check_adjust', 'verify_round',
-      'rating_query', 'rating_manage', 'rating_import', 'shelf_read', 'category_view'].includes(name));
+      'rating_query', 'rating_manage', 'rating_import', 'shelf_read', 'category_view', 'pair_preview', 'pair_conflicts'].includes(name));
   });
 }

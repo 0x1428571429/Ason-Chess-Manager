@@ -11,7 +11,7 @@ export type FromApp = { id: number; value?: unknown; error?: string };
 /** Commands that leave the data as it was. */
 const READS = new Set(['list', 'changes', 'qr_code', 'preview_trf', 'trf_check', 'engine_says', 'check_adjust',
   'verify_round', 'checks', 'checklist', 'pgn_preview', 'pgn_view', 'standings_after', 'explain', 'player_card',
-  'statistics', 'report', 'export', 'entered_names', 'number_changes', 'rating_query', 'shelf_read', 'category_view']);
+  'statistics', 'report', 'export', 'entered_names', 'number_changes', 'rating_query', 'shelf_read', 'category_view', 'pair_preview', 'pair_conflicts']);
 /** How soon a write that failed is tried again. */
 const RETRY = 5000;
 

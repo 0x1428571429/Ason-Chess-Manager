@@ -35,7 +35,7 @@ export interface CardStyle { template: string; headline: string; note: string; a
 export interface Board { white: number; black: number; result: GameResult | null; manual: boolean; verified?: boolean }
 /** An imported score; its text stays in the core until it is opened. */
 export interface ScoreMark { white: number; black: number; result: string }
-export interface Round { games?: Record<string, ScoreMark>; vacated?: number[]; boards: Board[]; byes: { player: number; kind: ByeType; source?: 'pairing' | 'arbiter' | 'withdrawal' | 'lateEntry'; note?: string }[] }
+export interface Round { partial?: boolean; games?: Record<string, ScoreMark>; vacated?: number[]; boards: Board[]; byes: { player: number; kind: ByeType; source?: 'pairing' | 'arbiter' | 'withdrawal' | 'lateEntry'; note?: string }[] }
 export interface ByeRules {
   pabPoints: 'win' | 'draw' | 'loss'; halfAllowed: boolean; halfMax: number; halfClosed: number;
   fullAllowed: boolean; lateHalf: boolean; lateHalfMax: number;
@@ -65,7 +65,7 @@ export interface Change {
 }
 export interface TagRule { tag: string; rounds: number }
 export interface Desk {
-  casual: boolean; forbidden: [number, number][]; avoidTags: boolean; tagRules: TagRule[]; clubRounds: number | null; warned: boolean;
+  casual: boolean; forbidden: [number, number][]; avoidTags: boolean; tagRules: TagRule[]; clubRounds: number | null; warned: boolean; forbiddenOff?: boolean;
   presets: Record<string, { boards: [number, number][]; byes: number[] }>;
   engine: Record<string, [number, number][]>; published: number[]; log: Change[];
 }
@@ -122,7 +122,7 @@ export interface Tournament {
   ratingRules?: { kind: 'standard' | 'rapid' | 'blitz'; version: string; standardFallback: boolean };
   desk: Desk;
   arrangement: Arrangement;
-  name: string; info: Info; system: System; roundsPlanned: number; cycles: number; protectClub: boolean; accelerated: boolean; rateSpecial: boolean;
+  name: string; info: Info; system: System; roundsPlanned: number; colourDrawn?: boolean; blackFirst?: boolean; accelerationPoints?: number[][]; cycles: number; protectClub: boolean; accelerated: boolean; rateSpecial: boolean;
   tieBreaks: TieBreak[]; tieBreakList: TieBreak[]; droppedTieBreaks: TieBreak[];
   scoring: Scoring; ranking: Ranking; lots?: { at: number; groups: number[][] } | null;
   players: Player[]; rounds: Round[]; standings: Standing[]; cancelled: boolean;
@@ -165,3 +165,15 @@ export interface Statistics {
   games: number; whiteWins: number; draws: number; blackWins: number; forfeits: number;
   rounds: { boards: number; done: number; changes: number }[];
 }
+
+export interface PairOptions {
+  accelerated: boolean; groupSize: number; avoid: boolean; avoidRounds: number; avoidBy: 'club' | 'federation' | 'group';
+  useForbidden: boolean; colour: 'draw' | 'white' | 'black' | ''; seed: number; tables: number;
+}
+export interface PairPreview {
+  options: PairOptions; round: number; rest: boolean; playing: number; byes: number; absent: number;
+  forbidden: number; defaultGroup: number; acceleratedRounds: number;
+}
+export interface Conflict { player: number; pairs: [number, number][] }
+/** The round the pairing button works on: a part-paired one is not over. */
+export const nextRoundNo = (t: Pick<Tournament, 'rounds'>) => t.rounds.length + (t.rounds.at(-1)?.partial ? 0 : 1);

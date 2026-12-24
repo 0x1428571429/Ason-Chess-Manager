@@ -8,6 +8,7 @@ use serde::{Deserialize, Serialize};
 
 pub mod adjust;
 pub mod categories;
+pub mod pair_options;
 pub mod engine;
 pub mod exchange;
 mod byes;
@@ -239,6 +240,9 @@ pub struct Round {
     /// games keep theirs.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub vacated: Vec<u32>,
+    /// Only the top tables are paired; the rest follow (S10 2.3).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub partial: bool,
     /// Imported game scores, by the white player's number.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub games: BTreeMap<u32, pgn::StoredGame>,
@@ -305,6 +309,9 @@ pub struct Tournament {
     pub accelerated_group: u32,
     /// Initial colour drawn by lot: Black instead of White.
     pub black_first: bool,
+    /// It was drawn in the pairing window, which is said above the pairings.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub colour_drawn: bool,
     pub bye_rules: ByeRules,
     /// Rules the arbiter overruled, oldest first.
     pub exceptions: Vec<Exception>,
@@ -405,6 +412,14 @@ pub enum Error {
     FideReason,
     /// The change breaks a pairing rule (S04).
     Illegal,
+    /// Acceleration cannot be switched on once round 1 is paired.
+    AccelerationLate,
+    /// The arbiter cancelled the pairing while it ran.
+    PairingStopped,
+    /// The accelerated group is odd or larger than the field.
+    AccelerationGroup,
+    /// More rounds than the players can be paired for.
+    TooManyRounds,
     /// Such a change needs a reason.
     NeedReason,
     /// No such table number.

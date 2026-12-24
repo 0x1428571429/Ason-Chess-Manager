@@ -1,7 +1,7 @@
 // Starting numbers, late entries, the lock and checking in (S07).
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import type { Numbering, Tournament } from '../src/lib/api';
-import { event, open } from './event';
+import { event, open, confirmPair } from './event';
 import { at, fx, openFx } from './fx';
 
 const LOCKED = '第 4 轮编排后起始编号已锁定（C.04.2 2.3）。强制修改会记录在案。';
@@ -220,6 +220,7 @@ for (const insertLate of [true, false]) {
     await expect(player(page, insertLate ? 7 : 42)).toContainText('王五');
     expect(games(await stored(page))).toEqual(games(before));
     await page.keyboard.press('F6');
+    await confirmPair(page);
     const panel = page.getByRole('alertdialog', { name: /^编排第 3 轮前检查$/ });
     const said = page.getByText('第 3 轮前有 2 人新加入，序号已重排');
     if (insertLate) await expect(panel.getByText('第 3 轮前有 2 人新加入，序号已重排')).toBeVisible();
@@ -240,6 +241,7 @@ test('T-F7 only the 182 of 210 who are here are paired', async ({ page }) => {
   await page.keyboard.press('Space');
   await expect(page.getByText('已到 182 / 报名 210')).toBeVisible();
   await page.keyboard.press('F6');
+  await confirmPair(page);
   const panel = page.getByRole('alertdialog');
   await expect.poll(async () => (await panel.count()) || (await stored(page)).rounds.length).toBeTruthy();
   if (await panel.count()) await panel.getByRole('button', { name: /编排/ }).last().click();
@@ -292,6 +294,8 @@ test('T-F8 every field of a player says what it is for', async ({ page }) => {
     fixedBoard: '不管积分多少，始终坐这一台，例如行动不便的棋手。',
     rankCorrection: '裁判手动调整名次用的数值，只在排名依据里选了“手动”时起作用。',
     playoffPoints: '加赛得分，只在排名依据里选了“加赛”时起作用。',
+    type: '如 U14；留空时按出生年自动生成',
+    group: '自定的分组，分类条件可以用',
   };
   const inputs = page.locator('form.editor input');
   await expect(inputs).toHaveCount(Object.keys(help).length);
