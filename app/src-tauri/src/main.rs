@@ -1,5 +1,6 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod download;
 mod pgn;
 mod printing;
 mod qr;
@@ -534,6 +535,7 @@ fn main() {
         .setup(|app| {
             let dir = app.path().app_data_dir()?;
             app.manage(share::Sharing::default());
+            app.manage(ratings::Lists::default());
             app.manage(Store::open(dir.join("tournaments.json"))?);
             Ok(())
         })
@@ -607,11 +609,14 @@ fn main() {
             pgn::pgn_preview,
             pgn::pgn_import,
             pgn::pgn_view,
-            ratings::import_rating_list,
-            ratings::search_ratings,
-            ratings::add_rated,
-            ratings::preview_ratings,
-            ratings::apply_ratings,
+            ratings::rating_query,
+            ratings::rating_manage,
+            ratings::rating_import,
+            ratings::rating_edit,
+            download::rating_check,
+            download::rating_download,
+            download::rating_progress,
+            download::rating_cancel,
             qr_code,
             open_screen,
             set_sharing,

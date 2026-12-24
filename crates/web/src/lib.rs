@@ -3,6 +3,7 @@
 
 #[path = "../../../app/src-tauri/src/qr.rs"]
 mod qr;
+mod ratings;
 
 use std::sync::Mutex;
 
@@ -104,6 +105,12 @@ enum Call {
     Explain { index: usize, number: u32, tie: usize, rounds: u32 },
     PlayerCard { index: usize, number: u32, rounds: u32 },
     Statistics { index: usize, rounds: u32, today: String },
+    RatingQuery { index: Option<usize>, query: op_core::ratings::Query },
+    RatingManage { change: op_core::ratings::Manage },
+    RatingImport { upload: op_core::ratings::Upload },
+    RatingSave {},
+    RatingLoad { meta: op_core::ratings::Meta, texts: Vec<(u32, String)> },
+    RatingEdit { index: usize, edit: op_core::ratings::Edit },
 }
 
 fn run(call: Call, all: &mut Vec<Tournament>) -> Result<Value, Error> {
@@ -221,8 +228,18 @@ fn run(call: Call, all: &mut Vec<Tournament>) -> Result<Value, Error> {
             let (text, extension) = t.export(&kind)?;
             return Ok(json!({ "name": file_name(&t.name, extension), "text": text }));
         }
+        Call::RatingEdit { index, edit } => ratings::edit(at(all, index)?, edit)?,
+        // Answered by `reply`: they touch the lists, not the events.
+        Call::RatingQuery { .. } | Call::RatingManage { .. } | Call::RatingImport { .. } | Call::RatingSave {} | Call::RatingLoad { .. } => {}
     }
     Ok(json!(views(all)))
+}
+
+fn answered(result: Result<Value, &'static str>) -> Value {
+    match result {
+        Ok(value) => json!({ "ok": value }),
+        Err(error) => json!({ "error": error }),
+    }
 }
 
 fn reply(input: &[u8]) -> Value {
@@ -238,6 +255,11 @@ fn reply(input: &[u8]) -> Value {
         }
         Call::Load { .. } => history.clear(),
         Call::Changes { index } => return json!({ "ok": history.list(&all, index) }),
+        Call::RatingQuery { index, query } => return answered(ratings::query(index.and_then(|i| all.get(i)), query)),
+        Call::RatingManage { change } => return answered(ratings::manage(change)),
+        Call::RatingImport { upload } => return answered(ratings::import(upload)),
+        Call::RatingSave {} => return answered(ratings::save()),
+        Call::RatingLoad { meta, texts } => return answered(ratings::load(meta, texts)),
         _ => {}
     }
     // A check of a result is not something undo takes back.

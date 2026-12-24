@@ -15,6 +15,8 @@ pub enum Item {
     Entry { number: u32, round: u32, was: Option<ByeType>, now: Option<ByeType> },
     /// A player withdrawn from this round on, or back in the event.
     Withdrawal { number: u32, from: Option<u32> },
+    /// Players brought up to date from a rating list.
+    Ratings { version: String, players: usize },
     Other,
 }
 
@@ -27,6 +29,9 @@ pub struct Listed {
 
 fn items(old: &Tournament, new: &Tournament) -> Vec<Item> {
     let mut found = Vec::new();
+    if let Some(update) = new.rating_rules.updates.get(old.rating_rules.updates.len()) {
+        return vec![Item::Ratings { version: update.version.clone(), players: update.players }];
+    }
     if old.rounds.len() == new.rounds.len() {
         for (round, (a, b)) in old.rounds.iter().zip(&new.rounds).enumerate() {
             for (board, (a, b)) in a.boards.iter().zip(&b.boards).enumerate() {
