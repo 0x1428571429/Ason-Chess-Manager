@@ -257,7 +257,7 @@ fn s05_t09_the_2026_report_carries_its_records_and_the_deviations() {
 }
 
 #[test]
-fn s05_tf6_manual_byes_and_pairings_and_the_allocated_bye_read_back_unchanged() {
+fn t_f6_manual_byes_and_pairings_and_the_allocated_bye_read_back_unchanged() {
     let mut t = field(11, 6);
     play(&mut t, 2, 9);
     // A round made by hand, with a full-point, a half-point and an allocated bye.
