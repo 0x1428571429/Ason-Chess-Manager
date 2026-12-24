@@ -116,7 +116,12 @@ for (const spec of [...SPECS, 'toc']) {
       if (spec === 'S34') for (const [q] of line.matchAll(/Q\d{2}/g)) covered.add(q);
       const result = expected(line.slice(match.index).split('；')[0]!).replace(/“[^”]*”|「[^」]*」/g, '');
       const words = [...new Set(result.match(BANNED))];
-      if (words.length && !rewritten.has(id)) vague[id] = words.join('、');
+      // A rewrite (14.6) replaces what the old case said.
+      if (depth && line.includes('改写')) {
+        rewritten.add(id);
+        delete vague[id];
+      }
+      if (words.length && (depth || !rewritten.has(id))) vague[id] = words.join('、');
     }
   }
   for (const [id, words] of Object.entries(vague)) incomplete.push({ spec, id, problem: `the result says ${words}` });

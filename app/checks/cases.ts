@@ -15,7 +15,8 @@ const covered = { auto: new Set<string>(), manual: new Set<string>() };
 /** A number several specs use (T01) means the one the title or the file names. */
 function take(into: Set<string>, text: string, file: string) {
   const spec = (text.match(/S\d\d(?!-)/) ?? read(file).split('\n', 5).join(' ').match(/S\d\d/) ?? file.match(/s\d\d(?=\.md)/i))?.[0]?.toUpperCase();
-  for (const id of ids(text)) {
+  // "S05-T07" is T07 of S05; only N, B and E cases carry the spec in their number.
+  for (const id of ids(text.replace(/(S\d\d)-(?=T)/g, '$1 '))) {
     const of = owners.get(id);
     if (!of) continue;
     const at = of.length === 1 ? of[0]! : of.includes(spec ?? '') ? spec! : null;

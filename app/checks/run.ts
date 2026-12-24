@@ -51,7 +51,9 @@ function g03() {
   const errors = read(join(root, 'crates/core/src/lib.rs')).match(/pub enum Error \{([\s\S]*?)\n\}/)![1]!;
   const codes = new Set([...errors.matchAll(/^ {4}([A-Z]\w+),/gm)].map(([, n]) => n![0]!.toLowerCase() + n!.slice(1)));
   const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  return Object.entries(all).flatMap(([set, { zh }]) =>
+  // The website is prose about the app, with no prompt in it; G-01 and G-07 still read it.
+  const sets = Object.entries(all).filter(([set]) => set !== 'pages/site');
+  return sets.flatMap(([set, { zh }]) =>
     Object.entries(zh!)
       .filter(([key, value]) => codes.has(key) || /confirm|error|warn/i.test(key) || /[。！？]|\?$/.test(value))
       .filter(([key, value]) => {
