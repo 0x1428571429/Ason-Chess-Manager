@@ -12,7 +12,7 @@ export const TIE_BREAKS = [
 export type TieBreak = (typeof TIE_BREAKS)[number];
 export interface Player {
   name: string; rating: number | null; fideId: number | null; title: string; federation: string;
-  birth: string; sex: string; club: string; contact: string; withdrawn: boolean; requested: Record<string, ByeType>; answers: Record<string, string>; paid: boolean; present: boolean; reference: string;
+  birth: string; sex: string; club: string; contact: string; withdrawnFromRound?: number; enteredAtRound?: number; rrWithdrawalCounts?: boolean; requested: Record<string, ByeType>; answers: Record<string, string>; paid: boolean; present: boolean; reference: string;
 }
 export type Need = 'hidden' | 'optional' | 'required';
 /** The same names and defaults as `op_core::FIELDS`. */
@@ -21,7 +21,11 @@ export interface Question { label: string; options: string[]; required: boolean 
 export interface Form { fields: Partial<Record<keyof typeof FIELDS, Need>>; questions: Question[]; cap: number; fee: string; deadline: string; payLink: string; payNote: string; venue: string; mapLink: string }
 export interface CardStyle { template: string; headline: string; note: string; accent: string; custom: string; language?: string; svg: string }
 export interface Board { white: number; black: number; result: GameResult | null; manual: boolean; verified?: boolean }
-export interface Round { boards: Board[]; byes: { player: number; kind: ByeType }[] }
+export interface Round { boards: Board[]; byes: { player: number; kind: ByeType; source?: 'pairing' | 'arbiter' | 'withdrawal' | 'lateEntry'; note?: string }[] }
+export interface ByeRules {
+  pabPoints: 'win' | 'draw' | 'loss'; halfAllowed: boolean; halfMax: number; halfClosed: number;
+  fullAllowed: boolean; lateHalf: boolean; lateHalfMax: number;
+}
 export interface Info {
   organizer: string; arbiter: string; city: string; federation: string;
   startDate: string; endDate: string; timeControl: string; prizes: string;
@@ -34,6 +38,7 @@ export interface Tournament {
   registrations: Player[];
   /** Per player, the points of each finished round. */
   roundPoints: number[][];
+  byeRules: ByeRules;
   form: Form;
   card: CardStyle;
 }

@@ -6,13 +6,14 @@ import { loadCore } from '../src/lib/core';
 const wasm = readFileSync(new URL('../src/demo/op_web.wasm', import.meta.url));
 
 /** A Swiss event with this many rounds paired; all but the last are played. */
-export async function event(rounds = 1, players = 10) {
+export async function event(rounds = 1, players = 10, planned = Math.max(5, rounds), before?: (round: number, send: (name: string, args: object) => void) => void) {
   const core = await loadCore(new Uint8Array(wasm).buffer);
   const send = <T = Tournament[]>(name: string, args: object = {}) => core<T>({ [name]: args });
   send('load', { all: [] });
-  send('create', { name: 'T', system: 'swiss', rounds: Math.max(5, rounds) });
+  send('create', { name: 'T', system: 'swiss', rounds: planned });
   send('add_players', { index: 0, text: Array.from({ length: players }, (_, i) => `Player ${i + 1}, ${2400 - i}`).join('\n') });
   for (let round = 0; round < rounds; round++) {
+    before?.(round + 1, send);
     const all = send('pair', { index: 0 });
     if (round < rounds - 1) {
       all[0].rounds[round].boards.forEach((_, board) => send('set_result', { index: 0, round, board, result: 'whiteWins' satisfies GameResult }));

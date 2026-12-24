@@ -8,6 +8,7 @@ import { fromTournament, savedTemplates, storeTemplates } from './lib/templates'
 import { LANGUAGES, initialLanguage, preference, translator, type Key, type Language } from './lib/i18n';
 import { Prefs } from './views/Prefs';
 import { actionOf, chordOf, keyOf, loadBindings } from './lib/shortcuts';
+import { Absences } from './views/Absences';
 import { GearIcon, PlusIcon, RedoIcon, SidebarIcon, UndoIcon } from './components/icons';
 import { Players } from './views/Players';
 import { Rounds } from './views/Rounds';
@@ -45,6 +46,8 @@ export function App() {
   // The result entry window, and where it was asked to open.
   const [entering, setEntering] = useState<{ start?: { round: number; missing: boolean } }>();
   const [gate, setGate] = useState<Gate>();
+  // The absences window; without a number it first asks for the player.
+  const [absent, setAbsent] = useState<{ number?: number }>();
   const [printing, setPrinting] = useState(false);
   // The adjourned game that stops a report from being written.
   const [unreported, setUnreported] = useState<{ round: number; board: number } | null>(null);
@@ -146,7 +149,7 @@ export function App() {
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       // The result window and the questions have their own keys.
-      if (entering || gate) return;
+      if (entering || gate || absent) return;
       // The desktop's own shortcut for settings.
       const chord = chordOf(event);
       const action = actionOf(loadBindings(), chord);
@@ -165,12 +168,13 @@ export function App() {
       if (action === 'standings') setTab('standings');
       else if (action === 'pair') void pair();
       else if (action === 'results') enterResults();
+      else if (action === 'absences') { if (tournament.players.length) setAbsent({}); }
       else return;
       event.preventDefault();
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [tournament, pair, step, entering, gate, enterResults]);
+  }, [tournament, pair, step, entering, gate, absent, enterResults]);
 
   const openFile = (file: File) => void file.text().then((text) => run('import_tournament', { text })).then(opened);
   const opened = (next?: Tournament[]) => {
@@ -275,7 +279,7 @@ export function App() {
               {notice && <p className="hint" role="status">{t(notice.key)} {notice.path}</p>}
               {(() => {
                 const props = { t, index, tournament, run, exportFile, fail: setError };
-                if (tab === 'players') return <Players key={index} {...props} />;
+                if (tab === 'players') return <Players key={index} {...props} onAbsences={(number) => setAbsent({ number })} />;
                 if (tab === 'pairings') return <Rounds key={`${index}-${tournament.rounds.length}`} {...props} onEnter={(round) => enterResults({ round, missing: false })} />;
                 if (tab === 'standings') return <Standings key={index} {...props} onPrinted={putOut} printNow={printing} onPrintNow={() => setPrinting(false)} />;
                 if (tab === 'invite') return <Invite key={index} {...props} {...{ language }} />;
@@ -288,6 +292,9 @@ export function App() {
       </main>
       {entering && tournament && (
         <Entry {...{ t, index, tournament }} start={entering.start} onData={setAll} onClose={leaveEntry} />
+      )}
+      {absent && tournament && (
+        <Absences {...{ t, index, tournament }} number={absent.number} onData={setAll} onClose={() => setAbsent(undefined)} />
       )}
       {gate && tournament && (() => {
         const n = tournament.rounds.length;

@@ -38,7 +38,7 @@ export function samples(language: Language): Tournament[] {
     players: Array.from({ length: 1000 }, (_, i) => ({
       ...base[i % base.length],
       name: `${base[i % base.length].name} ${i + 1}`, title: '', rating: 2400 - i, requested: {},
-      withdrawn: false, paid: false, present: false, reference: '',
+      paid: false, present: false, reference: '',
     })),
   });
   return [registering, running, finished, large];

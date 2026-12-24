@@ -1,14 +1,18 @@
 import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from 'react';
 import { call, invoke, points, RESULTS, shownResult, type ByeType, type GameResult, type Tournament } from '../lib/api';
 import { changed, jump, listed, pastCase, nextMissing, readKey, SPECIAL, tally, type Results } from '../lib/entry';
-import { preference, type Translate } from '../lib/i18n';
+import { entryOf } from '../lib/byes';
+import { preference, type Key, type Translate } from '../lib/i18n';
 import { actionOf, chordOf, digitOf, keyOf, loadBindings, type Action } from '../lib/shortcuts';
-import { Ask } from '../components/Ask';
+import { Ask, Translated, type Asked } from '../components/Ask';
 import { Btn } from '../components/ui';
 import { beep } from '../lib/beep';
 
 const ROW = 40;
 const BYES: Record<ByeType, 'bye' | 'byeFull' | 'byeHalf' | 'byeZero'> = { pairing: 'bye', full: 'byeFull', half: 'byeHalf', zero: 'byeZero' };
+const BYE_ORDER: ByeType[] = ['pairing', 'full', 'half', 'zero'];
+/** The letters of the TRF codes change a bye that is not the pairing's own. */
+const BYE_KEYS: Record<string, ByeType> = { KeyH: 'half', KeyZ: 'zero', KeyF: 'full' };
 const UNRATED = new Set<GameResult>(['whiteWinUnrated', 'drawUnrated', 'blackWinUnrated']);
 
 type Write = { round: number; board: number; value: GameResult | null };
@@ -45,6 +49,9 @@ export function Entry({ t, index, tournament, start, onData, onClose }: Props) {
   const [failed, setFailed] = useState('');
   const [find, setFind] = useState<{ text: string; matches: number[]; at: number; problem: string } | null>(null);
   const [menu, setMenu] = useState(-1);
+  /** The player whose line under the games has the keys. */
+  const [byeAt, setByeAt] = useState<number | null>(null);
+  const [byeAsk, setByeAsk] = useState<Asked | null>(null);
   /** Key 8 was pressed: the next 1, 2 or 3 picks one of the special results. */
   const [special, setSpecial] = useState(false);
   const [jumps] = useState(() => preference('jumpToMissing') === '1');
@@ -208,12 +215,57 @@ export function Entry({ t, index, tournament, start, onData, onClose }: Props) {
     } else apply();
   };
 
-  const focusRow = (focus: number) => { setModel((m) => ({ ...m, focus })); setMenu(-1); setSpecial(false); };
+  const focusRow = (focus: number) => { setModel((m) => ({ ...m, focus })); setByeAt(null); setMenu(-1); setSpecial(false); };
+
+  const byes = current ? [...current.byes].sort((a, b) => BYE_ORDER.indexOf(a.kind) - BYE_ORDER.indexOf(b.kind) || a.player - b.player) : [];
+  const changeable = byes.filter((b) => b.kind !== 'pairing').map((b) => b.player);
+  const worth = (kind: ByeType) => {
+    const score = kind === 'pairing' ? tournament.byeRules.pabPoints : kind === 'full' ? 'win' : kind === 'half' ? 'draw' : 'loss';
+    return score === 'win' ? 1 : score === 'draw' ? 0.5 : 0;
+  };
+  /** The same checks as the absences window; a rule overruled is asked about. */
+  const changeBye = (number: number, kind: ByeType, overrule = false, sure = false) => {
+    if (byes.find((b) => b.player === number)?.kind === kind) return;
+    if (!last && !confirmed.current.has(round)) {
+      setAsk({ round, run: () => { confirmed.current.add(round); changeBye(number, kind, overrule, sure); } });
+      return;
+    }
+    const back = { label: 'back' as const, run: () => setByeAsk(null) };
+    const rules = tournament.byeRules;
+    if (kind === 'full' && rules.fullAllowed && !sure) {
+      setByeAsk({ title: ['fullConfirm'], choices: [{ label: 'ok', run: () => { setByeAsk(null); changeBye(number, kind, overrule, true); } }, back] });
+      return;
+    }
+    clearTimeout(refresh.current);
+    void then(async () => {
+      try {
+        await call('set_absences', { index, number, changes: [[round + 1, kind]], note: '', overrule });
+      } catch (reason) {
+        const code = String(reason);
+        if (code !== 'halfLimit' && code !== 'halfClosed') { setByeAsk({ title: [code as Key], choices: [back] }); return; }
+        const halves = Array.from({ length: tournament.roundsPlanned }, (_, i) => i + 1)
+          .filter((r) => r === round + 1 || entryOf(tournament, number, r) === 'half').length;
+        setByeAsk({
+          title: code === 'halfLimit' ? ['halfLimit', halves, name(number), rules.halfMax] : ['halfClosed', round + 1, rules.halfClosed],
+          choices: [{ label: 'saveAnyway', run: () => { setByeAsk(null); changeBye(number, kind, true, sure); } }, back],
+        });
+        return;
+      }
+      await fetchAll();
+    });
+  };
 
   const move = (step: number) => {
+    if (byeAt !== null) {
+      const to = changeable[changeable.indexOf(byeAt) + step];
+      if (to !== undefined) setByeAt(to);
+      else if (step < 0 && rows.length) focusRow(rows[rows.length - 1]);
+      return;
+    }
     const at = rows.indexOf(model.focus);
-    if (at < 0) { if (rows.length) focusRow(rows[step > 0 ? 0 : rows.length - 1]); return; }
+    if (at < 0) { if (rows.length) focusRow(rows[step > 0 ? 0 : rows.length - 1]); else if (step > 0) setByeAt(changeable[0] ?? null); return; }
     const to = rows[at + step];
+    if (to === undefined && step > 0 && changeable.length) { setByeAt(changeable[0]); return; }
     // Leaving the only entered game in the missing view lets it go.
     if (to !== undefined) focusRow(to);
     else if (model.missing && results[model.focus] && rows.length === 1) focusRow(-1);
@@ -309,7 +361,7 @@ export function Entry({ t, index, tournament, start, onData, onClose }: Props) {
   };
 
   const onKey = useEffectEvent((event: KeyboardEvent) => {
-    if (ask || clash || !current) return;
+    if (ask || clash || byeAsk || !current) return;
     const action = actionOf(bindings, chordOf(event));
     if (special) {
       const n = digitOf(event);
@@ -323,6 +375,8 @@ export function Entry({ t, index, tournament, start, onData, onClose }: Props) {
       else if (event.key === 'ArrowDown') setFind({ ...find, at: Math.min(find.matches.length - 1, find.at + 1) });
       else if (event.key === 'ArrowUp') setFind({ ...find, at: Math.max(0, find.at - 1) });
       else return;
+    } else if (byeAt !== null && changeable.includes(byeAt) && event.code in BYE_KEYS && !event.ctrlKey && !event.metaKey && !event.altKey) {
+      changeBye(byeAt, BYE_KEYS[event.code]);
     } else if (action && commands[action]) commands[action]();
     else if (event.key === 'Escape') {
       if (menu >= 0) setMenu(-1);
@@ -336,7 +390,7 @@ export function Entry({ t, index, tournament, start, onData, onClose }: Props) {
       // Unbound, Enter and Space do nothing in the table, and neither may reach a button.
       if (!press) {
         if (event.key !== 'Enter' && event.key !== ' ') return;
-      } else if (model.focus >= 0) {
+      } else if (model.focus >= 0 && byeAt === null) {
         setMenu(-1);
         if (press === 'skip') move(1);
         else if (press === 'special') setSpecial(true);
@@ -433,7 +487,7 @@ export function Entry({ t, index, tournament, start, onData, onClose }: Props) {
           const checked = verifiedOf(i);
           const hidden = checking && result !== 'adjourned' && checked !== true;
           return (
-            <div key={i} className={`game${i === model.focus ? ' current' : ''}${checked === false ? ' held' : ''}${checking && checked === true ? ' matched' : ''}`} aria-current={i === model.focus} onClick={() => { focusRow(i); setFind(null); }}
+            <div key={i} className={`game${i === model.focus && byeAt === null ? ' current' : ''}${checked === false ? ' held' : ''}${checking && checked === true ? ' matched' : ''}`} aria-current={i === model.focus && byeAt === null} onClick={() => { focusRow(i); setFind(null); }}
               onContextMenu={(e) => { e.preventDefault(); focusRow(i); setMenu(i); }}>
               <span>{i + 1}</span><span>{board.white}</span><span className="clip">{name(board.white)}</span><span>{before(board.white)}</span>
               <span className="result">
@@ -463,10 +517,12 @@ export function Entry({ t, index, tournament, start, onData, onClose }: Props) {
         {current.byes.length > 0 && (
           <>
             <h3>{t('byesAndAbsent')}</h3>
-            {current.byes.map((bye) => (
-              <div key={bye.player} className="game bye">
+            {byes.map((bye) => (
+              <div key={bye.player} className={`game bye${byeAt === bye.player ? ' current' : ''}`} aria-current={byeAt === bye.player}
+                ref={byeAt === bye.player ? (row) => row?.scrollIntoView({ block: 'nearest' }) : undefined}
+                onClick={() => { if (bye.kind !== 'pairing') { setByeAt(bye.player); setMenu(-1); setSpecial(false); } }}>
                 <span /><span>{bye.player}</span><span className="clip">{name(bye.player)}</span><span />
-                <span>{t(BYES[bye.kind])}</span><span>{points(tournament.roundPoints[bye.player - 1]?.[round] ?? 0)}</span><span /><span />
+                <span>{t(BYES[bye.kind])}</span><span>{points(worth(bye.kind))}</span><span /><span />
               </div>
             ))}
           </>
@@ -489,6 +545,7 @@ export function Entry({ t, index, tournament, start, onData, onClose }: Props) {
             { label: t('decideLater'), run: () => { setClash(null); mark(clash.board, false); nextRow(clash.board); } },
           ]} />
       )}
+      {byeAsk && <Translated t={t} asked={byeAsk} />}
       {ask && (
         <Ask title={t('changePast', ask.round + 1)} body={(() => {
           const which = pastCase(tournament.rounds, ask.round);

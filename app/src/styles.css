@@ -259,3 +259,27 @@ input.cell { border-color: var(--accent); background: var(--background); outline
 .slip input { width: 16em; }
 .slip output { color: var(--muted); }
 @media print { .slip { display: none; } }
+
+.mark { margin-inline-start: 6px; color: var(--muted); font-size: 12px; }
+.ask ul, .context ul { list-style: none; margin: 8px 0; padding: 0; }
+.ask .pick { max-height: 320px; overflow: auto; }
+.ask li, .context li { padding: 6px 10px; border-radius: var(--radius); cursor: default; }
+.ask li[aria-selected='true'], .ask li:hover, .context li:hover { background: color-mix(in srgb, currentColor 10%, transparent); }
+.ask .row { display: flex; gap: 8px; align-items: center; margin-top: 16px; flex-wrap: wrap; }
+.ask .spacer { flex: 1; }
+.ask > .absences { width: min(640px, 94vw); }
+.absences .rounds { display: flex; gap: 6px; overflow-x: auto; padding: 4px 4px 140px; margin-bottom: -120px; }
+.absences .slot { display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 76px; position: relative; }
+.absences .slot > button { width: 100%; min-height: 44px; border: 1px solid color-mix(in srgb, currentColor 22%, transparent); border-radius: var(--radius); background: none; color: inherit; font: inherit; }
+.absences .slot > button.half { background: #2563eb; border-color: #2563eb; color: #fff; }
+.absences .slot > button.zero { background: color-mix(in srgb, currentColor 12%, transparent); color: #c62828; }
+.absences .slot > button.full, .absences .slot > button.pairing { background: #1b7f3b; border-color: #1b7f3b; color: #fff; }
+.absences .slot > button.played, .absences .slot > button[aria-disabled='true'] { opacity: .55; }
+.absences .slot > button.bad { outline: 2px solid #c62828; }
+.absences [role='menu'] { position: absolute; top: 100%; z-index: 1; min-width: 120px; margin: 4px 0 0; padding: 4px; background: var(--surface); border-radius: var(--radius); box-shadow: 0 8px 24px #0004; white-space: nowrap; }
+.absences label { display: block; margin-top: 12px; }
+.absences label input:not([type='checkbox']) { display: block; width: 100%; }
+.context { position: fixed; inset: 0; z-index: 30; }
+.context ul { position: fixed; margin: 0; padding: 4px; min-width: 160px; background: var(--surface); border-radius: var(--radius); box-shadow: 0 8px 24px #0004; }
+.presummary { margin-bottom: 12px; }
+.presummary summary { cursor: pointer; }

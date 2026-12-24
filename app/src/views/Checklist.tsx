@@ -1,3 +1,4 @@
+import { entryOf, stateOf } from '../lib/byes';
 import { useEffect, useState } from 'react';
 import { invoke, points, type Tournament } from '../lib/api';
 import { cells } from '../lib/cells';
@@ -18,9 +19,9 @@ export function Checklist({ t, index, tournament, onClose }: { t: Translate; ind
   const wanted = (check: Check) => check.preference && check.strength
     ? `${t(check.preference)} · ${t(check.strength as Key)}` : '—';
   const away = (number: number) => {
-    const player = tournament.players[number - 1];
-    if (player.withdrawn) return t('withdrawn');
-    const bye = player.requested[String(tournament.rounds.length + 1)];
+    const next = tournament.rounds.length + 1;
+    if (stateOf(tournament, tournament.players[number - 1]) === 'withdrawn') return t('withdrawn');
+    const bye = entryOf(tournament, number, next);
     return bye ? t(({ half: 'byeHalf', zero: 'byeZero', full: 'byeFull', pairing: 'bye' } as const)[bye]) : '';
   };
   return (

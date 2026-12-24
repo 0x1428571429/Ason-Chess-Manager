@@ -1,0 +1,217 @@
+import { useEffect, useEffectEvent, useRef, useState } from 'react';
+import { Translated, type Asked } from '../components/Ask';
+import { Btn } from '../components/ui';
+import { call, points, shownResult, type ByeType, type Tournament } from '../lib/api';
+import { entryOf, findPlayers } from '../lib/byes';
+import { cells } from '../lib/cells';
+import type { Key, Translate } from '../lib/i18n';
+
+type Choose = ByeType | null;
+const CHOICES: Choose[] = [null, 'half', 'zero', 'full'];
+/** The letters of the TRF codes. */
+const LETTERS: Record<string, Choose> = { KeyP: null, KeyH: 'half', KeyZ: 'zero', KeyF: 'full' };
+const CELL_KEYS: Record<ByeType, Key> = { pairing: 'bye', full: 'bye', half: 'cellHalf', zero: 'cellZero' };
+
+interface Props {
+  t: Translate;
+  index: number;
+  tournament: Tournament;
+  /** The starting number; without one the player is asked for first. */
+  number?: number;
+  onData: (all: Tournament[]) => void;
+  onClose: () => void;
+}
+
+export function Absences(props: Props) {
+  const [number, setNumber] = useState(props.number);
+  return number === undefined
+    ? <Pick {...props} onPick={setNumber} />
+    : <Sheet {...props} number={number} />;
+}
+
+/** "Which player?": part of a name or the starting number, then Enter. */
+function Pick({ t, tournament, onPick, onClose }: Props & { onPick: (number: number) => void }) {
+  const [text, setText] = useState('');
+  const [at, setAt] = useState(0);
+  const found = findPlayers(tournament.players, text);
+  const scores = new Map(tournament.standings.map((s) => [s.number, s.points]));
+  return (
+    <div className="ask">
+      <div role="dialog" aria-modal="true" aria-label={t('absences')}>
+        <h2>{t('absences')}</h2>
+        <input autoFocus aria-label={t('pickPlayer')} placeholder={t('pickPlayer')} value={text}
+          onChange={(e) => { setText(e.target.value); setAt(0); }}
+          onKeyDown={(e) => {
+            if (e.key === 'Escape') onClose();
+            else if (e.key === 'ArrowUp') setAt(Math.max(0, at - 1));
+            else if (e.key === 'ArrowDown') setAt(Math.min(found.length - 1, at + 1));
+            else if (e.key === 'Enter' && !e.nativeEvent.isComposing && found[at]) onPick(found[at]);
+            else return;
+            // Not on to the window that this key opens.
+            e.stopPropagation();
+            e.preventDefault();
+          }} />
+        {text.trim() && !found.length && <p className="hint">{t('noMatch', text.trim())}</p>}
+        <ul className="pick" role="listbox">
+          {found.map((n, i) => (
+            <li key={n} role="option" aria-selected={i === at} onClick={() => onPick(n)}>
+              {n} · {tournament.players[n - 1].name} · {tournament.players[n - 1].rating ?? '—'} · {points(scores.get(n) ?? 0)}
+            </li>
+          ))}
+        </ul>
+        <div className="row"><Btn onClick={onClose}>{t('cancel')}</Btn></div>
+      </div>
+    </div>
+  );
+}
+
+function Sheet({ t, index, tournament, number, onData, onClose }: Props & { number: number }) {
+  const player = tournament.players[number - 1];
+  const paired = tournament.rounds.length;
+  const rounds = Array.from({ length: Math.max(tournament.roundsPlanned, paired) }, (_, i) => i + 1);
+  const first = paired < rounds.length ? paired + 1 : 0;
+  const saved = (round: number): Choose => entryOf(tournament, number, round) ?? null;
+  const [picked, setPicked] = useState<Record<number, Choose>>({});
+  const [note, setNote] = useState('');
+  const [at, setAt] = useState(first || 1);
+  const [menu, setMenu] = useState(0);
+  const [from, setFrom] = useState(first);
+  const [counts, setCounts] = useState(player.rrWithdrawalCounts ?? false);
+  const [question, setQuestion] = useState<Asked | null>(null);
+  const [error, setError] = useState('');
+  const row = useRef<HTMLDivElement>(null);
+  useEffect(() => { row.current?.querySelector<HTMLElement>(`[data-round="${at}"]`)?.focus(); }, [at, question]);
+
+  const history = cells(tournament)[number - 1];
+  const value = (round: number) => (round in picked ? picked[round] : saved(round));
+  /** Played and allocated rounds are history; a paired bye moves between the three. */
+  const allowed = (round: number): Choose[] => {
+    if (round > paired) return CHOICES;
+    const kind = saved(round);
+    return kind === null || kind === 'pairing' ? [] : CHOICES.filter((c) => c !== null);
+  };
+  const set = (round: number, choice: Choose) => {
+    if (allowed(round).includes(choice)) setPicked({ ...picked, [round]: choice });
+    setMenu(0);
+    setError('');
+  };
+  const worth = (kind: ByeType) => {
+    const score = kind === 'pairing' ? tournament.byeRules.pabPoints : kind === 'full' ? 'win' : kind === 'half' ? 'draw' : 'loss';
+    return score === 'win' ? '1' : score === 'draw' ? '½' : '0';
+  };
+  const label = (round: number) => {
+    const kind = value(round);
+    if (kind) return tournament.system === 'swiss' ? `${t(CELL_KEYS[kind])} ${worth(kind)}` : t(CELL_KEYS[kind]);
+    const game = history[round - 1];
+    if (round <= paired && game?.opponent) {
+      const result = tournament.rounds[round - 1].boards.find((b) => b.white === number || b.black === number)?.result;
+      return `${game.color.toUpperCase()} ${game.opponent} ${result ? shownResult(result, t('adjournedMark')) : ''}`;
+    }
+    return t('plays');
+  };
+
+  const done = (all: Tournament[]) => { onData(all); onClose(); };
+  const changes = () => Object.entries(picked).map(([r, kind]) => [Number(r), kind] as const).filter(([r, kind]) => kind !== saved(r));
+  const save = async (overrule: boolean, confirmed = false): Promise<void> => {
+    const list = changes();
+    setQuestion(null);
+    if (!list.length) { onClose(); return; }
+    const full = tournament.byeRules.fullAllowed && list.some(([r, kind]) => kind === 'full' && saved(r) !== 'full');
+    if (full && !confirmed) {
+      setQuestion({ title: ['fullConfirm'], choices: [{ label: 'ok', run: () => void save(overrule, true) }, { label: 'back', run: () => setQuestion(null) }] });
+      return;
+    }
+    try {
+      done(await call('set_absences', { index, number, changes: list, note, overrule }));
+    } catch (reason) {
+      const code = String(reason);
+      if (code !== 'halfLimit' && code !== 'halfClosed') { setError(code); return; }
+      const rules = tournament.byeRules;
+      const halves = rounds.filter((r) => value(r) === 'half').length;
+      const closed = list.find(([r, kind]) => kind === 'half' && r + rules.halfClosed > tournament.roundsPlanned)?.[0] ?? 0;
+      setQuestion({
+        title: code === 'halfLimit' ? ['halfLimit', halves, player.name, rules.halfMax] : ['halfClosed', closed, rules.halfClosed],
+        choices: [{ label: 'saveAnyway', run: () => void save(true, confirmed) }, { label: 'back', run: () => setQuestion(null) }],
+      });
+    }
+  };
+  const ask = (title: Asked['title'], run: () => Promise<Tournament[]>) => setQuestion({
+    title,
+    choices: [{ label: 'ok', run: () => void run().then(done, (reason) => { setQuestion(null); setError(String(reason)); }) }, { label: 'back', run: () => setQuestion(null) }],
+  });
+  const gone = player.withdrawnFromRound !== undefined;
+
+  const onKey = useEffectEvent((event: KeyboardEvent) => {
+    if (question) return;
+    const inRow = row.current?.contains(event.target as Node);
+    if (event.key === 'Escape') { if (menu) setMenu(0); else onClose(); }
+    else if (event.key === 'Enter' && !(event.target instanceof HTMLButtonElement && !inRow) && !event.isComposing) void save(false);
+    else if (!inRow) return;
+    else if (event.key === 'ArrowLeft') setAt(Math.max(1, at - 1));
+    else if (event.key === 'ArrowRight') setAt(Math.min(rounds.length, at + 1));
+    else if (event.code === 'Space') {
+      const list = allowed(at);
+      if (list.length) set(at, list[(list.indexOf(value(at)) + 1) % list.length]);
+    } else if (event.code in LETTERS) set(at, LETTERS[event.code]);
+    else return;
+    event.preventDefault();
+  });
+  useEffect(() => {
+    const listen = (event: KeyboardEvent) => onKey(event);
+    window.addEventListener('keydown', listen);
+    return () => window.removeEventListener('keydown', listen);
+  }, []);
+
+  return (
+    <>
+      <div className="ask">
+        <div className="absences" role="dialog" aria-modal="true" aria-label={t('absences')}>
+          <h2>{t('absences')} · {number}. {player.name}{player.rating ? ` (${player.rating})` : ''}</h2>
+          {!first && <p className="hint">{t('noOpenRound')}</p>}
+          <div className="rounds" ref={row} role="group">
+            {rounds.map((round) => (
+              <div key={round} className="slot">
+                <span className="hint">{t('round', round)}</span>
+                <button type="button" data-round={round} tabIndex={round === at ? 0 : -1}
+                  className={`${value(round) ?? (round <= paired ? 'played' : 'plays')}${error ? ' bad' : ''}`}
+                  aria-disabled={!allowed(round).length} onFocus={() => setAt(round)}
+                  onClick={(e) => { setAt(round); if (e.detail && allowed(round).length) setMenu(menu === round ? 0 : round); }}>
+                  {label(round)}
+                </button>
+                {menu === round && (
+                  <ul role="menu">
+                    {allowed(round).map((choice) => (
+                      <li key={String(choice)} role="menuitem" onClick={() => set(round, choice)}>{choice ? `${t(CELL_KEYS[choice])} ${worth(choice)}` : t('plays')}</li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            ))}
+          </div>
+          <label>{t('note')}<input maxLength={200} value={note} onChange={(e) => setNote(e.target.value)} /></label>
+          {error && <p className="error" role="alert">{t(error as Key)}</p>}
+          {first > 0 && tournament.system === 'roundRobin' && !gone && (
+            <label className="check"><input type="checkbox" checked={counts} onChange={(e) => setCounts(e.target.checked)} />
+              {t('countGames')} <span className="hint">{t('asRegulations')}</span></label>
+          )}
+          <div className="row">
+            {first > 0 && (gone
+              ? <Btn onClick={() => ask(['reinstateConfirm', first, player.name], () => call('reinstate', { index, number }))}>{t('reinstate')}</Btn>
+              : <>
+                  <select aria-label={t('withdrawOut')} value={from} onChange={(e) => setFrom(Number(e.target.value))}>
+                    {rounds.filter((r) => r >= first).map((r) => <option key={r} value={r}>{t('round', r)}</option>)}
+                  </select>
+                  <Btn onClick={() => ask(['withdrawConfirm', from, player.name, rounds.length], () => call('withdraw', { index, number, from, counts }))}>
+                    {t('withdrawFrom', from)}
+                  </Btn>
+                </>)}
+            <span className="spacer" />
+            <Btn onClick={onClose}>{t('cancel')}</Btn>
+            <Btn variant="primary" onClick={() => void save(false)}>{t('ok')}</Btn>
+          </div>
+        </div>
+      </div>
+      {question && <Translated t={t} asked={question} />}
+    </>
+  );
+}

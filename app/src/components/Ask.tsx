@@ -1,7 +1,15 @@
 import { useEffect, useEffectEvent, useState } from 'react';
+import type { Key, Translate } from '../lib/i18n';
 import { Btn } from './ui';
 
 export type Choice = { label: string; run: () => void };
+
+/** A question kept as keys, so that a change of language reaches it. */
+export interface Asked { title: [Key, (number | string)?, (number | string)?, (number | string)?]; choices: { label: Key; run: () => void }[] }
+
+export const Translated = ({ t, asked }: { t: Translate; asked: Asked }) => (
+  <Ask title={t(...asked.title)} choices={asked.choices.map(({ label, run }) => ({ label: t(label), run }))} />
+);
 
 /**
  * A question in the middle of the window: ↑↓ move between the answers, Enter

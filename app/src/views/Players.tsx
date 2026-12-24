@@ -2,7 +2,8 @@ import { useDeferredValue, useState } from 'react';
 import { Cell } from '../components/Cell';
 import { move, numberOf, typed, type At, type Field } from '../lib/edit';
 import { arrange, type SortKey } from '../lib/arrange';
-import type { ByeType, Player, Tournament } from '../lib/api';
+import type { Player, Tournament } from '../lib/api';
+import { entryOf, stateOf } from '../lib/byes';
 import { PlayerForm } from './PlayerForm';
 import { RatingList } from './RatingList';
 import type { Translate } from '../lib/i18n';
@@ -20,12 +21,13 @@ export interface ViewProps {
   fail: (message: string) => void;
 }
 
-export function Players({ t, index, tournament, run, exportFile, fail }: ViewProps) {
+export function Players({ t, index, tournament, run, exportFile, fail, onAbsences }: ViewProps & { onAbsences: (number?: number) => void }) {
+  const [menu, setMenu] = useState<{ number: number; x: number; y: number } | null>(null);
   const [text, setText] = useState('');
   const [editing, setEditing] = useState<number | null>(null);
   const started = tournament.rounds.length > 0;
   const canAdd = !started || tournament.system === 'swiss';
-  const next = String(tournament.rounds.length + 1);
+  const next = tournament.rounds.length + 1;
   const [find, setFind] = useState('');
   const [sort, setSort] = useState<SortKey>('number');
   const [at, setAt] = useState<At | null>(null);
@@ -89,6 +91,7 @@ export function Players({ t, index, tournament, run, exportFile, fail }: ViewPro
         <strong>{t('playerCount', tournament.players.length)}</strong>
         <input type="search" aria-label={t('findPlayer')} placeholder={t('findPlayer')} value={find} onChange={(e) => setFind(e.target.value)} />
         <span className="spacer" />
+        {tournament.players.length > 0 && <Btn onClick={() => onAbsences()}>{t('absences')}</Btn>}
         {!tournament.rounds.length && tournament.players.some((p) => p.present) && (
           <Btn onClick={() => void run('bench_absent', { index })}>{t('benchAbsent')}</Btn>
         )}
@@ -110,7 +113,7 @@ export function Players({ t, index, tournament, run, exportFile, fail }: ViewPro
         </form>
       )}
       {editing !== null && tournament.players[editing - 1] && (
-        <PlayerForm key={editing} t={t} number={editing} tournament={tournament} onClose={() => setEditing(null)}
+        <PlayerForm key={editing} t={t} number={editing} tournament={tournament} onClose={() => setEditing(null)} onAbsences={() => onAbsences(editing)}
           onSave={(player) => void run('update_player', { index, number: editing, player }).then((ok) => { if (ok) setEditing(null); })} />
       )}
       <div className="scroll">
@@ -118,22 +121,18 @@ export function Players({ t, index, tournament, run, exportFile, fail }: ViewPro
         <thead>
           <tr>
             {head('number', '#')}{head('name', t('name'))}{head('rating', t('rating'))}{fide && <th>FIDE ID</th>}{federation && <th>{t('federation')}</th>}
-            {head('club', t('club'))}{reference && <th>{t('reference')}</th>}<th>{t('paid')}</th><th>{t('present')}</th><th>{t('nextRound')}</th><th />
+            {head('club', t('club'))}{reference && <th>{t('reference')}</th>}<th>{t('paid')}</th><th>{t('present')}</th><th>{t('status')}</th><th />
           </tr>
         </thead>
         <tbody>
           {shown.map(({ player, number }) => {
-            const state = player.withdrawn ? 'withdrawn' : (player.requested[next] ?? 'plays');
-            const change = (value: string) => {
-              const requested = { ...player.requested };
-              delete requested[next];
-              if (value === 'half' || value === 'zero') requested[next] = value as ByeType;
-              void run('update_player', { index, number, player: { ...player, requested, withdrawn: value === 'withdrawn' } });
-            };
+            const state = stateOf(tournament, player);
+            const absent = next <= tournament.roundsPlanned && state !== 'withdrawn' ? entryOf(tournament, number, next) : undefined;
             return (
-              <tr key={number} className={player.withdrawn ? 'out' : ''}>
+              <tr key={number} className={state === 'withdrawn' ? 'out' : ''}
+                onContextMenu={(e) => { e.preventDefault(); setMenu({ number, x: e.clientX, y: e.clientY }); }}>
                 <td>{number}</td>
-                <td><b className="title">{player.title}</b>{cell(player, number, 'name', t('name'))}</td>
+                <td><b className="title">{player.title}</b>{cell(player, number, 'name', t('name'))}{state === 'withdrawn' && <span className="mark">{t('outMark')}</span>}</td>
                 <td>{cell(player, number, 'rating', t('rating'))}</td>
                 {fide && <td>{player.fideId ?? '—'}</td>}
                 {federation && <td>{player.federation}</td>}
@@ -146,12 +145,10 @@ export function Players({ t, index, tournament, run, exportFile, fail }: ViewPro
                   </td>
                 ))}
                 <td>
-                  <select aria-label={t('nextRound')} value={state} onChange={(e) => change(e.target.value)}>
-                    <option value="plays">{t('plays')}</option>
-                    <option value="half">{t('byeHalf')}</option>
-                    <option value="zero">{t('byeZero')}</option>
-                    <option value="withdrawn">{t('withdrawn')}</option>
-                  </select>
+                  <Btn variant="ghost" label={`${t('absences')} ${player.name}`} onClick={() => onAbsences(number)}>
+                    {t(state === 'withdrawn' ? 'withdrawn' : state === 'late' ? 'late' : 'plays')}
+                    {absent && ` · ${t(absent === 'half' ? 'cellHalf' : absent === 'zero' ? 'cellZero' : 'bye')}`}
+                  </Btn>
                 </td>
                 <td>
                   <Btn onClick={() => setEditing(number)}>{t('edit')}</Btn>
@@ -164,6 +161,15 @@ export function Players({ t, index, tournament, run, exportFile, fail }: ViewPro
       </table>
       </div>
       {pager}
+      {menu && (
+        <div className="context" onClick={() => setMenu(null)} onContextMenu={(e) => { e.preventDefault(); setMenu(null); }}>
+          <ul role="menu" style={{ left: menu.x, top: menu.y }}>
+            {(['absences', stateOf(tournament, tournament.players[menu.number - 1]) === 'withdrawn' ? 'reinstate' : 'withdrawMenu'] as const).map((key) => (
+              <li key={key} role="menuitem" onClick={() => onAbsences(menu.number)}>{t(key)}</li>
+            ))}
+          </ul>
+        </div>
+      )}
     </section>
   );
 }

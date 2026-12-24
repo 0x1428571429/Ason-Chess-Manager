@@ -1,6 +1,6 @@
-import type { Tournament } from './api';
+import type { ByeType, Tournament } from './api';
 
-export interface Cell { opponent: number | null; color: 'w' | 'b' | ''; score: string }
+export interface Cell { opponent: number | null; color: 'w' | 'b' | ''; score: string; bye?: ByeType }
 
 const SCORES = {
   whiteWins: ['1', '0'], draw: ['½', '½'], blackWins: ['0', '1'],
@@ -21,7 +21,7 @@ export function cells(tournament: Tournament): Cell[][] {
     for (const bye of round.byes) {
       // The free round of a round robin scores nothing.
       const score = tournament.system === 'roundRobin' ? '' : BYES[bye.kind];
-      table[bye.player - 1][r] = { opponent: null, color: '', score };
+      table[bye.player - 1][r] = { opponent: null, color: '', score, bye: bye.kind };
     }
   });
   return table;

@@ -6,7 +6,7 @@ mod qr;
 
 use std::sync::Mutex;
 
-use op_core::{split, SplitBy, views, ByeType, Card, Form, Error, GameResult, History, Info, Player, System, TieBreak, Tournament};
+use op_core::{split, SplitBy, views, ByeRules, ByeType, Card, Form, Error, GameResult, History, Info, Player, System, TieBreak, Tournament};
 use serde::Deserialize;
 use serde_json::{json, Value};
 
@@ -47,6 +47,10 @@ enum Call {
     SwapColors { index: usize, round: usize, board: usize },
     FlipColors { index: usize, round: usize, board: usize },
     VerifyResult { index: usize, round: usize, board: usize, matched: bool },
+    SetAbsences { index: usize, number: u32, changes: Vec<(u32, Option<ByeType>)>, note: String, overrule: bool },
+    Withdraw { index: usize, number: u32, from: u32, counts: bool },
+    Reinstate { index: usize, number: u32 },
+    SetByeRules { index: usize, rules: ByeRules },
     CorrectResult { index: usize, round: usize, board: usize, result: GameResult },
     SwapPlayers { index: usize, a: u32, b: u32 },
     DecideRegistration { index: usize, place: usize, accept: bool },
@@ -110,6 +114,10 @@ fn run(call: Call, all: &mut Vec<Tournament>) -> Result<Value, Error> {
         Call::SwapColors { index, round, board } => at(all, index)?.swap_colors(round, board)?,
         Call::FlipColors { index, round, board } => at(all, index)?.flip_colors(round, board)?,
         Call::VerifyResult { index, round, board, matched } => at(all, index)?.verify_result(round, board, matched)?,
+        Call::SetAbsences { index, number, changes, note, overrule } => at(all, index)?.set_absences(number, &changes, &note, overrule)?,
+        Call::Withdraw { index, number, from, counts } => at(all, index)?.withdraw(number, from, counts)?,
+        Call::Reinstate { index, number } => at(all, index)?.reinstate(number)?,
+        Call::SetByeRules { index, rules } => at(all, index)?.set_bye_rules(rules)?,
         Call::CorrectResult { index, round, board, result } => at(all, index)?.correct_result(round, board, result)?,
         Call::SwapPlayers { index, a, b } => at(all, index)?.swap_players(a, b)?,
         Call::DecideRegistration { index, place, accept } => at(all, index)?.decide_registration(place, accept)?,

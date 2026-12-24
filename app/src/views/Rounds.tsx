@@ -5,6 +5,7 @@ import { usePage } from '../components/Pager';
 import { Checklist } from './Checklist';
 import { Sheets, type Sheet } from './Sheets';
 import { Btn } from '../components/ui';
+import { nextRoundSummary } from '../lib/byes';
 
 const BYES: Record<ByeType, 'bye' | 'byeFull' | 'byeHalf' | 'byeZero'> = { pairing: 'bye', full: 'byeFull', half: 'byeHalf', zero: 'byeZero' };
 
@@ -45,12 +46,26 @@ export function Rounds({ t, index, tournament, run, onEnter }: ViewProps & { onE
         </div>
       </div>
     ));
+  const sum = tournament.system === 'swiss' && tournament.rounds.length < tournament.roundsPlanned && tournament.players.length > 0
+    ? nextRoundSummary(tournament) : null;
+  const groups = sum && ([
+    ['sumPlaying', sum.playing], ['sumHalf', sum.half], ['sumZero', sum.zero], ['byeFull', sum.full], ['sumWithdrawn', sum.withdrawn],
+  ] as const).filter(([key, list]) => list.length || key === 'sumPlaying');
+  const summary = groups && (
+    <details className="presummary">
+      <summary>{t('round', tournament.rounds.length + 1)} · {groups.map(([key, list]) => (key === 'byeFull' ? `${t(key)} ${list.length}` : t(key, list.length))).join(' · ')}</summary>
+      {groups.slice(1).map(([key, list]) => (
+        <p key={key}>{key === 'byeFull' ? t(key) : t(key, list.length)}: {list.map(name).join(', ')}</p>
+      ))}
+    </details>
+  );
   if (checking && current) return <section><Checklist {...{ t, index, tournament }} onClose={() => setChecking(false)} /></section>;
-  if (!current) return <section><p className="hint">{t('noRounds')}</p>{handPanel}</section>;
+  if (!current) return <section>{summary}<p className="hint">{t('noRounds')}</p>{handPanel}</section>;
   const last = round === tournament.rounds.length - 1;
   return (
     <section className={sheet ? 'printing-sheet' : undefined}>
       <h2 className="print-only">{tournament.name} · {t('round', round + 1)}</h2>
+      {summary}
       <div className="toolbar">
         {tournament.rounds.map((_, i) => (
           <Btn key={i} selected={i === round} onClick={() => setRound(i)}>{t('round', i + 1)}</Btn>

@@ -12,7 +12,7 @@ const RESULTS = ['whiteWins', 'draw', 'blackWins', 'whiteForfeitWin', 'blackForf
 
 /** What each action is called: results by their signs, the rest by name. */
 const NAMES = {
-  adjourned: 'adjournedGame', skip: 'skipGame', clear: 'clearResult', swapColors: 'playedOtherColors', verify: 'verifyButton', find: 'jumpButton', missing: 'toggleMissing',
+  adjourned: 'adjournedGame', skip: 'skipGame', clear: 'clearResult', swapColors: 'playedOtherColors', verify: 'verifyButton', find: 'jumpButton', missing: 'toggleMissing', absences: 'absences',
   showAll: 'viewAll', showMissing: 'viewMissing', prevRound: 'previousRound', nextRound: 'nextRound', retry: 'retrySave',
   results: 'enterResults', standings: 'standings', pair: 'pairNextRound', undo: 'undo', redo: 'redo', settings: 'appSettings',
 } as const;

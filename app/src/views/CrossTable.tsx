@@ -9,7 +9,12 @@ import { Btn } from '../components/ui';
  *  against everyone, in starting order. */
 export function CrossTable({ t, tournament, toggle }: { t: Translate; tournament: Tournament; toggle: ReactNode }) {
   const robin = tournament.system === 'roundRobin';
-  const rows = robin ? [...tournament.standings].sort((a, b) => a.number - b.number) : tournament.standings;
+  // Someone struck out of a round robin has no standing but keeps a line here.
+  const rows = robin
+    ? tournament.players.map((_, i) => tournament.standings.find((s) => s.number === i + 1) ?? { number: i + 1, points: null, rank: null })
+    : tournament.standings;
+  const gone = (number: number) => tournament.players[number - 1].withdrawnFromRound !== undefined;
+  const struck = (number: number) => robin && gone(number) && !tournament.players[number - 1].rrWithdrawalCounts;
   const { shown, pager, print } = usePage(rows);
   const table = cells(tournament);
   const columns = robin ? tournament.players.map((_, i) => i + 1) : tournament.rounds.map((_, i) => i + 1);
@@ -18,11 +23,14 @@ export function CrossTable({ t, tournament, toggle }: { t: Translate; tournament
   const cell = (number: number, column: number) => {
     if (robin) {
       if (number === column) return '×';
-      return table[number - 1].filter((c) => c?.opponent === column).map((c) => c.score || '·').join(' ');
+      const games = table[number - 1].filter((c) => c?.opponent === column)
+        .map((c) => c.score || (gone(number) || gone(column) ? t('outMark') : '·')).join(' ');
+      return games && (struck(number) || struck(column)) ? `(${games})` : games;
     }
     const c = table[number - 1][column - 1];
     if (!c) return '';
-    return c.opponent === null ? `— ${c.score}` : `${line.get(c.opponent)}${c.color} ${c.score}`;
+    if (c.opponent !== null) return `${line.get(c.opponent)}${c.color} ${c.score}`;
+    return c.bye === 'pairing' ? t('bye') : c.bye === 'full' ? '+' : c.bye === 'half' ? '½' : '−';
   };
   return (
     <>
@@ -45,11 +53,11 @@ export function CrossTable({ t, tournament, toggle }: { t: Translate; tournament
             {shown.map((row) => (
               <tr key={row.number}>
                 <td>{line.get(row.number) && (robin ? row.number : line.get(row.number))}</td>
-                <td>{tournament.players[row.number - 1].name}</td>
+                <td>{tournament.players[row.number - 1].name}{gone(row.number) && <span className="mark">{t('outMark')}</span>}</td>
                 <td>{tournament.players[row.number - 1].rating ?? '—'}</td>
                 {columns.map((column) => <td key={column}>{cell(row.number, column)}</td>)}
-                <td><b>{points(row.points)}</b></td>
-                {robin && <td>{row.rank}</td>}
+                <td><b>{row.points === null ? '—' : points(row.points)}</b></td>
+                {robin && <td>{row.rank ?? '—'}</td>}
               </tr>
             ))}
           </tbody>

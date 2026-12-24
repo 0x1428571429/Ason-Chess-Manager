@@ -37,7 +37,7 @@ export function Standings({ t, tournament, exportFile, onPrinted, printNow, onPr
           {shown.map((row) => (
             <tr key={row.number}>
               <td>{row.rank}</td><td>{row.number}</td>
-              <td>{tournament.players[row.number - 1].name}</td>
+              <td>{tournament.players[row.number - 1].name}{tournament.players[row.number - 1].withdrawnFromRound !== undefined && <span className="mark">{t('outMark')}</span>}</td>
               <td>{tournament.players[row.number - 1].rating ?? '—'}</td>
               <td><b>{points(row.points)}</b></td>
               {row.values.map((value, i) => <td key={i}>{points(value)}</td>)}

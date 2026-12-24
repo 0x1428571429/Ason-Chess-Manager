@@ -7,7 +7,7 @@ mod store;
 
 use std::{fs, path::Path};
 
-use op_core::{Card, Form, View, ByeType, Check, Error, GameResult, Info, Player, System, TieBreak, Tournament};
+use op_core::{Card, Form, View, ByeRules, ByeType, Check, Error, GameResult, Info, Player, System, TieBreak, Tournament};
 use store::Store;
 use tauri::{Manager, State, WebviewUrl, WebviewWindowBuilder};
 
@@ -193,6 +193,26 @@ fn flip_colors(store: State<Store>, index: usize, round: usize, board: usize) ->
 }
 
 #[tauri::command(async)]
+fn set_absences(store: State<Store>, index: usize, number: u32, changes: Vec<(u32, Option<ByeType>)>, note: String, overrule: bool) -> Reply {
+    store.edit(index, |t| t.set_absences(number, &changes, &note, overrule))
+}
+
+#[tauri::command(async)]
+fn withdraw(store: State<Store>, index: usize, number: u32, from: u32, counts: bool) -> Reply {
+    store.edit(index, |t| t.withdraw(number, from, counts))
+}
+
+#[tauri::command(async)]
+fn reinstate(store: State<Store>, index: usize, number: u32) -> Reply {
+    store.edit(index, |t| t.reinstate(number))
+}
+
+#[tauri::command(async)]
+fn set_bye_rules(store: State<Store>, index: usize, rules: ByeRules) -> Reply {
+    store.edit(index, |t| t.set_bye_rules(rules))
+}
+
+#[tauri::command(async)]
 fn verify_result(store: State<Store>, index: usize, round: usize, board: usize, matched: bool) -> Result<(), String> {
     store.mark(index, |t| t.verify_result(round, board, matched))
 }
@@ -339,6 +359,10 @@ fn main() {
             record_result,
             swap_colors,
             flip_colors,
+            set_absences,
+            withdraw,
+            reinstate,
+            set_bye_rules,
             verify_result,
             correct_result,
             swap_players,
