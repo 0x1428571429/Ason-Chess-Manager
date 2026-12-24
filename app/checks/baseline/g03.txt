@@ -51,7 +51,6 @@ noValidPairing
 engine
 noSuchEntry
 emptyName
-hasResult
 badFile
 badRound
 shareHint

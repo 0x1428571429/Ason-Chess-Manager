@@ -25,10 +25,11 @@ import { ScreenSettings } from './views/ScreenSettings';
 import { Btn } from './components/ui';
 import { Ask, type Choice } from './components/Ask';
 import { Entry } from './views/Entry';
+import { presetCount } from './lib/adjust';
 import { firstAdjourned, pairingBlock } from './lib/entry';
 
 /** Why F6 is held back: what `pairingBlock` found, or a ranking not yet put out. */
-type Gate = NonNullable<ReturnType<typeof pairingBlock>> | { print: true } | { unchecked: number };
+type Gate = NonNullable<ReturnType<typeof pairingBlock>> | { print: true } | { unchecked: number } | { presets: number };
 const outputKey = (name: string) => `standingsOutput:${name}`;
 
 type Tab = 'players' | 'pairings' | 'standings' | 'invite' | 'settings' | 'screen';
@@ -125,6 +126,13 @@ export function App() {
     if (tournament) localStorage.setItem(outputKey(tournament.name), String(tournament.rounds.length));
   }, [tournament]);
 
+  /** Games set by hand make the round not wholly the engine's: said first (FIDE events). */
+  const proceed = useCallback(async () => {
+    const presets = tournament ? presetCount(tournament) : 0;
+    if (presets && !tournament?.desk.casual) setGate({ presets });
+    else await pairNow();
+  }, [tournament, pairNow]);
+
   /** `anyway`: the organizer has been told of the unchecked games and goes on. */
   const pair = useCallback(async (anyway = false) => {
     if (!tournament || tournament.cancelled) return;
@@ -135,8 +143,8 @@ export function App() {
     if (held) setGate(held);
     else if (unchecked) setGate({ unchecked });
     else if (tournament.rounds.length && localStorage.getItem(outputKey(tournament.name)) !== String(tournament.rounds.length)) setGate({ print: true });
-    else await pairNow();
-  }, [tournament, pairNow]);
+    else await proceed();
+  }, [tournament, proceed]);
 
   const enterResults = useCallback((start?: { round: number; missing: boolean }) => {
     if (!tournament?.rounds.length) { setError('noRoundsYet'); return; }
@@ -353,7 +361,7 @@ export function App() {
                   .then((made) => saveMade(`${tournament.name}-${t('standings')}`, made))
                   .then((path) => { putOut(); setNotice({ key: 'saved', path }); setError(''); }, (e) => setError(String(e)));
                 if (tab === 'players') return <Players key={index} {...props} onAbsences={(number) => setAbsent({ number })} />;
-                if (tab === 'pairings') return <Rounds key={`${index}-${tournament.rounds.length}-${byHand}`} byHand={byHand > 0} {...props} onEnter={(round) => enterResults({ round, missing: false })} onPrint={openCenter} />;
+                if (tab === 'pairings') return <Rounds key={`${index}-${tournament.rounds.length}-${byHand}`} byHand={byHand > 0} {...props} onPair={() => void pair()} onForbid={() => setTab('settings')} onEnter={(round) => enterResults({ round, missing: false })} onPrint={openCenter} />;
                 if (tab === 'standings') return <Standings key={index} {...props} onPrint={openCenter} onCsv={csv} />;
                 if (tab === 'invite') return <Invite key={index} {...props} {...{ language }} />;
                 if (tab === 'settings') return <Settings key={`${index}-${tournament.name}`} {...props} onDelete={() => void remove()} onImport={openFile} />;
@@ -386,10 +394,16 @@ export function App() {
             { label: t('cancel'), run: then() },
           ]} />;
         }
+        if ('presets' in gate) {
+          return <Ask title={t('nextPairing', n + 1)} body={t('presetAsk', gate.presets)} choices={[
+            { label: t('pairRound'), run: then(() => void pairNow()) },
+            { label: t('cancel'), run: then() },
+          ]} />;
+        }
         if ('print' in gate) {
           return <Ask title={t('nextPairing', n + 1)} body={t('printFirst', n + 1, n)} choices={[
             { label: t('printBefore'), run: then(() => { setTab('standings'); setCenter({ lists: TAB_LISTS.standings, list: 'standings' }); }) },
-            { label: t('pairAnyway'), run: then(() => { putOut(); void pairNow(); }) },
+            { label: t('pairAnyway'), run: then(() => { putOut(); void proceed(); }) },
             { label: t('cancel'), run: then() },
           ]} />;
         }

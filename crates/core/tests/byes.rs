@@ -457,9 +457,9 @@ fn entered_late() -> Tournament {
     t
 }
 
-/// S02 T-C-63 (the locked boards of the case come with S04).
+/// S02 T-C-63, with the two locked boards of S04.
 #[test]
-fn s02_tc63_deleting_a_round_keeps_what_was_entered() {
+fn t_c_63_deleting_a_round_keeps_what_was_entered_and_locked_boards() {
     let mut t = entered_late();
     let entered = kinds(&t, 3);
     t.delete_last_round();
@@ -471,6 +471,44 @@ fn s02_tc63_deleting_a_round_keeps_what_was_entered() {
     assert_eq!(entered.len(), 4);
     assert!(entered.iter().all(|&(n, _)| !seated(&t, 3, n)));
     assert_eq!(cell(&t, 4, 3), cell(&entered_late(), 4, 3));
+
+    // Round 6 of a larger event: four absent, two excused, one excluded and two
+    // boards set by hand before pairing.
+    let mut t = Tournament::new("T", System::Swiss, 9);
+    t.add_players((0..24).map(|i| Player::named(&format!("P{i:02}"), Some(2200 - i * 20))).collect()).unwrap();
+    play(&mut t, 5);
+    for n in 1..=4 {
+        t.set_absences(n, &[(6, Some(ByeType::Zero))], "", false).unwrap();
+    }
+    for n in 5..=6 {
+        t.set_absences(n, &[(6, Some(ByeType::Half))], "", false).unwrap();
+    }
+    t.withdraw(7, 6, true).unwrap();
+    let consent = op_core::adjust::Consent::default();
+    for (a, b) in [(8, 9), (10, 11)] {
+        t.adjust(6, &op_core::adjust::Op::Pair { a, b }, &consent).unwrap();
+    }
+    t.pair_next_round().unwrap();
+    let locked = |t: &Tournament| {
+        let mut boards: Vec<(u32, u32)> = t.rounds[5].boards.iter().filter(|b| b.manual).map(|b| (b.white, b.black)).collect();
+        boards.sort_unstable();
+        boards
+    };
+    let before = locked(&t);
+    assert_eq!(before.len(), 2);
+    let away = kinds(&t, 6);
+    t.delete_last_round();
+    assert!((1..=7).all(|n| t.entry(n, 6).is_some()));
+    t.pair_next_round().unwrap();
+    assert_eq!(locked(&t), before);
+    assert_eq!(kinds(&t, 6), away);
+    assert!((1..=7).all(|n| !seated(&t, 6, n)));
+    let report = t.standings();
+    let of = |n: u32| report.iter().find(|s| s.number == n).unwrap().points;
+    let mut earlier = t.clone();
+    earlier.delete_last_round();
+    let had = |n: u32| earlier.standings().into_iter().find(|s| s.number == n).unwrap().points;
+    assert_eq!((of(5) - had(5), of(6) - had(6)), (0.5, 0.5));
 }
 
 /// S02 T-C-64.
