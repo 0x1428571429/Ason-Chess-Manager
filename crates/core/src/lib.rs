@@ -32,7 +32,8 @@ pub use byes::{ByeRules, Reason, Entry, Exception, Repair, Score, Source};
 pub use publish::{file_name, RESULTS_PAGE};
 pub use pinyin::latin_name;
 pub use trf::{TrfCheck, TrfError};
-pub use history::{History, Item, Listed};
+pub use history::{Change, Delta, History, Item, Listed, Seg, Stamp, Step, Warning};
+pub mod shelf;
 pub use split::{split, SplitBy};
 pub use form::{Card, Form, Need, Question, FIELDS};
 
@@ -263,6 +264,21 @@ pub struct Info {
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 #[serde(default, rename_all = "camelCase")]
 pub struct Tournament {
+    /// Tells events apart through renames and between computers.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub id: String,
+    /// Finished with and read only until taken out again.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub archived: bool,
+    /// When it was put in the recycle bin, in milliseconds since 1970.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub trashed: Option<u64>,
+    /// The format of the file it came from, where newer than this program's.
+    #[serde(default, skip_serializing_if = "shelf::current_format")]
+    pub format: u32,
+    /// The events of one occasion carry one name here.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub group: String,
     pub name: String,
     pub info: Info,
     pub system: System,
@@ -391,6 +407,12 @@ pub enum Error {
     TooLate,
     /// Someone the list leaves open has no choice yet (S08).
     Undecided,
+    /// An archived event is read only (S14).
+    Archived,
+    /// Written by a later version of the program: read only (S14).
+    NewerFormat,
+    /// The name typed to delete for good does not match.
+    NotConfirmed,
 }
 
 impl Tournament {

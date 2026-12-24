@@ -1,272 +1,278 @@
-//! Undo and redo, shared by the desktop app and the web demo. Kept in memory:
-//! closing the program forgets it.
+//! Undo and redo, shared by the desktop app and the web builds. Every change is
+//! a step holding only what it changed; nothing is ever thrown away, so a step
+//! taken back can still be gone to. What keeps the steps on disk is `shelf`.
 
-use serde::Serialize;
+use std::collections::HashMap;
 
-use crate::{ByeType, GameResult, Tournament};
+use serde::{Deserialize, Serialize};
+use serde_json::Value;
 
-/// One thing a step did to an event, for the list of steps.
-#[derive(Debug, PartialEq, Serialize)]
-#[serde(tag = "kind", rename_all = "camelCase")]
-pub enum Item {
-    /// A game's result; `round` and `board` count from 0.
-    Result { round: usize, board: usize, was: Option<GameResult>, now: Option<GameResult> },
-    /// Whether a player sits a round out; `round` counts from 1.
-    Entry { number: u32, round: u32, was: Option<ByeType>, now: Option<ByeType> },
-    /// A player withdrawn from this round on, or back in the event.
-    Withdrawal { number: u32, from: Option<u32> },
-    /// Players brought up to date from a rating list.
-    Ratings { version: String, players: usize },
-    Other,
+use crate::Tournament;
+
+mod items;
+mod patch;
+mod travel;
+pub use items::Item;
+pub(crate) use items::items;
+pub(crate) use patch::{apply, diff};
+pub use patch::{Change, Seg};
+pub use travel::Warning;
+
+/// Events are told apart by their number; one not yet numbered by its name.
+pub(crate) fn key(t: &Tournament) -> &str {
+    if t.id.is_empty() { &t.name } else { &t.id }
 }
 
-/// What one step did, and whether it has been taken back.
-#[derive(Debug, PartialEq, Serialize)]
-pub struct Listed {
-    pub undone: bool,
-    pub items: Vec<Item>,
+fn value_key(value: &Value) -> &str {
+    value["id"].as_str().or_else(|| value["name"].as_str()).unwrap_or_default()
 }
 
-fn items(old: &Tournament, new: &Tournament) -> Vec<Item> {
-    let mut found = Vec::new();
-    if let Some(update) = new.rating_rules.updates.get(old.rating_rules.updates.len()) {
-        return vec![Item::Ratings { version: update.version.clone(), players: update.players }];
-    }
-    if old.rounds.len() == new.rounds.len() {
-        for (round, (a, b)) in old.rounds.iter().zip(&new.rounds).enumerate() {
-            for (board, (a, b)) in a.boards.iter().zip(&b.boards).enumerate() {
-                if (a.white, a.black) == (b.white, b.black) && a.result != b.result {
-                    found.push(Item::Result { round, board, was: a.result, now: b.result });
-                }
-            }
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(tag = "d", rename_all = "camelCase")]
+pub enum Delta {
+    Changed { id: String, changes: Vec<Change> },
+    Added { id: String, index: usize, value: Value },
+    Removed { id: String, index: usize, value: Value },
+}
+
+impl Delta {
+    pub fn id(&self) -> &str {
+        match self {
+            Delta::Changed { id, .. } | Delta::Added { id, .. } | Delta::Removed { id, .. } => id,
         }
     }
-    if found.is_empty() && old.players.len() == new.players.len() && old.rounds.len() == new.rounds.len() {
-        for number in 1..=new.players.len() as u32 {
-            let from = |t: &Tournament| t.players[number as usize - 1].withdrawn_from_round;
-            if from(old) != from(new) {
-                found.push(Item::Withdrawal { number, from: from(new) });
-                continue;
-            }
-            for round in 1..=new.rounds_planned.max(new.rounds.len() as u32) {
-                let (was, now) = (old.entry(number, round).map(|e| e.kind), new.entry(number, round).map(|e| e.kind));
-                if was != now {
-                    found.push(Item::Entry { number, round, was, now });
-                }
-            }
-        }
-    }
-    if found.is_empty() {
-        found.push(Item::Other);
-    }
-    found
 }
 
-const LIMIT: usize = 30;
+/// When a change was made and by whom.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+pub struct Stamp {
+    /// Milliseconds since 1970.
+    pub at: u64,
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub who: String,
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub device: String,
+}
 
-enum Step {
-    /// One tournament as it was, at its place in the list.
-    One(usize, Box<Tournament>),
-    /// The whole list, when tournaments were added or removed.
-    All(Vec<Tournament>),
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct Step {
+    pub seq: u64,
+    /// The step it was made on top of; 0 for none.
+    pub parent: u64,
+    #[serde(flatten)]
+    pub stamp: Stamp,
+    /// What it did, by event.
+    pub items: Vec<(String, Item)>,
+    pub deltas: Vec<Delta>,
 }
 
 impl Step {
-    /// Puts the list back and returns the step that would undo that.
-    fn apply(self, all: &mut Vec<Tournament>) -> Step {
-        match self {
-            Step::One(index, mut old) => {
-                keep_checks(&mut old, &all[index]);
-                Step::One(index, Box::new(std::mem::replace(&mut all[index], *old)))
-            }
-            Step::All(mut old) => {
-                for t in &mut old {
-                    if let Some(now) = all.iter().find(|now| now.name == t.name) {
-                        keep_checks(t, now);
-                    }
-                }
-                Step::All(std::mem::replace(all, old))
-            }
-        }
+    pub fn touches(&self, id: &str) -> bool {
+        self.deltas.iter().any(|d| d.id() == id)
+    }
+
+    pub fn items_of<'a>(&'a self, id: &'a str) -> impl Iterator<Item = &'a Item> {
+        self.items.iter().filter(move |(of, _)| of == id).map(|(_, item)| item)
     }
 }
 
-/// Checks against the score sheets are not steps, so a step does not take them
-/// back from a game it leaves as it was.
-fn keep_checks(old: &mut Tournament, now: &Tournament) {
-    for (old, now) in old.rounds.iter_mut().zip(&now.rounds) {
-        // By who plays, not by place: a game can leave a round and move the rest.
-        for old in &mut old.boards {
-            let game = (old.white, old.black, old.result);
-            if let Some(now) = now.boards.iter().find(|now| (now.white, now.black, now.result) == game) {
-                old.verified = now.verified;
-            }
-        }
-    }
+/// What one step did to an event, and whether it has been taken back.
+#[derive(Debug, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Listed {
+    pub undone: bool,
+    pub items: Vec<Item>,
+    pub seq: u64,
+    pub at: u64,
+    pub who: String,
+    pub device: String,
+    /// The name it was given.
+    pub label: String,
+    /// The one the event stands at.
+    pub current: bool,
 }
 
 #[derive(Default)]
 pub struct History {
-    undo: Vec<Step>,
-    redo: Vec<Step>,
+    pub(crate) steps: Vec<Step>,
+    /// The step the events stand at; 0 before any.
+    pub(crate) head: u64,
+    /// Steps taken back with undo, the next to do again last.
+    pub(crate) redo: Vec<u64>,
+    pub(crate) labels: std::collections::BTreeMap<u64, String>,
+    places: HashMap<u64, usize>,
+    /// Who and when the next step is noted as.
+    pub stamp: Stamp,
 }
 
 impl History {
-    pub const fn new() -> Self {
-        History { undo: Vec::new(), redo: Vec::new() }
+    pub fn new() -> Self {
+        History::default()
+    }
+
+    pub(crate) fn step(&self, seq: u64) -> Option<&Step> {
+        self.places.get(&seq).map(|&i| &self.steps[i])
+    }
+
+    pub(crate) fn push(&mut self, step: Step) {
+        self.head = step.seq;
+        self.redo.clear();
+        self.places.insert(step.seq, self.steps.len());
+        self.steps.push(step);
+    }
+
+    pub(crate) fn next_seq(&self) -> u64 {
+        self.steps.iter().map(|s| s.seq).max().unwrap_or(0) + 1
+    }
+
+    /// The steps in force, the first one first.
+    pub(crate) fn path(&self, from: u64) -> Vec<u64> {
+        let mut path = Vec::new();
+        let mut at = from;
+        while let Some(step) = self.step(at) {
+            path.push(at);
+            at = step.parent;
+        }
+        path.reverse();
+        path
+    }
+
+    pub fn head(&self) -> u64 {
+        self.head
     }
 
     /// Notes a change that has been made; a change of nothing is not a step.
-    pub fn record(&mut self, before: Vec<Tournament>, after: &[Tournament]) {
-        let step = if before.len() == after.len() {
-            let mut changed: Vec<usize> = (0..after.len()).filter(|&i| before[i] != after[i]).collect();
-            match changed.len() {
-                0 => return,
-                1 => {
-                    let index = changed.remove(0);
-                    let mut before = before;
-                    Step::One(index, Box::new(before.swap_remove(index)))
-                }
-                _ => Step::All(before),
+    pub fn record(&mut self, before: Vec<Tournament>, after: &[Tournament]) -> Option<u64> {
+        self.record_as(before, after, None)
+    }
+
+    /// The same, saying what was done where that is not to be read off the data.
+    pub(crate) fn record_as(&mut self, before: Vec<Tournament>, after: &[Tournament], said: Option<Item>) -> Option<u64> {
+        let mut deltas = Vec::new();
+        let mut found = Vec::new();
+        let value = |t: &Tournament| serde_json::to_value(t).unwrap_or(Value::Null);
+        for (index, old) in before.iter().enumerate() {
+            if !after.iter().any(|t| key(t) == key(old)) {
+                deltas.push(Delta::Removed { id: key(old).to_owned(), index, value: value(old) });
             }
-        } else {
-            Step::All(before)
-        };
-        self.redo.clear();
-        self.undo.push(step);
-        if self.undo.len() > LIMIT {
-            self.undo.remove(0);
         }
+        for (index, new) in after.iter().enumerate() {
+            let id = key(new).to_owned();
+            match before.iter().find(|t| key(t) == key(new)) {
+                Some(old) if old == new => {}
+                Some(old) => {
+                    let changes = diff(&value(old), &value(new));
+                    if changes.is_empty() {
+                        continue;
+                    }
+                    match &said {
+                        Some(item) => found.push((id.clone(), item.clone())),
+                        None => found.extend(items(old, new).into_iter().map(|item| (id.clone(), item))),
+                    }
+                    deltas.push(Delta::Changed { id, changes });
+                }
+                None => deltas.push(Delta::Added { id, index, value: value(new) }),
+            }
+        }
+        if deltas.is_empty() {
+            return None;
+        }
+        let seq = self.next_seq();
+        let step = Step { seq, parent: self.head, stamp: self.stamp.clone(), items: found, deltas };
+        self.push(step);
+        Some(seq)
     }
 
     pub fn undo(&mut self, all: &mut Vec<Tournament>) -> bool {
-        let Some(step) = self.undo.pop() else { return false };
-        self.redo.push(step.apply(all));
+        let Some(step) = self.step(self.head) else { return false };
+        let parent = step.parent;
+        play(all, &step.deltas, false);
+        self.redo.push(self.head);
+        self.head = parent;
         true
     }
 
     pub fn redo(&mut self, all: &mut Vec<Tournament>) -> bool {
-        let Some(step) = self.redo.pop() else { return false };
-        self.undo.push(step.apply(all));
+        let Some(step) = self.redo.last().and_then(|&seq| self.step(seq)) else { return false };
+        play(all, &step.deltas, true);
+        self.head = step.seq;
+        self.redo.pop();
         true
     }
 
     /// Registrations that arrived from phones are not the arbiter's to undo:
-    /// they are added to every earlier and later state of their tournament.
+    /// an event kept whole in a step gets them too.
     pub fn arrived(&mut self, name: &str, registrations: &[crate::Player]) {
-        for step in self.undo.iter_mut().chain(&mut self.redo) {
-            let kept = match step {
-                Step::One(_, t) => std::slice::from_mut(&mut **t),
-                Step::All(all) => all.as_mut_slice(),
-            };
-            if let Some(t) = kept.iter_mut().find(|t| t.name == name) {
-                t.registrations.extend_from_slice(registrations);
+        let Ok(more) = serde_json::to_value(registrations) else { return };
+        for delta in self.steps.iter_mut().flat_map(|s| &mut s.deltas) {
+            if let Delta::Added { value, .. } | Delta::Removed { value, .. } = delta {
+                if value["name"] == name {
+                    if let (Some(list), Some(more)) = (value["registrations"].as_array_mut(), more.as_array()) {
+                        list.extend(more.iter().cloned());
+                    }
+                }
             }
         }
     }
 
-    /// The steps that touched one event, the latest first: those taken back,
+    /// The steps that touched one event, the latest first: those not in force,
     /// then those in force.
     pub fn list(&self, all: &[Tournament], index: usize) -> Vec<Listed> {
         let Some(now) = all.get(index) else { return Vec::new() };
-        let held = |step: &Step| match step {
-            Step::One(at, t) => (*at == index).then(|| (**t).clone()),
-            Step::All(list) => list.iter().find(|t| t.name == now.name).cloned(),
-        };
-        let mut taken = Vec::new();
-        let mut at = now.clone();
-        for step in self.redo.iter().rev() {
-            let Some(next) = held(step) else { continue };
-            if next != at {
-                taken.push(Listed { undone: true, items: items(&at, &next) });
-            }
-            at = next;
-        }
-        taken.reverse();
-        let mut at = now.clone();
-        for step in self.undo.iter().rev() {
-            let Some(before) = held(step) else { continue };
-            if before != at {
-                taken.push(Listed { undone: false, items: items(&before, &at) });
-            }
-            at = before;
-        }
-        taken
+        let id = key(now);
+        let held: std::collections::HashSet<u64> = self.path(self.head).into_iter().collect();
+        let current = self.path(self.head).into_iter().rev().find(|&seq| self.step(seq).is_some_and(|s| s.touches(id)));
+        let mut out: Vec<Listed> = self
+            .steps
+            .iter()
+            .filter(|s| s.items_of(id).next().is_some())
+            .map(|s| Listed {
+                undone: !held.contains(&s.seq),
+                items: s.items_of(id).cloned().collect(),
+                seq: s.seq,
+                at: s.stamp.at,
+                who: s.stamp.who.clone(),
+                device: s.stamp.device.clone(),
+                label: self.labels.get(&s.seq).cloned().unwrap_or_default(),
+                current: Some(s.seq) == current,
+            })
+            .collect();
+        out.sort_by_key(|l| (!l.undone, std::cmp::Reverse(l.seq)));
+        out
     }
 
     pub fn clear(&mut self) {
-        self.undo.clear();
-        self.redo.clear();
+        let stamp = std::mem::take(&mut self.stamp);
+        *self = History { stamp, ..History::default() };
+    }
+}
+
+/// Does a step's changes to the events, or takes them back.
+pub(crate) fn play(all: &mut Vec<Tournament>, deltas: &[Delta], forward: bool) {
+    let mut one = |delta: &Delta| match delta {
+        Delta::Changed { id, changes } => {
+            let Some(t) = all.iter_mut().find(|t| key(t) == id) else { return };
+            let Ok(mut value) = serde_json::to_value(&*t) else { return };
+            apply(&mut value, changes, forward);
+            if let Ok(next) = serde_json::from_value(value) {
+                *t = next;
+            }
+        }
+        Delta::Added { id, index, value } | Delta::Removed { id, index, value } => {
+            let put = matches!(delta, Delta::Added { .. }) == forward;
+            if !put {
+                all.retain(|t| key(t) != id && value_key(value) != key(t));
+            } else if let Ok(t) = serde_json::from_value(value.clone()) {
+                all.insert((*index).min(all.len()), t);
+            }
+        }
+    };
+    if forward {
+        deltas.iter().for_each(&mut one);
+    } else {
+        deltas.iter().rev().for_each(&mut one);
     }
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-    use crate::{Player, System};
-
-    fn change(history: &mut History, all: &mut Vec<Tournament>, apply: impl FnOnce(&mut Vec<Tournament>)) {
-        let before = all.clone();
-        apply(all);
-        history.record(before, all);
-    }
-
-    #[test]
-    fn steps_go_back_and_forth_and_a_new_change_ends_redo() {
-        let (mut history, mut all) = (History::new(), vec![Tournament::new("A", System::Swiss, 3)]);
-        change(&mut history, &mut all, |all| all[0].add_text("Ann").unwrap());
-        change(&mut history, &mut all, |all| all.push(Tournament::new("B", System::Swiss, 3)));
-        change(&mut history, &mut all, |all| {
-            all.remove(0);
-        });
-        assert!(history.undo(&mut all));
-        assert_eq!(all.len(), 2);
-        assert!(history.undo(&mut all) && history.undo(&mut all));
-        assert!(all.len() == 1 && all[0].players.is_empty());
-        assert!(!history.undo(&mut all));
-        assert!(history.redo(&mut all));
-        assert_eq!(all[0].players.len(), 1);
-        change(&mut history, &mut all, |all| all[0].add_text("Bo").unwrap());
-        assert!(!history.redo(&mut all));
-        change(&mut history, &mut all, |_| {});
-        assert!(history.undo(&mut all));
-        assert_eq!(all[0].players.len(), 1);
-    }
-
-    #[test]
-    fn undo_keeps_what_arrived_from_phones() {
-        let (mut history, mut all) = (History::new(), vec![Tournament::new("A", System::Swiss, 3)]);
-        change(&mut history, &mut all, |all| all[0].add_text("Ann").unwrap());
-        all[0].registrations.push(Player::named("Cy", None));
-        history.arrived("A", &all[0].registrations.clone());
-        assert!(history.undo(&mut all));
-        assert!(all[0].players.is_empty());
-        assert_eq!(all[0].registrations.len(), 1);
-    }
-
-    #[test]
-    fn s02_tf2_undo_keeps_the_checks_on_games_that_had_moved() {
-        let mut t = Tournament::new("T", System::Swiss, 9);
-        t.add_players((0..11).map(|i| Player::named(&format!("P{i:02}"), Some(2200 - i * 20))).collect()).unwrap();
-        t.pair_next_round().unwrap();
-        let first = t.rounds[0].boards[0].white;
-        let mut all = vec![t];
-        let mut history = History::new();
-        change(&mut history, &mut all, |all| {
-            all[0].leave_paired_round(first, crate::ByeType::Zero, true, crate::Repair::Board, false).unwrap();
-        });
-        // Entered and checked after the board had gone.
-        for board in 0..all[0].rounds[0].boards.len() {
-            all[0].set_result(0, board, Some(crate::GameResult::Draw)).unwrap();
-            all[0].verify_result(0, board, true).unwrap();
-        }
-        let checked = all[0].rounds[0].boards.clone();
-        let mut back = all[0].clone();
-        back.rounds[0].boards.insert(0, crate::Board { white: first, black: 11, result: None, manual: false, verified: None });
-        for board in &mut back.rounds[0].boards {
-            board.verified = None;
-        }
-        keep_checks(&mut back, &all[0]);
-        assert_eq!(back.rounds[0].boards[1..], checked[..]);
-    }
-}
+mod tests;
