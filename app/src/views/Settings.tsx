@@ -192,7 +192,7 @@ export function Settings({ t, index, tournament, run, exportFile, onDelete, onIm
             <legend>{t('numberRules')}</legend>
             <div className="toolbar initial-order">
               <span>{t('initialOrder')}</span>
-              <Btn onClick={() => setSorting(true)} disabled={!tournament.players.length}>{orderText(t, order)}</Btn>
+              <Btn onClick={() => setSorting(true)}>{orderText(t, order)}</Btn>
               <small className="hint">{numbersLocked(tournament) && <LockIcon />} {numbersNote(t, tournament)}</small>
             </div>
             <label>{t('lockedAfter')}<input name="lockedAfter" type="number" min={1} max={99} required defaultValue={order.lockedAfter} /></label>

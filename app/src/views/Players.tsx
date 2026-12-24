@@ -110,7 +110,7 @@ export function Players({ t, index, tournament, run, exportFile, fail, onAbsence
       if (names.length) setNote('allPaired');
     }
   };
-  const enter = async (late: { from: number; half: boolean }) => {
+  const enter = async (late: { from: number; half?: boolean }) => {
     if (entering && (await run('add_players', { index, text: entering.text, late, at: new Date().toISOString() }))) setText('');
     setEntering(null);
   };

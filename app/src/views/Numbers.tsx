@@ -143,7 +143,7 @@ export function MoveNumber({ t, index, tournament, run, onClose, number, to }: C
 }
 
 /** From which round someone who comes after the start plays. */
-export function LateEntry({ t, tournament, names, onClose, onEnter }: Pick<Common, 't' | 'tournament' | 'onClose'> & { names: string[]; onEnter: (late: { from: number; half: boolean }) => void }) {
+export function LateEntry({ t, tournament, names, onClose, onEnter }: Pick<Common, 't' | 'tournament' | 'onClose'> & { names: string[]; onEnter: (late: { from: number; half?: boolean }) => void }) {
   const next = tournament.rounds.length + 1;
   const end = Math.min(numbering(tournament).lastEntry || tournament.roundsPlanned, tournament.roundsPlanned);
   const [from, setFrom] = useState(next);
@@ -152,7 +152,7 @@ export function LateEntry({ t, tournament, names, onClose, onEnter }: Pick<Commo
   // A second Enter must not enter the player twice.
   const sent = useRef(false);
   return (
-    <Dialog title={question} onClose={onClose} onSubmit={() => { if (!sent.current) { sent.current = true; onEnter({ from, half }); } }}>
+    <Dialog title={question} onClose={onClose} onSubmit={() => { if (!sent.current) { sent.current = true; onEnter({ from, half: half === tournament.byeRules.lateHalf ? undefined : half }); } }}>
       <label>{t('fromRound')}
         <select autoFocus value={from} onChange={(e) => setFrom(Number(e.target.value))}>
           {Array.from({ length: end - next + 1 }, (_, i) => <option key={i} value={next + i}>{t('round', next + i)}</option>)}
