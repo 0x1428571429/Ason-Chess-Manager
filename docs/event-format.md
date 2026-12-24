@@ -266,8 +266,12 @@ iPhones and Android phones:
 
 ## Not built or tried yet
 
-Publishing on the web, hiding a player, withdrawing, and everything in the phone
-app. To check on real phones before relying on the local network:
+Publishing on the web, hiding a player and withdrawing are not tried on the real
+services. The phone app has a first reader for `chess://event/…` links, tested on
+computers only: it has no reading keys or web address yet, and does not open
+`.asonevent` files. Still to do there: allow plain HTTP to the local network on
+Android, word the local-network permission on iOS, and register the file type.
+To check on real phones before relying on the local network:
 
 - whether iOS and Android let the app read plain HTTP on a local address, and
   what they ask the user
