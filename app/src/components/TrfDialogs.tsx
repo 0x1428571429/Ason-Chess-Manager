@@ -37,7 +37,7 @@ export function TrfExport({ t, check, kind, onGenerate, onFix, onExport, onClose
         <h2>{title}</h2>
         {check.missingLatin.length > 0 && (
           <div className="finding">
-            <p>✕ {t('latinMissing', check.missingLatin.length, check.missingLatin.slice(0, 8).join(', ') + (check.missingLatin.length > 8 ? '…' : ''))}</p>
+            <p>✕ {t('latinMissing', check.missingLatin.length, check.missingLatin.slice(0, 8).join(t('noteSeparator')) + (check.missingLatin.length > 8 ? '…' : ''))}</p>
             <Btn autoFocus variant="primary" onClick={onGenerate}>{t('latinGenerate')}</Btn>
             <Btn onClick={onFix}>{t('latinFix')}</Btn>
           </div>
@@ -45,7 +45,7 @@ export function TrfExport({ t, check, kind, onGenerate, onFix, onExport, onClose
         {check.mismatch !== null && <p>✕ {t('trfMismatch', check.mismatch)}</p>}
         {check.unfinished && (
           <div className="finding">
-            <p>! {t('trfUnfinished', round, open)}</p>
+            <p>! {!include && round > 1 ? t('trfUnfinishedOnly', round, open, round - 1) : t('trfUnfinished', round, open)}</p>
             {radio(false, t('trfUpTo', round - 1))}
             {radio(true, t('trfInclude', round))}
           </div>

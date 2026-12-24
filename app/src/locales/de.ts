@@ -125,7 +125,10 @@ export const de: Record<Key, string> = {
   notLatin: "Ein Name ist nicht in lateinischen Buchstaben.",
   reportMismatch: "Der Bericht stimmt beim Zurücklesen nicht mit dem Turnier überein und wurde nicht geschrieben.",
   pairFailed: "Die Engine konnte diese Runde nicht auslosen",
-  pairFailedBody: "{n} Abwesenheiten prüfen und erneut versuchen oder von Hand paaren.",
+  // S05
+  pairFailedBody: "Die Auslosungsmaschine konnte diese Runde nicht paaren: {n}. Abwesenheiten prüfen und erneut versuchen oder von Hand paaren.",
+  stuckByHand: "Von Hand paaren",
+  trfUnfinishedOnly: "In Runde {n} fehlen noch {m} Ergebnisse; exportiert werden nur die Runden 1–{k}.",
   retry: "Erneut versuchen",
   exportDiagnostics: "Diagnose exportieren",
   latinName: "Name in lateinischen Buchstaben",

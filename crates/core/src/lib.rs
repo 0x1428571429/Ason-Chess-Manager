@@ -6,6 +6,7 @@ use std::collections::BTreeMap;
 use op_pairing::{Color, Constraints, Float, Outcome, Round as Played, Strength};
 use serde::{Deserialize, Serialize};
 
+pub mod engine;
 pub mod exchange;
 mod byes;
 mod form;
@@ -666,7 +667,7 @@ impl Tournament {
         let constraints = self.constraints(absent);
         let history = self.histories();
         let first = if self.black_first { Color::Black } else { Color::White };
-        let answer = match op_pairing::pair_next(&history, &constraints, self.rounds_planned, first) {
+        let answer = match engine::pair_next(&history, &constraints, self.rounds_planned, first) {
             Ok(pairs) => format!("{} boards", pairs.len()),
             Err(error) => format!("{error:?}").replace(['\r', '\n'], " "),
         };
@@ -682,7 +683,7 @@ impl Tournament {
         let constraints = self.constraints(absent.iter().map(|b| (b.player, self.bye_kind(b.kind))).collect());
         let history = self.histories();
         let first = if self.black_first { Color::Black } else { Color::White };
-        let pairs = op_pairing::pair_next(&history, &constraints, self.rounds_planned, first)
+        let pairs = engine::pair_next(&history, &constraints, self.rounds_planned, first)
             .map_err(|error| match error {
                 op_pairing::Error::NoValidPairing(_) => Error::NoValidPairing,
                 // The engine refuses a field this large rather than run out of memory.

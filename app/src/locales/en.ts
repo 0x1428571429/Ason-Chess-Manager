@@ -123,7 +123,10 @@ export const en = {
   notLatin: "A name is not in Latin letters.",
   reportMismatch: "The report does not read back as the event is, so it was not written.",
   pairFailed: "The engine could not pair this round",
-  pairFailedBody: "{n} Check the absences and try again, or pair by hand.",
+  // S05
+  pairFailedBody: "The engine could not pair this round: {n}. Check the absences and try again, or pair by hand.",
+  stuckByHand: "Pair by hand",
+  trfUnfinishedOnly: "Round {n} has {m} games not recorded; only rounds 1–{k} are exported.",
   retry: "Try again",
   exportDiagnostics: "Export diagnostics",
   latinName: "Name in Latin letters",

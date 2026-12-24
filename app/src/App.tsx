@@ -62,7 +62,8 @@ export function App() {
   // A report being checked, a report being read, and a pairing that failed.
   const [report, setReport] = useState<{ kind: ReportKind; check: TrfCheck }>();
   const [incoming, setIncoming] = useState<{ text: string; legacy: boolean }>();
-  const [stuck, setStuck] = useState('');
+  // Why the engine gave up, and its own words about it.
+  const [stuck, setStuck] = useState<{ code: Key; says: string }>();
   const [byHand, setByHand] = useState(0);
   const t = translator(language);
   const tournament = all[index];
@@ -114,7 +115,9 @@ export function App() {
       setTab('pairings');
     } catch (reason) {
       setError(String(reason));
-      if (reason === 'noValidPairing' || reason === 'engine') setStuck(String(reason));
+      if (reason === 'noValidPairing' || reason === 'engine') {
+        setStuck({ code: reason, says: await invoke<string>('engine_says', { index }).catch(() => '') });
+      }
       setTab((current) => (current === 'players' ? 'pairings' : current));
     }
     setBusy(false);
@@ -415,11 +418,11 @@ export function App() {
           }} />
       )}
       {stuck && tournament && (
-        <Ask title={t('pairFailed')} body={t('pairFailedBody', t(stuck as Key))} choices={[
-          { label: t('retry'), run: () => { setStuck(''); void pairNow(); } },
-          { label: t('handPairing'), run: () => { setStuck(''); setError(''); setByHand((n) => n + 1); setTab('pairings'); } },
+        <Ask title={t('pairFailed')} body={t('pairFailedBody', stuck.says || t(stuck.code).replace(/[.。।]$/, ''))} choices={[
+          { label: t('retry'), run: () => { setStuck(undefined); void pairNow(); } },
+          { label: t('stuckByHand'), run: () => { setStuck(undefined); setError(''); setByHand((n) => n + 1); setTab('pairings'); } },
           { label: t('exportDiagnostics'), run: () => save('diagnostics') },
-          { label: t('close'), run: () => setStuck('') },
+          { label: t('close'), run: () => setStuck(undefined) },
         ]} />
       )}
       {busy && <Working t={t} />}

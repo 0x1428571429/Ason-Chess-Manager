@@ -1,0 +1,41 @@
+//! The pairing engine behind a seam: a test can stand in for it, and the window
+//! can ask what it said when it gave up.
+
+use std::cell::Cell;
+
+use op_pairing::{Board, Color, Constraints, Error, Round};
+
+use crate::Tournament;
+
+thread_local! {
+    static STAND_IN: Cell<Option<fn() -> Error>> = const { Cell::new(None) };
+}
+
+/// For tests only: makes the engine on this thread give up with that error.
+#[doc(hidden)]
+pub fn stand_in(error: Option<fn() -> Error>) {
+    STAND_IN.set(error);
+}
+
+pub(crate) fn pair_next(history: &[Vec<Round>], constraints: &Constraints, rounds: u32, first: Color) -> Result<Vec<Board>, Error> {
+    match STAND_IN.get() {
+        Some(error) => Err(error()),
+        None => op_pairing::pair_next(history, constraints, rounds, first),
+    }
+}
+
+impl Tournament {
+    /// The engine's own words on why the next round cannot be paired, on one
+    /// line and without the full stop; empty when it can.
+    pub fn engine_says(&self) -> String {
+        let absent = (1..=self.players.len() as u32).filter_map(|n| self.absence(n)).map(|b| (b.player, self.bye_kind(b.kind))).collect();
+        let first = if self.black_first { Color::Black } else { Color::White };
+        match pair_next(&self.histories(), &self.constraints(absent), self.rounds_planned, first) {
+            Ok(_) => String::new(),
+            Err(Error::NoValidPairing(said) | Error::Engine(said)) => {
+                let line = said.split_whitespace().collect::<Vec<_>>().join(" ");
+                line.trim_end_matches(['.', '。']).chars().take(200).collect()
+            }
+        }
+    }
+}

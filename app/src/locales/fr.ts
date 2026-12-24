@@ -125,7 +125,10 @@ export const fr: Record<Key, string> = {
   notLatin: "Un nom n’est pas en lettres latines.",
   reportMismatch: "Le rapport relu ne correspond pas au tournoi ; il n’a pas été écrit.",
   pairFailed: "Le moteur n’a pas pu apparier cette ronde",
-  pairFailedBody: "{n} Vérifiez les absences et réessayez, ou appariez à la main.",
+  // S05
+  pairFailedBody: "Le moteur n'a pas pu apparier cette ronde : {n}. Vérifiez les absences et réessayez, ou appariez à la main.",
+  stuckByHand: "Apparier à la main",
+  trfUnfinishedOnly: "Il manque {m} parties à saisir dans la ronde {n} ; seules les rondes 1–{k} sont exportées.",
   retry: "Réessayer",
   exportDiagnostics: "Exporter le diagnostic",
   latinName: "Nom en lettres latines",

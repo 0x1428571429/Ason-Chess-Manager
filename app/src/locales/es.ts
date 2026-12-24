@@ -125,7 +125,10 @@ export const es: Record<Key, string> = {
   notLatin: "Hay un nombre que no está en letras latinas.",
   reportMismatch: "El informe no coincide con el torneo al volver a leerlo, así que no se ha escrito.",
   pairFailed: "El motor no ha podido emparejar esta ronda",
-  pairFailedBody: "{n} Revisa las ausencias y vuelve a intentarlo, o empareja a mano.",
+  // S05
+  pairFailedBody: "El motor no pudo emparejar esta ronda: {n}. Revisa las ausencias y vuelve a intentarlo, o empareja a mano.",
+  stuckByHand: "Emparejar a mano",
+  trfUnfinishedOnly: "En la ronda {n} faltan {m} partidas por registrar; solo se exportan las rondas 1–{k}.",
   retry: "Reintentar",
   exportDiagnostics: "Exportar diagnóstico",
   latinName: "Nombre en letras latinas",

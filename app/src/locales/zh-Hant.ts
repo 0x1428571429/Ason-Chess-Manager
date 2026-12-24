@@ -125,7 +125,10 @@ export const zhHant: Record<Key, string> = {
   notLatin: "有棋手的姓名不是拉丁字母。",
   reportMismatch: "報表讀回後與賽事不一致，沒有寫出。",
   pairFailed: "引擎沒能產生本輪編排",
-  pairFailedBody: "{n} 可以檢查缺席名單後重試，或改為手動編排。",
+  // S05
+  pairFailedBody: "引擎沒能生成本輪配對：{n}。可以檢查缺席名單後重試，或轉入手工配對。",
+  stuckByHand: "手工配對",
+  trfUnfinishedOnly: "第 {n} 輪還有 {m} 局未錄，匯出只包含第 1–{k} 輪。",
   retry: "重試",
   exportDiagnostics: "匯出診斷檔",
   latinName: "拉丁字母姓名",

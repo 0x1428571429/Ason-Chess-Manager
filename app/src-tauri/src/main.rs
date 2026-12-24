@@ -97,6 +97,11 @@ fn trf_check(store: State<Store>, index: usize) -> Result<TrfCheck, String> {
 }
 
 #[tauri::command(async)]
+fn engine_says(store: State<Store>, index: usize) -> Result<String, String> {
+    store.read(index, |t| t.engine_says())
+}
+
+#[tauri::command(async)]
 fn generate_latin(store: State<Store>, index: usize) -> Reply {
     store.edit(index, |t| {
         t.generate_latin();
@@ -443,7 +448,7 @@ fn main() {
             preview_trf,
             import_trf,
             import_trf_players,
-            trf_check,
+            trf_check, engine_says,
             generate_latin,
             bench_absent,
             create,
