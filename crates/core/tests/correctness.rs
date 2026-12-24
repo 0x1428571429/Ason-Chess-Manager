@@ -28,7 +28,9 @@ fn play(players: u32, rounds: u32, seed: u64) -> Tournament {
             if dice.roll(15) == 0 {
                 p.requested.insert(round, if dice.roll(2) == 0 { ByeType::Half } else { ByeType::Zero });
             }
-            p.withdrawn |= dice.roll(80) == 0;
+            if dice.roll(80) == 0 {
+                p.withdrawn_from_round.get_or_insert(round);
+            }
         }
         if t.pair_next_round().is_err() {
             break;
@@ -107,7 +109,7 @@ fn broken_trf_is_refused() {
 #[test]
 fn a_hand_made_round_must_seat_everyone_once() {
     let mut t = field(5, 3);
-    t.players[4].withdrawn = true;
+    t.players[4].withdrawn_from_round = Some(1);
     for bad in [&[(1, 2)][..], &[(1, 2), (3, 3)], &[(1, 2), (3, 4), (5, 1)], &[(1, 2), (3, 9)]] {
         assert_eq!(t.pair_by_hand(bad, &[]), Err(Error::BadRound), "{bad:?}");
     }

@@ -23,7 +23,7 @@ fn main() {
                 p.requested.insert(round, if roll(2) == 0 { ByeType::Half } else { ByeType::Zero });
             }
             if roll(60) == 0 {
-                p.withdrawn = true;
+                p.withdrawn_from_round.get_or_insert(round);
             }
         }
         if let Err(error) = t.pair_next_round() {

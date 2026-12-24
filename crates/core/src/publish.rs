@@ -89,14 +89,20 @@ impl Tournament {
         })
     }
 
-    /// After check-in and before the first round: whoever is not there sits out.
-    /// Nothing happens while nobody has been checked in.
+    /// After check-in and before the first round: whoever is not there misses
+    /// round 1 with no points. Nothing happens while nobody has been checked in.
     pub fn bench_absent(&mut self) -> Result<(), crate::Error> {
         if !self.rounds.is_empty() {
             return Err(crate::Error::AlreadyStarted);
         }
         if self.players.iter().any(|p| p.present) {
-            self.players.iter_mut().for_each(|p| p.withdrawn = !p.present);
+            for player in &mut self.players {
+                if player.present {
+                    player.requested.remove(&1);
+                } else {
+                    player.requested.insert(1, crate::ByeType::Zero);
+                }
+            }
         }
         Ok(())
     }
@@ -122,11 +128,11 @@ mod tests {
         let mut t = Tournament::new("Open", System::Swiss, 3);
         t.add_players(vec![Player::named("A", None), Player::named("B", None), Player::named("C", None)]).unwrap();
         t.bench_absent().unwrap();
-        assert!(t.players.iter().all(|p| !p.withdrawn));
+        assert!(t.players.iter().all(|p| p.requested.is_empty()));
         t.players[0].present = true;
         t.players[1].present = true;
         t.bench_absent().unwrap();
-        assert_eq!(t.players.iter().filter(|p| p.withdrawn).count(), 1);
+        assert_eq!(t.players.iter().filter(|p| p.requested.contains_key(&1)).count(), 1);
         t.pair_next_round().unwrap();
         assert_eq!(t.bench_absent(), Err(Error::AlreadyStarted));
     }

@@ -1,0 +1,300 @@
+//! Absences, byes and withdrawal (spec S02). The event of section 10: eleven
+//! players, a Swiss of nine rounds, at most two half-point byes each.
+
+use op_core::{ByeType, Error, GameResult, Player, Score, Source, System, Tournament};
+
+fn eleven() -> Tournament {
+    let mut t = Tournament::new("T", System::Swiss, 9);
+    t.add_players((0..11).map(|i| Player::named(&format!("P{i:02}"), Some(2200 - i * 20))).collect()).unwrap();
+    t
+}
+
+/// The higher rated wins every game still open.
+fn finish(t: &mut Tournament) {
+    let r = t.rounds.len() - 1;
+    for b in 0..t.rounds[r].boards.len() {
+        let board = &t.rounds[r].boards[b];
+        if board.result.is_none() {
+            let result = if board.white < board.black { GameResult::WhiteWins } else { GameResult::BlackWins };
+            t.set_result(r, b, Some(result)).unwrap();
+        }
+    }
+}
+
+fn play(t: &mut Tournament, rounds: usize) {
+    while t.rounds.len() < rounds {
+        t.pair_next_round().unwrap();
+        finish(t);
+    }
+}
+
+fn seated(t: &Tournament, round: usize, player: u32) -> bool {
+    t.rounds[round - 1].boards.iter().any(|b| b.white == player || b.black == player)
+}
+
+fn pab(t: &Tournament, round: usize) -> Vec<u32> {
+    t.rounds[round - 1].byes.iter().filter(|b| b.kind == ByeType::Pairing).map(|b| b.player).collect()
+}
+
+fn points(t: &Tournament, player: u32) -> f64 {
+    t.standings().into_iter().find(|s| s.number == player).unwrap().points
+}
+
+/// One round's cell of a player in the report: opponent, colour, result.
+fn cell(t: &Tournament, player: u32, round: usize) -> String {
+    let report = t.trf();
+    let line = report.lines().filter(|l| l.starts_with("001")).nth(player as usize - 1).unwrap();
+    let start = 91 + 10 * (round - 1);
+    line.chars().skip(start).take(8).collect()
+}
+
+fn golden(name: &str) -> String {
+    let path = format!("{}/../../tests/golden/{name}", env!("CARGO_MANIFEST_DIR"));
+    std::fs::read_to_string(path).unwrap().replace("\r\n", "\n")
+}
+
+/// Our report is the golden file, and our next round is bbpPairings' answer to it.
+fn pairs_as_bbp_does(t: &mut Tournament, name: &str) {
+    let report = t.trf();
+    if std::env::var_os("UPDATE_GOLDEN").is_some() {
+        std::fs::write(format!("{}/../../tests/golden/{name}.trf", env!("CARGO_MANIFEST_DIR")), &report).unwrap();
+    }
+    assert_eq!(report, golden(&format!("{name}.trf")));
+    // The first line counts the boards; then "white black", black 0 for the bye.
+    let theirs: Vec<(u32, u32)> = golden(&format!("{name}.bbp.txt"))
+        .lines()
+        .skip(1)
+        .filter_map(|line| line.split_once(' '))
+        .map(|(white, black)| (white.trim().parse().unwrap(), black.trim().parse().unwrap()))
+        .filter(|&(_, black)| black != 0)
+        .collect();
+    t.pair_next_round().unwrap();
+    let ours: Vec<(u32, u32)> = t.rounds.last().unwrap().boards.iter().map(|b| (b.white, b.black)).collect();
+    assert_eq!(ours, theirs);
+}
+
+#[test]
+fn s02_t01_one_allocated_bye_worth_a_win() {
+    let mut t = eleven();
+    play(&mut t, 1);
+    let byes = pab(&t, 1);
+    assert_eq!(byes.len(), 1);
+    assert_eq!(points(&t, byes[0]), 1.0);
+    assert_eq!(cell(&t, byes[0], 1), "0000 - U");
+    pairs_as_bbp_does(&mut t, "s02-t01");
+}
+
+#[test]
+fn s02_t02_a_half_point_bye_sits_the_round_out() {
+    let mut t = eleven();
+    t.set_absences(5, &[(3, Some(ByeType::Half))], "", false).unwrap();
+    play(&mut t, 2);
+    let before = points(&t, 5);
+    play(&mut t, 3);
+    assert!(!seated(&t, 3, 5));
+    assert_eq!(points(&t, 5), before + 0.5);
+    assert_eq!(t.rounds[2].boards.len(), 5, "ten play");
+    assert!(pab(&t, 3).is_empty());
+}
+
+#[test]
+fn s02_t03_the_third_half_point_bye_is_refused_until_overruled() {
+    let mut t = eleven();
+    t.set_absences(5, &[(3, Some(ByeType::Half))], "", false).unwrap();
+    t.set_absences(5, &[(4, Some(ByeType::Half))], "", false).unwrap();
+    let third = [(5, Some(ByeType::Half))];
+    assert_eq!(t.set_absences(5, &third, "", false), Err(Error::HalfLimit));
+    assert!(t.entry(5, 5).is_none() && t.exceptions.is_empty());
+    t.set_absences(5, &third, "", true).unwrap();
+    assert_eq!(t.entry(5, 5).map(|e| e.kind), Some(ByeType::Half));
+    assert_eq!((t.exceptions.len(), t.exceptions[0].player, t.exceptions[0].round, t.exceptions[0].rule), (1, 5, 5, Error::HalfLimit));
+}
+
+#[test]
+fn s02_t04_nobody_gets_a_second_allocated_bye() {
+    let mut t = eleven();
+    let mut had = Vec::new();
+    for round in 1..=9 {
+        play(&mut t, round);
+        let byes = pab(&t, round);
+        assert_eq!(byes.len(), 1, "round {round}");
+        assert!(!had.contains(&byes[0]), "round {round}");
+        had.push(byes[0]);
+    }
+}
+
+/// S02 T04, against bbpPairings: neither a full-point bye nor a forfeit win may
+/// be followed by the allocated bye (C.04.1 article 4).
+#[test]
+fn s02_t04_no_allocated_bye_after_a_full_point_or_forfeit_win() {
+    let mut t = eleven();
+    t.bye_rules.full_allowed = true;
+    t.set_absences(11, &[(1, Some(ByeType::Full))], "", false).unwrap();
+    t.pair_next_round().unwrap();
+    assert!(pab(&t, 1).is_empty());
+    let board = t.rounds[0].boards.iter().position(|b| b.white == 10 || b.black == 10).unwrap();
+    let forfeit = if t.rounds[0].boards[board].white == 10 { GameResult::WhiteForfeitWin } else { GameResult::BlackForfeitWin };
+    t.set_result(0, board, Some(forfeit)).unwrap();
+    finish(&mut t);
+    pairs_as_bbp_does(&mut t, "s02-t04");
+    finish(&mut t);
+    for round in 3..=6 {
+        play(&mut t, round);
+    }
+    for round in 2..=6 {
+        assert!(pab(&t, round).iter().all(|&p| p != 10 && p != 11), "round {round}");
+    }
+}
+
+#[test]
+fn s02_t05_a_full_point_bye_the_event_does_not_allow() {
+    let mut t = eleven();
+    let full = [(2, Some(ByeType::Full))];
+    assert_eq!(t.set_absences(7, &full, "", false), Err(Error::FullNotAllowed));
+    assert_eq!(t.set_absences(7, &full, "", true), Err(Error::FullNotAllowed));
+    assert!(t.entry(7, 2).is_none());
+}
+
+#[test]
+fn s02_t06_withdrawal_takes_every_round_from_the_one_named() {
+    let mut t = eleven();
+    play(&mut t, 5);
+    t.set_absences(9, &[(7, Some(ByeType::Half))], "", false).unwrap();
+    t.withdraw(9, 6).unwrap();
+    for round in 6..=9 {
+        let entry = t.entry(9, round).unwrap();
+        assert_eq!((entry.kind, entry.source), (ByeType::Zero, Source::Withdrawal), "round {round}");
+    }
+    play(&mut t, 6);
+    assert!(!seated(&t, 6, 9));
+}
+
+#[test]
+fn s02_t07_a_paired_round_cannot_be_withdrawn_from() {
+    let mut t = eleven();
+    play(&mut t, 5);
+    assert_eq!(t.withdraw(9, 5), Err(Error::RoundPaired));
+    assert_eq!(t.players[8].withdrawn_from_round, None);
+}
+
+#[test]
+fn s02_t08_reinstated_for_the_rounds_still_to_be_paired() {
+    let mut t = eleven();
+    play(&mut t, 5);
+    t.set_absences(9, &[(7, Some(ByeType::Half))], "", false).unwrap();
+    t.withdraw(9, 6).unwrap();
+    play(&mut t, 6);
+    t.reinstate(9).unwrap();
+    assert_eq!(t.entry(9, 6).map(|e| e.kind), Some(ByeType::Zero));
+    assert!((7..=9).all(|round| t.entry(9, round).is_none()), "nothing asked for earlier comes back");
+    play(&mut t, 7);
+    assert!(seated(&t, 7, 9) || pab(&t, 7) == [9]);
+}
+
+#[test]
+fn s02_t08_playing_one_round_again_in_the_dialog_reinstates_from_it() {
+    let mut t = eleven();
+    play(&mut t, 5);
+    t.withdraw(9, 6).unwrap();
+    t.set_absences(9, &[(7, None)], "", false).unwrap();
+    assert_eq!(t.players[8].withdrawn_from_round, None);
+}
+
+#[test]
+fn s02_t09_the_report_writes_z_for_a_withdrawn_round() {
+    let mut t = eleven();
+    play(&mut t, 5);
+    t.withdraw(9, 6).unwrap();
+    play(&mut t, 6);
+    assert_eq!(cell(&t, 9, 6), "0000 - Z");
+}
+
+#[test]
+fn s02_t12_a_late_entry_has_zero_for_the_rounds_missed() {
+    let mut t = eleven();
+    play(&mut t, 3);
+    t.add_player(Player::named("Late", Some(2500))).unwrap();
+    for round in 1..=3 {
+        let entry = t.entry(12, round).unwrap();
+        assert_eq!((entry.kind, entry.source), (ByeType::Zero, Source::LateEntry), "round {round}");
+    }
+    assert_eq!((points(&t, 12), t.players[11].entered_at_round), (0.0, 4));
+    play(&mut t, 4);
+    assert!(seated(&t, 4, 12) || pab(&t, 4) == [12]);
+}
+
+#[test]
+fn a_late_entry_may_have_half_points_where_the_event_says_so() {
+    let mut t = eleven();
+    (t.bye_rules.late_half, t.bye_rules.late_half_max) = (true, 1);
+    play(&mut t, 3);
+    t.add_player(Player::named("Late", Some(2500))).unwrap();
+    assert_eq!((1..=3).map(|r| t.entry(12, r).unwrap().kind).collect::<Vec<_>>(), [ByeType::Half, ByeType::Zero, ByeType::Zero]);
+}
+
+#[test]
+fn s02_t13_categories_of_the_unplayed_rounds() {
+    let mut t = eleven();
+    t.set_absences(5, &[(3, Some(ByeType::Half))], "", false).unwrap();
+    t.set_absences(6, &[(9, Some(ByeType::Half))], "", true).unwrap();
+    // White wins throughout: with these two absences the field can still be
+    // paired for nine rounds.
+    while t.rounds.len() < 9 {
+        t.pair_next_round().unwrap();
+        let r = t.rounds.len() - 1;
+        for b in 0..t.rounds[r].boards.len() {
+            t.set_result(r, b, Some(GameResult::WhiteWins)).unwrap();
+        }
+    }
+    assert_eq!(t.unplayed_category(5, 3), Some(3));
+    assert_eq!(t.unplayed_category(6, 9), Some(5));
+    let first = pab(&t, 1)[0];
+    assert_eq!(t.unplayed_category(first, 1), Some(1));
+}
+
+#[test]
+fn s02_t14_an_entry_of_a_paired_round_changes_between_the_three() {
+    let mut t = eleven();
+    t.set_absences(5, &[(3, Some(ByeType::Half))], "", false).unwrap();
+    play(&mut t, 3);
+    let before = points(&t, 5);
+    t.set_absences(5, &[(3, Some(ByeType::Zero))], "", false).unwrap();
+    assert_eq!(points(&t, 5), before - 0.5);
+    assert_eq!(t.set_absences(5, &[(3, None)], "", false), Err(Error::RoundPaired));
+    assert_eq!(t.set_absences(5, &[(1, Some(ByeType::Zero))], "", false), Err(Error::RoundPaired), "a game was played");
+}
+
+#[test]
+fn the_allocated_bye_is_worth_what_the_event_says_and_then_it_is_fixed() {
+    for (score, worth, line) in [(Score::Draw, 0.5, "BBU  0.5"), (Score::Loss, 0.0, "BBU  0.0")] {
+        let mut t = eleven();
+        let mut rules = t.bye_rules.clone();
+        rules.pab_points = score;
+        t.set_bye_rules(rules.clone()).unwrap();
+        play(&mut t, 2);
+        let first = pab(&t, 1)[0];
+        let won = t.rounds[1].boards.iter().any(|b| b.white.min(b.black) == first);
+        assert_eq!(points(&t, first), worth + f64::from(u8::from(won)));
+        assert!(t.trf().lines().any(|l| l == line));
+        assert_eq!(Tournament::from_trf(&t.trf()).unwrap().bye_rules.pab_points, score);
+        rules.pab_points = Score::Win;
+        assert_eq!(t.set_bye_rules(rules), Err(Error::ByeScoreLocked));
+    }
+}
+
+#[test]
+fn a_file_saved_before_still_opens() {
+    let mut t = eleven();
+    play(&mut t, 1);
+    let mut saved: serde_json::Value = serde_json::from_str(&t.json().unwrap()).unwrap();
+    saved.as_object_mut().unwrap().remove("byeRules");
+    saved["players"][0]["withdrawn"] = true.into();
+    saved["players"][1]["withdrawn"] = false.into();
+    for bye in saved["rounds"][0]["byes"].as_array_mut().unwrap() {
+        bye.as_object_mut().unwrap().remove("source");
+    }
+    let old = Tournament::from_json(&saved.to_string()).unwrap();
+    assert_eq!(old.players[0].withdrawn_from_round, Some(1));
+    assert_eq!(old.players[1].withdrawn_from_round, None);
+    assert_eq!(old.bye_rules, t.bye_rules);
+}

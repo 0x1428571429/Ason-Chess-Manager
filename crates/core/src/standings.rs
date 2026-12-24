@@ -3,7 +3,9 @@
 
 use std::cmp::Ordering;
 
-use op_pairing::{half_points, ByeKind, Outcome, Round as Played};
+use op_pairing::{half_points, Outcome, Round as Played};
+
+use crate::byes::{category, voluntary};
 use serde::{Deserialize, Serialize};
 
 use crate::{System, Tournament};
@@ -112,14 +114,6 @@ fn score(round: &Played) -> f64 {
     f64::from(half_points(round)) / 2.0
 }
 
-/// A requested bye or a forfeit loss (art. 16.1.2).
-fn voluntary(round: &Played) -> bool {
-    matches!(
-        round,
-        Played::Bye(ByeKind::Half | ByeKind::Zero) | Played::Game { forfeit: true, outcome: Outcome::Loss, .. }
-    )
-}
-
 impl<'a> Table<'a> {
     fn new(tournament: &'a Tournament) -> Self {
         let histories = tournament.scored_histories();
@@ -134,8 +128,7 @@ impl<'a> Table<'a> {
                 history.iter().enumerate().fold(points, |total, (i, round)| {
                     // Art. 16.2.5: a requested bye with nothing but voluntary
                     // unplayed rounds after it counts as a draw.
-                    let requested = matches!(round, Played::Bye(ByeKind::Half | ByeKind::Zero));
-                    if requested && history[i + 1..].iter().all(voluntary) {
+                    if matches!(round, Played::Bye(_)) && category(history, i) == Some(5) {
                         total - score(round) + 0.5
                     } else {
                         total

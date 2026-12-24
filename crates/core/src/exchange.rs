@@ -5,7 +5,7 @@ use std::fmt::Write as _;
 
 use op_pairing::cell;
 
-use crate::{Board, Bye, ByeType, Error, GameResult, Player, Round, System, Tournament};
+use crate::{Board, Bye, ByeType, Error, GameResult, Player, Round, Score, Source, System, Tournament};
 
 /// Splits CSV (or semicolon / tab separated) text, honouring quotes.
 fn rows(text: &str) -> Vec<Vec<String>> {
@@ -212,6 +212,11 @@ impl Tournament {
         let _ = writeln!(out, "062 {}", self.players.len());
         let colour = if self.black_first { "black1" } else { "white1" };
         let _ = writeln!(out, "XXR {}\nXXC {colour}", self.rounds_planned);
+        match self.bye_rules.pab_points {
+            Score::Win => {}
+            Score::Draw => out.push_str("BBU  0.5\n"),
+            Score::Loss => out.push_str("BBU  0.0\n"),
+        }
         let through = (self.rounds.len() as u32 + 1).min(self.rounds_planned);
         for (i, points) in self.acceleration(through).iter().enumerate() {
             if !points.is_empty() {
@@ -298,6 +303,11 @@ impl Tournament {
                     t.accelerated = true;
                     t.accelerated_group += 1;
                 }
+                "BBU" => match value.as_str() {
+                    "0.5" => t.bye_rules.pab_points = Score::Draw,
+                    "0.0" => t.bye_rules.pab_points = Score::Loss,
+                    _ => {}
+                },
                 "XXC" => t.black_first = value.to_lowercase().contains("black"),
                 "001" => {
                     let chars: Vec<char> = line.chars().collect();
@@ -353,7 +363,8 @@ impl Tournament {
                         'H' | '=' => ByeType::Half,
                         _ => ByeType::Zero,
                     };
-                    round.byes.push(Bye { player: number as u32, kind });
+                    let source = if kind == ByeType::Pairing { Source::Pairing } else { Source::Arbiter };
+                    round.byes.push(Bye { player: number as u32, kind, source, note: String::new() });
                     continue;
                 }
                 let other = cells[opponent - 1].get(r).copied().ok_or(Error::BadFile)?;

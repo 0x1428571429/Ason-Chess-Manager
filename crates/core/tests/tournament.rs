@@ -91,7 +91,7 @@ fn swiss_waits_for_results_and_never_repeats_a_game() {
 fn absent_withdrawn_and_late_players() {
     let mut t = event(System::Swiss, 8, 5);
     t.players[0].requested.insert(1, ByeType::Half);
-    t.players[1].withdrawn = true;
+    t.players[1].withdrawn_from_round = Some(1);
     t.pair_next_round().unwrap();
     let round = &t.rounds[0];
     assert!(round.boards.iter().all(|b| ![b.white, b.black].contains(&1) && ![b.white, b.black].contains(&2)));

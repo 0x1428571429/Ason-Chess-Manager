@@ -7,6 +7,7 @@ use op_pairing::{Color, Constraints, Float, Outcome, Round as Played, Strength};
 use serde::{Deserialize, Serialize};
 
 pub mod exchange;
+mod byes;
 mod form;
 mod history;
 mod split;
@@ -14,6 +15,7 @@ mod publish;
 pub mod ratings;
 pub mod standings;
 mod view;
+pub use byes::{ByeRules, Entry, Exception, Score, Source};
 pub use publish::RESULTS_PAGE;
 pub use history::History;
 pub use split::{split, SplitBy};
@@ -83,17 +85,6 @@ pub enum ByeType {
     Zero,
 }
 
-impl ByeType {
-    fn kind(self) -> ByeKind {
-        match self {
-            Self::Pairing => ByeKind::Pairing,
-            Self::Full => ByeKind::Full,
-            Self::Half => ByeKind::Half,
-            Self::Zero => ByeKind::Zero,
-        }
-    }
-}
-
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 #[serde(default, rename_all = "camelCase")]
 pub struct Player {
@@ -108,10 +99,17 @@ pub struct Player {
     pub club: String,
     /// Phone or e-mail from a registration. Never published.
     pub contact: String,
-    /// Left the tournament: sits out every round still to be paired.
-    pub withdrawn: bool,
+    /// Left the tournament: sits out this round and every one after it.
+    #[serde(alias = "withdrawn", deserialize_with = "byes::withdrawal", skip_serializing_if = "Option::is_none")]
+    pub withdrawn_from_round: Option<u32>,
+    /// The first round a late entry could be paired in; 0 is from the start.
+    pub entered_at_round: u32,
+    /// Round robin: whether a withdrawn player's games still count.
+    pub rr_withdrawal_counts: bool,
     /// Rounds (from 1) the player asked to miss, and the bye they get.
     pub requested: BTreeMap<u32, ByeType>,
+    /// Why, for the organizer only, by round.
+    pub request_notes: BTreeMap<u32, String>,
     /// Answers to the organizer's own questions on the form. Never published.
     pub answers: BTreeMap<String, String>,
     /// The entry fee has been received. A note for the organizer only.
@@ -164,6 +162,10 @@ pub struct Board {
 pub struct Bye {
     pub player: u32,
     pub kind: ByeType,
+    #[serde(default)]
+    pub source: Source,
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub note: String,
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
@@ -204,6 +206,9 @@ pub struct Tournament {
     pub accelerated_group: u32,
     /// Initial colour drawn by lot: Black instead of White.
     pub black_first: bool,
+    pub bye_rules: ByeRules,
+    /// Rules the arbiter overruled, oldest first.
+    pub exceptions: Vec<Exception>,
     /// Empty means the defaults of the system.
     pub tie_breaks: Vec<TieBreak>,
     pub players: Vec<Player>,
@@ -230,7 +235,7 @@ pub struct Check {
     pub floats: [&'static str; 2],
 }
 
-#[derive(Debug, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub enum Error {
     TooFewPlayers,
@@ -261,6 +266,16 @@ pub enum Error {
     PendingRegistrations,
     /// A game is still adjourned: from the round after next, or in a report.
     Adjourned,
+    /// The round is already paired, or has a game in it.
+    RoundPaired,
+    HalfNotAllowed,
+    /// More half-point byes than the event allows. May be overruled.
+    HalfLimit,
+    /// A half-point bye in one of the last rounds. May be overruled.
+    HalfClosed,
+    FullNotAllowed,
+    /// The allocated bye's worth is fixed once one has been given.
+    ByeScoreLocked,
 }
 
 impl Tournament {
@@ -362,9 +377,7 @@ impl Tournament {
         self.players.append(&mut players);
         if self.started() {
             for number in first..=self.players.len() as u32 {
-                for round in &mut self.rounds {
-                    round.byes.push(Bye { player: number, kind: ByeType::Zero });
-                }
+                self.enter_late(number);
             }
         } else {
             self.rank_players();
@@ -483,12 +496,15 @@ impl Tournament {
         for (number, &seated) in (1..).zip(&seats) {
             match (seated, self.absence(number)) {
                 (1, _) => {}
-                (0, Some(kind)) => round.byes.push(Bye { player: number, kind }),
+                (0, Some(bye)) => round.byes.push(bye),
                 _ => return Err(Error::BadRound),
             }
         }
         round.boards = boards.iter().map(|&(white, black)| Board { white, black, result: None, manual: true, verified: None }).collect();
-        round.byes.extend(byes.iter().map(|&(player, kind)| Bye { player, kind }));
+        round.byes.extend(byes.iter().map(|&(player, kind)| {
+            let source = if kind == ByeType::Pairing { Source::Pairing } else { Source::Arbiter };
+            Bye { player, kind, source, note: String::new() }
+        }));
         self.rounds.push(round);
         Ok(())
     }
@@ -496,15 +512,6 @@ impl Tournament {
     /// Removes the last round so it can be paired again.
     pub fn delete_last_round(&mut self) {
         self.rounds.pop();
-    }
-
-    /// The bye a player takes in the round about to be paired, if any.
-    fn absence(&self, number: u32) -> Option<ByeType> {
-        let player = &self.players[number as usize - 1];
-        if player.withdrawn {
-            return Some(ByeType::Zero);
-        }
-        player.requested.get(&(self.rounds.len() as u32 + 1)).copied()
     }
 
     fn round_robin_round(&self) -> Round {
@@ -515,7 +522,7 @@ impl Tournament {
         let mut round = Round::default();
         for (white, black) in berger_round(players, step) {
             let Some(black) = black else {
-                round.byes.push(Bye { player: white, kind: ByeType::Pairing });
+                round.byes.push(Bye { player: white, kind: ByeType::Pairing, source: Source::Pairing, note: String::new() });
                 continue;
             };
             // Every second cycle swaps the colours.
@@ -549,10 +556,7 @@ impl Tournament {
 
     fn swiss_round(&self) -> Result<Round, Error> {
         let numbers = 1..=self.players.len() as u32;
-        let absent: Vec<(u32, ByeType)> = numbers
-            .clone()
-            .filter_map(|n| self.absence(n).map(|kind| (n, kind)))
-            .collect();
+        let absent: Vec<Bye> = numbers.clone().filter_map(|n| self.absence(n)).collect();
         if self.players.len() - absent.len() < 2 {
             return Err(Error::TooFewPlayers);
         }
@@ -565,7 +569,7 @@ impl Tournament {
             }
         }
         let constraints = Constraints {
-            absent: absent.iter().map(|(n, kind)| (*n, kind.kind())).collect(),
+            absent: absent.iter().map(|b| (b.player, self.bye_kind(b.kind))).collect(),
             forbidden: clubs.into_values().collect(),
             acceleration: self.acceleration(self.rounds.len() as u32 + 1),
         };
@@ -582,10 +586,10 @@ impl Tournament {
         for pair in pairs {
             match pair.black {
                 Some(black) => round.boards.push(Board { white: pair.white, black, result: None, manual: false, verified: None }),
-                None => round.byes.push(Bye { player: pair.white, kind: ByeType::Pairing }),
+                None => round.byes.push(Bye { player: pair.white, kind: ByeType::Pairing, source: Source::Pairing, note: String::new() }),
             }
         }
-        round.byes.extend(absent.into_iter().map(|(player, kind)| Bye { player, kind }));
+        round.byes.extend(absent);
         Ok(round)
     }
 
@@ -643,7 +647,7 @@ impl Tournament {
             for bye in &round.byes {
                 let i = bye.player as usize - 1;
                 // In a round robin the free round is not worth a point.
-                let kind = if self.system == System::RoundRobin { ByeKind::Zero } else { bye.kind.kind() };
+                let kind = if self.system == System::RoundRobin { ByeKind::Zero } else { self.bye_kind(bye.kind) };
                 if !open[i] {
                     histories[i].push(Played::Bye(kind));
                 }
