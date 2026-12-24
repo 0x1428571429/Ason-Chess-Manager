@@ -25,6 +25,7 @@ import { ScreenSettings } from './views/ScreenSettings';
 import { Btn } from './components/ui';
 import { Ask, type Choice } from './components/Ask';
 import { Entry } from './views/Entry';
+import { UndoList } from './views/UndoList';
 import { firstAdjourned, pairingBlock } from './lib/entry';
 
 /** Why F6 is held back: what `pairingBlock` found, or a ranking not yet put out. */
@@ -144,6 +145,7 @@ export function App() {
     setEntering({ start });
   }, [tournament]);
   // What was asked for on the way out runs after the new results have arrived.
+  const [listing, setListing] = useState(false);
   const [after, setAfter] = useState<'standings' | 'pair'>();
   const leaveEntry = useCallback((next?: 'standings' | 'pair') => { setEntering(undefined); setAfter(next); }, []);
   const followUp = useEffectEvent((next: 'standings' | 'pair') => {
@@ -194,7 +196,7 @@ export function App() {
       // The app prints its own lists, never a picture of its window.
       if (actionOf(loadBindings(), chordOf(event)) === 'print') event.preventDefault();
       // The result window, the questions and the PGN windows have their own keys.
-      if (entering || gate || absent || report || incoming || stuck || center || document.querySelector('.pgn-dialog[open]')) return;
+      if (listing || entering || gate || absent || report || incoming || stuck || center || document.querySelector('.pgn-dialog[open]')) return;
       // The desktop's own shortcut for settings.
       const chord = chordOf(event);
       const action = actionOf(loadBindings(), chord);
@@ -220,7 +222,7 @@ export function App() {
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [tournament, pair, step, entering, gate, absent, center, enterResults, openCenter, report, incoming, stuck]);
+  }, [tournament, pair, step, listing, entering, gate, absent, center, enterResults, openCenter, report, incoming, stuck]);
 
   /** A saved event is opened at once; a report is shown first. */
   const openFile = (file: File) => void file.arrayBuffer().then(async (bytes) => {
@@ -251,7 +253,8 @@ export function App() {
     setNotice({ key: 'templateSaved' });
   };
 
-  const message = error && (error in LANGUAGES.en.text ? t(error as Key) : error);
+  // The one message here that names a key.
+  const message = error && (error in LANGUAGES.en.text ? t(error as Key, error === 'noRoundsYet' ? keyOf(loadBindings(), 'pair') : undefined) : error);
 
   const shown = configuring ? undefined : adding || !all.length ? undefined : tournament;
   const show = (i: number) => { setIndex(i); setAdding(false); setConfiguring(false); setError(''); setNotice(undefined); };
@@ -261,7 +264,7 @@ export function App() {
 
   return (
     <div className={collapsed ? 'layout collapsed' : 'layout'}>
-      <aside inert={!!(entering || gate || report || incoming || stuck || center)}>
+      <aside inert={!!(listing || entering || gate || report || incoming || stuck || center)}>
         <div className="side-top" data-tauri-drag-region>{toggle}</div>
         <Btn variant="ghost" className={adding && !configuring ? 'row current' : 'row'} onClick={() => { setAdding(true); setConfiguring(false); }}>
           <PlusIcon />{t('newTournament')}
@@ -279,7 +282,7 @@ export function App() {
           <GearIcon />{t('appSettings')}
         </Btn>
       </aside>
-      <main inert={!!(entering || gate || report || incoming || stuck || center)}>
+      <main inert={!!(listing || entering || gate || report || incoming || stuck || center)}>
         <header className="topbar" data-tauri-drag-region>
           {collapsed && toggle}
           <h1 data-tauri-drag-region>{shown?.name ?? 'Ason Chess Manager'}</h1>
@@ -288,6 +291,7 @@ export function App() {
             <>
               <Btn variant="ghost" className="icon" label={t('undo')} onClick={() => void step('undo')}><UndoIcon /></Btn>
               <Btn variant="ghost" className="icon" label={t('redo')} onClick={() => void step('redo')}><RedoIcon /></Btn>
+              <Btn variant="ghost" onClick={() => setListing(true)}>{t('undoList')}</Btn>
               <Btn variant="ghost" onClick={keepTemplate}>{t('saveAsTemplate')}</Btn>
               <Btn variant="ghost" onClick={() => setCenter({ lists: LISTS, list: 'startingList' })}>{t('allLists')}</Btn>
               {!over(shown) && !next(shown).pair && (
@@ -363,8 +367,10 @@ export function App() {
           )}
         </div></div>
       </main>
+      {listing && tournament && <UndoList {...{ t, index, tournament }} onClose={() => setListing(false)} />}
       {entering && tournament && (
-        <Entry {...{ t, index, tournament }} start={entering.start} onData={setAll} onClose={leaveEntry} />
+        <Entry {...{ t, index, tournament }} start={entering.start} onData={setAll} onClose={leaveEntry}
+          onPair={() => void pair()} blocked={!!(gate || stuck)} />
       )}
       {absent && tournament && (
         <Absences {...{ t, index, tournament }} number={absent.number} onData={setAll} onClose={() => setAbsent(undefined)} />
@@ -396,7 +402,7 @@ export function App() {
         const round = 'adjourned' in gate ? gate.adjourned.round : gate.round;
         const body = 'adjourned' in gate ? t('cannotPairAdjourned', round + 1, boardNumber(tournament.rounds[round], gate.adjourned.board), n + 1) : t('cannotPairMissing', round + 1, gate.missing, n + 1);
         return <Ask title={t('nextPairing', n + 1)} body={body}
-          choices={[{ label: `${t('goEnter')} (${keyOf(loadBindings(), 'results')})`, run: then(() => enterResults({ round, missing: 'missing' in gate })) }, close]} />;
+          choices={[{ label: t('withKey', t('goEnter'), keyOf(loadBindings(), 'results')), run: then(() => enterResults({ round, missing: 'missing' in gate })) }, close]} />;
       })()}
       {report && tournament && (
         <TrfExport t={t} {...report} onClose={() => setReport(undefined)}

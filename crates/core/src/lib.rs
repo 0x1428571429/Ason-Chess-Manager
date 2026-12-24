@@ -23,7 +23,7 @@ pub use byes::{ByeRules, Reason, Entry, Exception, Repair, Score, Source};
 pub use publish::{file_name, RESULTS_PAGE};
 pub use pinyin::latin_name;
 pub use trf::{TrfCheck, TrfError};
-pub use history::History;
+pub use history::{History, Item, Listed};
 pub use split::{split, SplitBy};
 pub use form::{Card, Form, Need, Question, FIELDS};
 

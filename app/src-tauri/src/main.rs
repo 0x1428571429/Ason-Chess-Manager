@@ -26,6 +26,11 @@ fn list(store: State<Store>) -> Reply {
 }
 
 #[tauri::command(async)]
+fn changes(store: State<Store>, index: usize) -> Result<Vec<op_core::Listed>, String> {
+    store.changes(index)
+}
+
+#[tauri::command(async)]
 fn undo(app: tauri::AppHandle, store: State<Store>) -> Reply {
     step(app, store, false)
 }
@@ -463,6 +468,7 @@ fn main() {
             split_tournament,
             set_result,
             record_result,
+            changes,
             swap_colors,
             flip_colors,
             set_absences,

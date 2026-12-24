@@ -81,10 +81,10 @@ export { invoke };
 
 /** Adjourned has a word of its own in each language: use `shownResult`. */
 export const SHOWN: Record<Exclude<GameResult, 'adjourned'>, string> = {
-  whiteWins: '1 - 0', draw: '½ - ½', blackWins: '0 - 1',
-  whiteForfeitWin: '+ - -', blackForfeitWin: '- - +', doubleForfeit: '- - -',
-  whiteWinUnrated: '1 - 0 ⁿ', drawUnrated: '½ - ½ ⁿ', blackWinUnrated: '0 - 1 ⁿ',
-  halfZero: '½ - 0', zeroHalf: '0 - ½', zeroZero: '0 - 0',
+  whiteWins: '1 – 0', draw: '½ – ½', blackWins: '0 – 1',
+  whiteForfeitWin: '+ – −', blackForfeitWin: '− – +', doubleForfeit: '− – −',
+  whiteWinUnrated: '1 – 0 ⁿ', drawUnrated: '½ – ½ ⁿ', blackWinUnrated: '0 – 1 ⁿ',
+  halfZero: '½-0', zeroHalf: '0-½', zeroZero: '0-0',
 };
 export const RESULTS = [...Object.keys(SHOWN), 'adjourned'] as GameResult[];
 export const shownResult = (result: GameResult, adjourned: string) => (result === 'adjourned' ? adjourned : SHOWN[result]);

@@ -23,6 +23,7 @@ static HISTORY: Mutex<History> = Mutex::new(History::new());
 enum Call {
     List {},
     Undo {},
+    Changes { index: usize },
     Redo {},
     Load { all: Vec<Tournament> },
     Save {},
@@ -83,7 +84,7 @@ fn run(call: Call, all: &mut Vec<Tournament>) -> Result<Value, Error> {
     }
     match call {
         // Undo and redo are done by `reply`, which holds the history.
-        Call::List {} | Call::Undo {} | Call::Redo {} => {}
+        Call::List {} | Call::Undo {} | Call::Redo {} | Call::Changes { .. } => {}
         Call::Load { all: saved } => {
             if !saved.iter().all(Tournament::consistent) {
                 return Err(Error::NoSuchEntry);
@@ -188,6 +189,7 @@ fn reply(input: &[u8]) -> Value {
             history.redo(&mut all);
         }
         Call::Load { .. } => history.clear(),
+        Call::Changes { index } => return json!({ "ok": history.list(&all, index) }),
         _ => {}
     }
     // A check of a result is not something undo takes back.

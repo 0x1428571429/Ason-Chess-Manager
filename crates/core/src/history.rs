@@ -1,7 +1,54 @@
 //! Undo and redo, shared by the desktop app and the web demo. Kept in memory:
 //! closing the program forgets it.
 
-use crate::Tournament;
+use serde::Serialize;
+
+use crate::{ByeType, GameResult, Tournament};
+
+/// One thing a step did to an event, for the list of steps.
+#[derive(Debug, PartialEq, Serialize)]
+#[serde(tag = "kind", rename_all = "camelCase")]
+pub enum Item {
+    /// A game's result; `round` and `board` count from 0.
+    Result { round: usize, board: usize, was: Option<GameResult>, now: Option<GameResult> },
+    /// Whether a player sits a round out; `round` counts from 1.
+    Entry { number: u32, round: u32, was: Option<ByeType>, now: Option<ByeType> },
+    Other,
+}
+
+/// What one step did, and whether it has been taken back.
+#[derive(Debug, PartialEq, Serialize)]
+pub struct Listed {
+    pub undone: bool,
+    pub items: Vec<Item>,
+}
+
+fn items(old: &Tournament, new: &Tournament) -> Vec<Item> {
+    let mut found = Vec::new();
+    if old.rounds.len() == new.rounds.len() {
+        for (round, (a, b)) in old.rounds.iter().zip(&new.rounds).enumerate() {
+            for (board, (a, b)) in a.boards.iter().zip(&b.boards).enumerate() {
+                if (a.white, a.black) == (b.white, b.black) && a.result != b.result {
+                    found.push(Item::Result { round, board, was: a.result, now: b.result });
+                }
+            }
+        }
+    }
+    if found.is_empty() && old.players.len() == new.players.len() && old.rounds.len() == new.rounds.len() {
+        for number in 1..=new.players.len() as u32 {
+            for round in 1..=new.rounds_planned.max(new.rounds.len() as u32) {
+                let (was, now) = (old.entry(number, round).map(|e| e.kind), new.entry(number, round).map(|e| e.kind));
+                if was != now {
+                    found.push(Item::Entry { number, round, was, now });
+                }
+            }
+        }
+    }
+    if found.is_empty() {
+        found.push(Item::Other);
+    }
+    found
+}
 
 const LIMIT: usize = 30;
 
@@ -104,6 +151,35 @@ impl History {
                 t.registrations.extend_from_slice(registrations);
             }
         }
+    }
+
+    /// The steps that touched one event, the latest first: those taken back,
+    /// then those in force.
+    pub fn list(&self, all: &[Tournament], index: usize) -> Vec<Listed> {
+        let Some(now) = all.get(index) else { return Vec::new() };
+        let held = |step: &Step| match step {
+            Step::One(at, t) => (*at == index).then(|| (**t).clone()),
+            Step::All(list) => list.iter().find(|t| t.name == now.name).cloned(),
+        };
+        let mut taken = Vec::new();
+        let mut at = now.clone();
+        for step in self.redo.iter().rev() {
+            let Some(next) = held(step) else { continue };
+            if next != at {
+                taken.push(Listed { undone: true, items: items(&at, &next) });
+            }
+            at = next;
+        }
+        taken.reverse();
+        let mut at = now.clone();
+        for step in self.undo.iter().rev() {
+            let Some(before) = held(step) else { continue };
+            if before != at {
+                taken.push(Listed { undone: false, items: items(&before, &at) });
+            }
+            at = before;
+        }
+        taken
     }
 
     pub fn clear(&mut self) {

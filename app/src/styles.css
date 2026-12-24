@@ -328,3 +328,8 @@ td button.value { background: none; border: 0; padding: 0; font: inherit; color:
 .dropped, tr.cut td { color: var(--muted); }
 .ask table { margin-top: 8px; }
 .ask > div:has(table) { width: min(640px, 94vw); max-height: 80vh; overflow: auto; }
+
+/* S01: a round not yet paired, and the list of steps. */
+.unpaired { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; }
+.games[hidden] { display: none; }
+.ask .steps { max-height: 50vh; overflow: auto; margin: 0; padding-inline-start: 24px; }
