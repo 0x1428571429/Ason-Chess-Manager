@@ -2,6 +2,7 @@
 //! order; "why not" another opponent, and who could take a seat by hand.
 
 use std::cmp::{Ordering, Reverse};
+use std::collections::BTreeSet;
 
 use serde::Serialize;
 
@@ -102,11 +103,13 @@ fn first_difference(a: &[Cost], b: &[Cost]) -> Option<(u8, bool, u32)> {
 }
 
 pub(super) fn relaxed(t: &Tournament, round: u32, seen: &[Seen], pairs: &[(u32, u32)]) -> Vec<String> {
-    costs(t, round, seen, pairs)
+    // A criterion is costed bracket by bracket: each is named once.
+    let missed: BTreeSet<u8> = costs(t, round, seen, pairs)
         .into_iter()
         .filter(|(criterion, cost)| (10..=17).contains(criterion) && cost.iter().any(|&n| n > 0))
-        .map(|(criterion, _)| format!("C{criterion}"))
-        .collect()
+        .map(|(criterion, _)| criterion)
+        .collect();
+    missed.into_iter().map(|criterion| format!("C{criterion}")).collect()
 }
 
 /// Why a player does not meet another in place of their opponent.

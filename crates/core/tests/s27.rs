@@ -201,3 +201,13 @@ fn s27_n04_the_column_of_the_rest_agrees_with_why_not() {
         assert_eq!(!candidate.rest, why == Some(WhyNot::Unpairable), "{}: {why:?}", candidate.player);
     }
 }
+
+#[test]
+fn s27_each_relaxed_criterion_is_named_once() {
+    let t = fx02_at_plus(5);
+    for trace in t.desk.traces.values() {
+        let mut once = trace.criteria_relaxed.clone();
+        once.dedup();
+        assert!(once == trace.criteria_relaxed && once.len() <= 8, "{once:?}");
+    }
+}
