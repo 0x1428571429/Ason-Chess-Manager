@@ -1,10 +1,9 @@
+// S04: changes to a pairing by hand, on the shared fixtures (spec 14.3).
+// Board numbers here count from 1, as the spec does.
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import type { Tournament } from '../src/lib/api';
 import { event, open } from './event';
 import { at, fx, json } from './fx';
-
-// S04: changes to a pairing by hand, on the shared fixtures (spec 14.3).
-// Board numbers here count from 1, as the spec does.
 
 type Side = 'w' | 'b';
 const seat = (page: Page, board: number, side: Side) => page.locator(`[data-seat="${board - 1}-${side}"]`);
