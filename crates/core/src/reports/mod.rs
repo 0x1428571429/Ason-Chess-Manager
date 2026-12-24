@@ -5,7 +5,7 @@
 
 mod files;
 mod html;
-mod lists;
+pub(crate) mod lists;
 mod prizes;
 
 pub(crate) use lists::{age_in, birth_year};
@@ -41,13 +41,16 @@ pub enum List {
     GameCards,
     PrizeList,
     PrizeAudit,
+    ResultCheck,
+    MissingResults,
+    RoundStatus,
 }
 
-pub const LISTS: [List; 21] = [
+pub const LISTS: [List; 24] = [
     List::StartingList, List::Alphabetical, List::Pairings, List::AlphaPairings, List::Results, List::Standings,
     List::CrossTable, List::PlayerCards, List::Federations, List::Clubs, List::ClubStandings, List::Statistics,
     List::Scoresheets, List::TableTents, List::SignIn, List::Certificates, List::ResultSlips, List::PairingCheck,
-    List::GameCards, List::PrizeList, List::PrizeAudit,
+    List::GameCards, List::PrizeList, List::PrizeAudit, List::ResultCheck, List::MissingResults, List::RoundStatus,
 ];
 
 /// How the paper looks: what a print template keeps.
@@ -172,7 +175,7 @@ impl Cell {
         Cell::Text(text.into())
     }
     pub(crate) fn number(n: impl Into<f64>) -> Cell {
-        Cell::Number(n.into())
+        Cell::Number(n.into() + 0.0)
     }
     pub(crate) fn optional(n: Option<u32>) -> Cell {
         n.map_or(Cell::Text(String::new()), Cell::number)

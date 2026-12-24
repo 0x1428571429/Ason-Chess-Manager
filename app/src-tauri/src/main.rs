@@ -15,6 +15,8 @@ use op_core::trf::{self, Points};
 use op_core::{file_name, TrfCheck};
 use store::Store;
 use op_core::reports::{Format, Output, Request};
+use op_core::checks::{Finding, Known};
+use op_core::stats::{PlayerCard, Statistics};
 use op_core::prizes::PrizeTable;
 use tauri::{Manager, State, WebviewUrl, WebviewWindowBuilder};
 
@@ -222,6 +224,16 @@ fn explain(store: State<Store>, index: usize, number: u32, tie: usize, rounds: u
     store.read(index, |t| t.explain(number, tie, rounds))
 }
 
+#[tauri::command(async)]
+fn player_card(store: State<Store>, index: usize, number: u32, rounds: u32) -> Result<PlayerCard, String> {
+    store.read(index, |t| t.player_card(number, rounds))
+}
+
+#[tauri::command(async)]
+fn statistics(store: State<Store>, index: usize, rounds: u32, today: String) -> Result<Statistics, String> {
+    store.read(index, |t| t.statistics(rounds, &today))
+}
+
 // Not async: saves must land in the order they were made.
 #[tauri::command]
 fn set_form(store: State<Store>, index: usize, form: Form, card: Card) -> Reply {
@@ -240,8 +252,13 @@ fn mark_paid(store: State<Store>, index: usize, text: String) -> Reply {
 }
 
 #[tauri::command(async)]
-fn pair(store: State<Store>, index: usize) -> Reply {
-    store.edit(index, |t| t.pair_next_round())
+fn checks(store: State<Store>, index: usize, known: Known) -> Result<Vec<Finding>, String> {
+    store.read(index, |t| t.checks(&known))
+}
+
+#[tauri::command(async)]
+fn pair(store: State<Store>, index: usize, ignored: Option<Vec<String>>, at: Option<String>) -> Reply {
+    store.edit(index, |t| t.pair_past(&ignored.unwrap_or_default(), &at.unwrap_or_default()))
 }
 
 #[tauri::command(async)]
@@ -530,7 +547,10 @@ fn main() {
             draw_lots,
             undo_lots,
             standings_after,
+            checks,
             explain,
+            player_card,
+            statistics,
             leave_paired_round,
             verify_result,
             correct_result,

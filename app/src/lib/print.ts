@@ -13,7 +13,10 @@ export const LISTS = [
   'startingList', 'alphabetical', 'pairings', 'alphaPairings', 'results', 'standings', 'crossTable', 'playerCards',
   'federations', 'clubs', 'clubStandings', 'statistics', 'scoresheets', 'tableTents', 'signIn',
   'resultSlips', 'pairingCheck', 'gameCards', 'certificates', 'prizeList', 'prizeAudit',
+  'resultCheck', 'missingResults', 'roundStatus',
 ] as const;
+/** What is checked before and after a round (S06, section 5). */
+export const CHECK_LISTS = ['alphaPairings', 'resultCheck', 'missingResults', 'roundStatus'] as const;
 export type List = (typeof LISTS)[number];
 
 export const LIST_NAMES: Record<List, Key> = {
@@ -23,17 +26,18 @@ export const LIST_NAMES: Record<List, Key> = {
   scoresheets: 'listScoresheets', tableTents: 'listTableTents', signIn: 'listSignIn', certificates: 'listCertificates',
   resultSlips: 'listResultSlips', pairingCheck: 'listPairingCheck', gameCards: 'listGameCards',
   prizeList: 'listPrizeList', prizeAudit: 'listPrizeAudit',
+  resultCheck: 'listResultCheck', missingResults: 'listMissingResults', roundStatus: 'listRoundStatus',
 };
 
 /** Which lists each tab's print button offers, its own first. */
 export const TAB_LISTS = {
   players: ['startingList', 'alphabetical', 'signIn', 'federations', 'clubs', 'statistics'],
-  pairings: ['pairings', 'alphaPairings', 'results', 'scoresheets', 'tableTents', 'resultSlips', 'pairingCheck', 'gameCards'],
+  pairings: ['pairings', 'alphaPairings', 'results', 'scoresheets', 'tableTents', 'resultSlips', 'pairingCheck', 'gameCards', 'resultCheck', 'missingResults', 'roundStatus'],
   standings: ['standings', 'results', 'crossTable', 'playerCards', 'clubStandings', 'certificates', 'statistics', 'prizeList', 'prizeAudit'],
 } satisfies Record<string, List[]>;
 
 /** Lists of one round's games; the others are of players or of the ranking. */
-export const OF_A_ROUND: List[] = ['pairings', 'alphaPairings', 'results', 'scoresheets', 'tableTents', 'resultSlips', 'pairingCheck', 'gameCards'];
+export const OF_A_ROUND: List[] = ['pairings', 'alphaPairings', 'results', 'scoresheets', 'tableTents', 'resultSlips', 'pairingCheck', 'gameCards', 'resultCheck', 'missingResults', 'roundStatus'];
 export const OF_A_RANKING: List[] = ['standings', 'crossTable', 'clubStandings', 'playerCards', 'certificates', 'statistics', 'prizeList', 'prizeAudit'];
 /** Laid out as cards: nothing to choose among their columns. */
 export const CARDS: List[] = ['scoresheets', 'tableTents', 'gameCards', 'resultSlips', 'certificates'];
@@ -147,6 +151,7 @@ const COLUMNS: Record<string, Key> = {
   whitePoints: 'points', blackPoints: 'points', result: 'result', colour: 'colour', opponent: 'opponent', rank: 'rank', points: 'points',
   ties: 'colTies', bonus: 'colBonus', opponentAverage: 'colOpponentAverage', performance: 'colPerformance', rounds: 'rounds',
   round: 'roundColumn', opponentNumber: 'colNumber', opponentRating: 'rating', total: 'colTotal', players: 'players',
+  state: 'status', opponentPoints: 'opponentPoints',
   item: 'colItem', value: 'colValue', whiteColours: 'colWhiteColours', blackColours: 'colBlackColours',
   whiteDifference: 'colWhiteDifference', blackDifference: 'colBlackDifference', whiteFloats: 'colWhiteFloats',
   blackFloats: 'colBlackFloats', rematch: 'colRematch', nationalTitle: 'colNationalTitle', nationalRating: 'colNationalRating',
@@ -186,6 +191,9 @@ export function words(t: Translate): Record<string, string> {
   // The prize lists' own words; the core fills in what is between braces.
   for (const name of PRIZE_WORDS) out[`prize.${name}`] = t(`prize${name[0].toUpperCase()}${name.slice(1)}` as Key, '{n}', '{m}', '{k}');
   out['empty.prizes'] = t('noPrizesYet');
+  out['empty.missing'] = t('emptyMissing');
+  out['empty.status'] = t('emptyStatus');
+  out['state.withdrawn'] = t('withdrawn');
   out['empty.finished'] = t('noFinishedRound');
   // Numbers are filled in by the core.
   out['empty.pairings'] = t('noPairingsYet', '{n}');
@@ -194,7 +202,7 @@ export function words(t: Translate): Record<string, string> {
   out['note.unrated'] = t('noteUnrated', '{n}');
   out['note.manual'] = t('noteManual', '{n}');
   out['footer.page'] = t('footerPage', '{n}', '{m}');
-  for (const stat of ['players', 'rated', 'averageRating', 'titled', 'federations', 'rounds', 'games', 'whiteWins', 'draws', 'blackWins', 'forfeits']) {
+  for (const stat of ['players', 'rated', 'averageRating', 'highestRating', 'entered', 'rounds', 'games', 'whiteWins', 'draws', 'blackWins', 'forfeits']) {
     out[`stat.${stat}`] = t(`stat_${stat}` as Key);
   }
   return out;

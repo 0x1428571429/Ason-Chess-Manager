@@ -66,8 +66,13 @@ fn unzip(bytes: &[u8]) -> BTreeMap<String, String> {
 #[test]
 fn s13_t01_every_list_comes_out_in_every_format() {
     for system in [System::Swiss, System::RoundRobin] {
-        let t = event(system);
+        let complete = event(system);
+        // With a game still open and a player gone, for the lists of those.
+        let mut open = complete.clone();
+        open.rounds[2].boards[0].result = None;
+        open.players[0].withdrawn_from_round = Some(3);
         for list in LISTS {
+            let t = if matches!(list, List::MissingResults | List::RoundStatus) { &open } else { &complete };
             let request = request(list);
             let table = t.report_table(&request, &request.items[0]);
             assert_eq!(table.empty, None, "{list:?}");
@@ -156,7 +161,7 @@ fn t_f13_five_tie_breaks_are_all_printed_turned_if_they_must() {
 fn t06_the_cross_table_lies_on_its_side() {
     let t = event(System::Swiss);
     let html = t.report(&request(List::CrossTable), Format::Html).text;
-    assert!(html.contains("data-orientation=\"landscape\"") && html.contains(">R3</th>"));
+    assert!(html.contains("data-orientation=\"landscape\"") && html.contains(">3</th>"));
     assert!(t.report(&request(List::Standings), Format::Html).text.contains("data-orientation=\"portrait\""));
 }
 
@@ -539,4 +544,14 @@ fn s03_n02_the_note_under_the_ranking_says_who_was_put_in_order_by_hand() {
     let text = csv(&t, &ask);
     assert!(text.contains(&format!("裁判手工指定的先后：{} > {}", name(last), name(first))), "{text}");
     assert_eq!(text.matches(" > ").count(), group.len() - 1);
+}
+
+#[test]
+fn before_any_result_a_ranking_says_0_and_not_minus_0() {
+    let t = fx::fx08();
+    assert!(t.standings().iter().all(|s| s.points.is_sign_positive() && s.values.iter().all(|v| v.is_sign_positive())));
+    for list in [List::Standings, List::CrossTable, List::PlayerCards, List::Statistics] {
+        let text = t.report(&request(list), Format::Text).text;
+        assert!(!text.split_whitespace().any(|w| w == "-0"), "{text}");
+    }
 }

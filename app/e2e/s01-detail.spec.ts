@@ -330,7 +330,8 @@ test('S01-E10: two results missing hold pairing back and lead to those two', asy
   await ready(page, { prepare: fill(18) });
   await page.keyboard.press('F6');
   await expect(question(page).locator('p')).toHaveText('第 5 轮还有 2 局没有录入成绩，不能编排第 6 轮。');
-  await expect(question(page).getByRole('button')).toHaveText(['去录入（F7）', '关闭']);
+  await expect(question(page).getByRole('button').filter({ hasText: /去录入|关闭/ })).toHaveText(['去录入（F7）', '关闭']);
+  await expect(question(page).getByRole('button', { name: '继续编排' })).toBeDisabled();
   await question(page).getByRole('button', { name: '去录入（F7）' }).click();
   await expect(entry(page).locator('h2')).toHaveText('第 5 轮');
   await expect(entry(page).locator('.game:not(.head):not(.bye)')).toHaveCount(2);
@@ -339,6 +340,7 @@ test('S01-E10: two results missing hold pairing back and lead to those two', asy
 test('S01-E11: an adjourned game lets the next round be paired, not the one after', async ({ page }) => {
   await ready(page, { prepare: (m) => { fill(20, [12])(m); m.set(5, 12, 'adjourned'); } });
   await page.keyboard.press('F6');
+  await question(page).getByRole('button', { name: '继续编排' }).click();
   await question(page).getByRole('button', { name: '直接编排' }).click();
   await expect.poll(async () => (await kept(page)).rounds.length).toBe(6);
   await f7(page);
