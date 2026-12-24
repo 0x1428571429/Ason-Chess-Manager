@@ -33,6 +33,13 @@ import { presetCount } from './lib/adjust';
 import { firstAdjourned, pairingBlock } from './lib/entry';
 import type { Finding } from './lib/checks';
 import { PairGate, type Gate } from './views/PairGate';
+import { Drawers, ShelfButtons, type Drawer } from './views/shelf/Drawers';
+import { Banners } from './views/shelf/Banners';
+import { TournamentList } from './views/shelf/Sidebar';
+import { useShelf } from './views/shelf/useShelf';
+import { useSwitch } from './views/shelf/useSwitch';
+import { change } from './lib/shelf';
+import { firstLive, publishing, recentEvents } from './lib/shelfState';
 
 const outputKey = (name: string) => `standingsOutput:${name}`;
 const pairingsKey = (name: string) => `pairingsOutput:${name}`;
@@ -50,7 +57,8 @@ export function App() {
   const [adding, setAdding] = useState(false);
   const [configuring, setConfiguring] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
-  const [find, setFind] = useState('');
+  // 历史与恢复, 赛事文件 or the recycle bin.
+  const [drawer, setDrawer] = useState<Drawer>();
   // Tournaments are told apart by place; after a deletion the views start over.
   const [epoch, setEpoch] = useState(0);
   // Whether the shared address takes registrations; kept here across sections.
@@ -103,8 +111,9 @@ export function App() {
     document.documentElement.dir = LANGUAGES[language].rtl ? 'rtl' : 'ltr';
   }, [language]);
 
+  const shelf = useShelf({ t, index, tournament, setAll, fail: setError });
   const step = useCallback(async (command: 'undo' | 'redo') => {
-    const next = await run(command);
+    const next = await shelf.step(command);
     if (!next) return;
     if (next.length !== all.length) {
       setIndex((current) => Math.max(0, Math.min(current, next.length - 1)));
@@ -112,7 +121,7 @@ export function App() {
     }
     // Forms keep what was typed into them; these start over from the data.
     if (next.length !== all.length || tab === 'settings' || tab === 'invite') setEpoch((n) => n + 1);
-  }, [run, all.length, tab]);
+  }, [shelf.step, all.length, tab]);
 
   // The warnings passed over on the way to this round, for its log.
   const ignored = useRef<string[]>([]);
@@ -204,6 +213,7 @@ export function App() {
   const exportFile = (kind: string) => {
     if (kind === 'trf16' || kind === 'trf26') return checkReport(kind);
     if (kind === 'standings' || kind === 'page') putOut();
+    if (kind === 'page') publishing(tournament.id);
     save(kind);
   };
 
@@ -245,7 +255,7 @@ export function App() {
       // The app prints its own lists, never a picture of its window.
       if (actionOf(loadBindings(), chordOf(event)) === 'print') event.preventDefault();
       // The result window, the questions and the PGN windows have their own keys.
-      if (listing || entering || gate || absent || report || incoming || stuck || center || card || document.querySelector('.pgn-dialog[open]')) return;
+      if (drawer || listing || entering || gate || absent || report || incoming || stuck || center || card || document.querySelector('.pgn-dialog[open]')) return;
       // The desktop's own shortcut for settings.
       const chord = chordOf(event);
       const action = actionOf(loadBindings(), chord);
@@ -272,7 +282,7 @@ export function App() {
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [tournament, pair, step, listing, entering, gate, absent, center, enterResults, openCenter, openCard, card, report, incoming, stuck]);
+  }, [drawer, tournament, pair, step, listing, entering, gate, absent, center, enterResults, openCenter, openCard, card, report, incoming, stuck]);
 
   /** A saved event is opened at once; a report is shown first. */
   const openFile = (file: File) => void file.arrayBuffer().then(async (bytes) => {
@@ -290,8 +300,14 @@ export function App() {
     setConfiguring(false);
   };
   const remove = async () => {
-    if (!await run('delete_tournament', { index })) return;
-    setIndex(0);
+    try {
+      const next = await change({ trash: { index } });
+      setAll(next);
+      setIndex(firstLive(next));
+    } catch (reason) {
+      setError(String(reason));
+      return;
+    }
     setTab('players');
     setRegistering(false);
     setNotice(undefined);
@@ -306,8 +322,10 @@ export function App() {
   // The one message here that names a key.
   const message = error && (error in LANGUAGES.en.text ? t(error as Key, error === 'noRoundsYet' ? keyOf(loadBindings(), 'pair') : undefined) : error);
 
-  const shown = configuring ? undefined : adding || !all.length ? undefined : tournament;
+  const empty = all.every((item) => item.trashed);
+  const shown = configuring || adding || empty || tournament?.trashed ? undefined : tournament;
   const show = (i: number) => { setIndex(i); setAdding(false); setConfiguring(false); setError(''); setNotice(undefined); };
+  const go = useSwitch({ all, index, tab, setTab, setIndex, show });
   const toggle = (
     <Btn variant="ghost" className="icon" label={t('sidebar')} onClick={() => setCollapsed(!collapsed)}><SidebarIcon /></Btn>
   );
@@ -319,18 +337,12 @@ export function App() {
         <Btn variant="ghost" className={adding && !configuring ? 'row current' : 'row'} onClick={() => { setAdding(true); setConfiguring(false); }}>
           <PlusIcon />{t('newTournament')}
         </Btn>
-        <h2>{t('tournaments')}</h2>
-        {all.length > 5 && <input type="search" aria-label={t('findTournament')} placeholder={t('findTournament')} value={find} onChange={(e) => setFind(e.target.value)} />}
-        <nav>
-          {all.map((item, i) => item.name.toLowerCase().includes(all.length > 5 ? find.trim().toLowerCase() : '') && (
-            <Btn key={i} variant="ghost" className={`row${shown && i === index ? ' current' : ''}${item.cancelled ? ' off' : ''}`} onClick={() => show(i)}>
-              <span className="clip">{item.name}</span>
-            </Btn>
-          ))}
-        </nav>
-        <Btn variant="ghost" className={configuring ? 'row current' : 'row'} onClick={() => setConfiguring(true)}>
-          <GearIcon />{t('appSettings')}
-        </Btn>
+        <TournamentList t={t} all={all} current={shown ? index : undefined} recent={recentEvents()} onShow={go} onBin={() => setDrawer('bin')}>
+          <Btn variant="ghost" className="row" onClick={() => setDrawer('files')}>{t('fileMenu')}</Btn>
+          <Btn variant="ghost" className={configuring ? 'row current' : 'row'} onClick={() => setConfiguring(true)}>
+            <GearIcon />{t('appSettings')}
+          </Btn>
+        </TournamentList>
       </aside>
       <main onClickCapture={(e) => { const row = (e.target as Element).closest<HTMLElement>('[data-player]'); if (row) pointed.current = Number(row.dataset.player); }} inert={!!(listing || entering || gate || report || incoming || stuck || center || card)}>
         <header className="topbar" data-tauri-drag-region>
@@ -342,20 +354,23 @@ export function App() {
               <Btn variant="ghost" className="icon" label={t('undo')} onClick={() => void step('undo')}><UndoIcon /></Btn>
               <Btn variant="ghost" className="icon" label={t('redo')} onClick={() => void step('redo')}><RedoIcon /></Btn>
               <Btn variant="ghost" onClick={() => setListing(true)}>{t('undoList')}</Btn>
+              <ShelfButtons t={t} index={index} tournament={shown} onOpen={setDrawer} onData={setAll} fail={setError} />
               <Btn variant="ghost" onClick={keepTemplate}>{t('saveAsTemplate')}</Btn>
               <Btn variant="ghost" onClick={() => setCenter({ lists: LISTS, list: 'startingList' })}>{t('allLists')}</Btn>
               {!over(shown) && !next(shown).pair && (
-                <Btn disabled={busy || shown.cancelled} onClick={() => void pair()}>{t('pairNext', shown.rounds.length + 1)}</Btn>
+                <Btn disabled={busy || shown.cancelled || shown.archived} onClick={() => void pair()}>{t('pairNext', shown.rounds.length + 1)}</Btn>
               )}
             </>
           )}
         </header>
+        <Banners t={t} index={index} tournament={shown} status={shelf.status} said={shelf.said} redoKey={keyOf(loadBindings(), 'redo')}
+          onRedo={() => void step('redo')} onData={setAll} onSettings={() => setConfiguring(true)} fail={setError} />
         <div className="content"><div className="page" key={epoch}>
-          {configuring ? <Prefs t={t} onChange={() => setLanguage(initialLanguage())} /> : adding || !all.length ? (
+          {configuring ? <Prefs t={t} onChange={() => setLanguage(initialLanguage())} /> : adding || empty ? (
             <>
               {message && <p className="error" role="alert">{message}</p>}
               <NewTournament {...{ t, language }} tournaments={all} onCreated={opened} onOpenFile={openFile} fail={setError}
-                onClose={all.length ? () => setAdding(false) : undefined} />
+                onClose={empty ? undefined : () => setAdding(false)} />
             </>
           ) : tournament && (
             <>
@@ -433,6 +448,7 @@ export function App() {
       </main>
       {ratings && tournament && <RatingWindow {...{ t, index, tournament }} open={ratings} onData={() => run('list')} onClose={() => setRatings(null)} />}
       {listing && tournament && <UndoList {...{ t, index, tournament }} onClose={() => setListing(false)} />}
+      <Drawers {...{ t, all, index }} open={drawer} tournament={shown} readOnly={shelf.readOnly} onData={setAll} onOpened={opened} onClose={() => setDrawer(undefined)} />
       {entering && tournament && (
         <Entry {...{ t, index, tournament }} start={entering.start} onData={setAll} onClose={leaveEntry}
           onPair={() => void pair()} blocked={!!(gate || stuck)} />

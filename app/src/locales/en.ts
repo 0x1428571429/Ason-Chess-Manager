@@ -482,7 +482,7 @@ export const en = {
   cancelledBadge: "Cancelled",
   cancelled: "This tournament is cancelled.",
   confirmCancel: "Cancel “{n}”? Nothing more is paired or registered until you restore it.",
-  confirmDelete: "Delete “{n}” with all its players and results? This cannot be undone.",
+  confirmDelete: "Move “{n}” with all its players and results to the recycle bin? It can be brought back for 30 days.",
   back: "Back",
   findTournament: "Find a tournament",
   manage: "Manage",

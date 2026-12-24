@@ -34,7 +34,7 @@ test('web app: starts empty, keeps a new tournament, and a second tab cannot wri
   await test.step('a second tab says so and writes nothing', async () => {
     const second = await context.newPage();
     await second.goto('/');
-    await expect(second.getByText(/already open in another tab/)).toBeVisible();
+    await expect(second.getByText('This tournament is open in another window; here it can only be looked at')).toBeVisible();
     await second.close();
   });
   expect(failures).toEqual([]);
@@ -79,6 +79,6 @@ test.describe('in Chinese', () => {
     await expect(page.getByText('浏览器未能保存这次改动。').first()).toBeVisible();
     const second = await context.newPage();
     await second.goto('/');
-    await expect(second.getByText('本应用已在另一个标签页中打开。请关闭那个标签页，再刷新本页。').first()).toBeVisible();
+    await expect(second.getByText('这个赛事已在另一个窗口打开，这里只能看不能改').first()).toBeVisible();
   });
 });

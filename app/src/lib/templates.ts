@@ -1,4 +1,5 @@
 import { invoke, type CardStyle, type Form, type Info, type System, type TieBreak, type Tournament } from './api';
+import { change } from './shelf';
 import { drawCard } from './card';
 import { applyPrintPrefs, printPrefs, type PrintPrefs } from './print';
 import { PRESETS } from './ties';
@@ -93,5 +94,7 @@ export async function createFrom(template: Template, name: string, language: Lan
     tieBreaks: template.tieBreaks.length ? template.tieBreaks : PRESETS.find((p) => p.system === template.system)!.list,
   });
   const card = { ...template.card, svg: drawCard(template.card, { ...all[index], info }, translator(language)('heading'), '', LANGUAGES[language].rtl) };
-  return invoke<Tournament[]>('set_form', { index, form: template.form, card });
+  const made = await invoke<Tournament[]>('set_form', { index, form: template.form, card });
+  await change({ born: { index } });
+  return made;
 }

@@ -1,0 +1,13 @@
+/* History, snapshots and files (S14). */
+.shelf-steps li[tabindex] { cursor: pointer; }
+.shelf-steps li[aria-current] { font-weight: 600; }
+.shelf-steps li small { font-weight: 400; color: var(--muted); }
+.row-end { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 8px 0; }
+.filters { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 8px 0; }
+.filters label { display: flex; gap: 4px; align-items: center; }
+.shelf-tab { border: 0; background: none; color: inherit; padding: 4px 8px; cursor: pointer; }
+.shelf-tab[aria-selected="true"] { border-bottom: 2px solid currentColor; font-weight: 600; }
+.warnings { margin: 12px 0; padding: 12px; border: 1px solid currentColor; border-radius: var(--radius); }
+.shelf-preview { margin: 12px 0; max-height: 240px; overflow: auto; }
+.save-error { position: fixed; inset-inline-end: 16px; bottom: 16px; z-index: 40; margin: 0; padding: 8px 12px; background: #b42318; color: #fff; border-radius: var(--radius); }
+.said { display: flex; gap: 8px; align-items: center; margin: 0 20px 8px; }

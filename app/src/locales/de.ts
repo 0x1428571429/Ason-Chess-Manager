@@ -484,7 +484,7 @@ export const de: Record<Key, string> = {
   cancelledBadge: "Abgesagt",
   cancelled: "Dieses Turnier ist abgesagt.",
   confirmCancel: "„{n}“ absagen? Bis zur Wiederherstellung wird nicht ausgelost und niemand angemeldet.",
-  confirmDelete: "„{n}“ mit allen Spielern und Ergebnissen löschen? Das lässt sich nicht rückgängig machen.",
+  confirmDelete: "„{n}“ mit allen Spielern und Ergebnissen in den Papierkorb legen? 30 Tage lang wiederherstellbar.",
   back: "Zurück",
   findTournament: "Turnier suchen",
   manage: "Verwalten",

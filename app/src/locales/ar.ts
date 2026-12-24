@@ -484,7 +484,7 @@ export const ar: Record<Key, string> = {
   cancelledBadge: "ملغاة",
   cancelled: "هذه البطولة ملغاة.",
   confirmCancel: "إلغاء «{n}»؟ تتوقف القرعة والتسجيل حتى استعادتها.",
-  confirmDelete: "حذف «{n}» مع جميع اللاعبين والنتائج؟ لا يمكن التراجع.",
+  confirmDelete: "نقل «{n}» بجميع لاعبيها ونتائجها إلى سلة المحذوفات؟ يمكن استرجاعها خلال 30 يوماً.",
   back: "رجوع",
   findTournament: "ابحث عن بطولة",
   manage: "إدارة",
