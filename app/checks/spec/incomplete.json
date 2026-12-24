@@ -1,0 +1,22 @@
+[
+ {
+  "spec": "S02",
+  "id": "T13",
+  "problem": "the result says 正常"
+ },
+ {
+  "spec": "S05",
+  "id": "T09",
+  "problem": "the result says 等"
+ },
+ {
+  "spec": "S22",
+  "id": "S22-E02",
+  "problem": "the result says 等"
+ },
+ {
+  "spec": "S34",
+  "id": "T-Q-01",
+  "problem": "the result says 正确"
+ }
+]

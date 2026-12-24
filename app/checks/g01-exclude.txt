@@ -1,0 +1,4 @@
+# Quoted words of the specs that are not UI text (section 14.9), one a line:
+# the spec and the hash `bun run checks G-01` shows, then anything.
+# 14.9 counts nine (S01 2, S14 2, S17 1, S25 2, S32 1, S34 1) without naming
+# them, so none is entered yet.
