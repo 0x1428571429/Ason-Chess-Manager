@@ -5,12 +5,15 @@ import { expect, test, type Page } from '@playwright/test';
 async function tournaments(page: Page) {
   return page.evaluate(() => new Promise<{ name: string }[]>((resolve, reject) => {
     const request = indexedDB.open('ason-chess-manager');
+    // Looking must not create the database: an empty one made here, before the
+    // app's own, would never get its store.
+    request.onupgradeneeded = () => request.transaction!.abort();
     request.onsuccess = () => {
       const got = request.result.transaction('state').objectStore('state').get('all');
       got.onsuccess = () => resolve((got.result as { name: string }[] | undefined) ?? []);
       got.onerror = () => reject(got.error);
     };
-    request.onerror = () => reject(request.error);
+    request.onerror = () => (request.error?.name === 'AbortError' ? resolve([]) : reject(request.error));
   }));
 }
 
