@@ -144,7 +144,7 @@ test('S03-N02 the arbiter orders two level players by hand, and the file keeps i
   await openFx(page, tied(9, spec('WIN'), spec('MANUAL')));
   for (const [number, place] of [[behind, 1], [ahead, 2]]) {
     await tab(page, '棋手');
-    await page.locator('tbody tr').filter({ has: page.locator(`td:text-is("${number}")`) }).first().getByRole('button', { name: '编辑' }).click();
+    await page.locator(`tbody tr[data-player="${number}"]`).getByRole('button', { name: '编辑' }).click();
     await page.getByLabel('手工名次').fill(String(place));
     await save(page);
     await expect(page.locator('form.editor')).toHaveCount(0);

@@ -130,7 +130,7 @@ test('S07-N02 sorting after round 1 needs a reason and counts from round 2', asy
   expect(after.desk.log.filter((c) => c.action === 'renumber').map((c) => c.reason)).toEqual(['等级分录错']);
 });
 
-test('S07-E01 after round 4 a number changes only with a reason', async ({ page }) => {
+test('S07-T05 S07-E01 after round 4 a number changes only with a reason', async ({ page }) => {
   await openFx(page, at(4));
   const before = await stored(page);
   await tab(page, '棋手');
@@ -166,6 +166,29 @@ test('S07-N03 a late entry is asked from which round and with what score', async
   expect(t.rounds.map((r) => r.byes.find((b) => b.player === 41)?.kind)).toEqual(['half', 'half']);
   await enter(page, '王五\n赵六');
   await expect(dialog(page, '这 2 名棋手从第几轮开始参赛？')).toBeVisible();
+});
+
+test('S07 the offered half points stop at the round the event sets', async ({ page }) => {
+  const made = at(3);
+  await openFx(page, { ...made, byeRules: { ...made.byeRules, lateHalf: true, lateHalfMax: 1 } });
+  await tab(page, '棋手');
+  await enter(page, '李四');
+  const box = dialog(page, '李四从第几轮开始参赛？');
+  await expect(box.getByLabel('各半分')).toBeChecked();
+  await press(box, '添加');
+  await expect(player(page, 41)).toContainText('李四');
+  expect((await stored(page)).rounds.map((r) => r.byes.find((b) => b.player === 41)?.kind)).toEqual(['half', 'zero', 'zero']);
+});
+
+test('S07 the sorting rules can be set before anyone has entered', async ({ page }) => {
+  await openFx(page, 'FX-01');
+  await tab(page, '设置');
+  await page.locator('.initial-order').getByRole('button').click();
+  const box = dialog(page, '排序起始编号');
+  await box.getByLabel('等级分来源').selectOption({ label: '只用 FIDE' });
+  await press(box, '排序');
+  await expect(box).toHaveCount(0);
+  expect((await stored(page)).numbering?.source).toBe('fide');
 });
 
 test('S07 entries can close after a round', async ({ page }) => {

@@ -175,16 +175,27 @@ fn t_f7_only_players_checked_in_are_paired() {
 
 #[test]
 fn t_c_72_a_late_entry_takes_the_place_of_its_rating() {
-    let mut t = fx::fx02_at(2);
-    let before = games(&t);
-    let old: Vec<String> = t.players.iter().map(|p| p.name.clone()).collect();
-    t.numbering.insert_late = true;
-    t.add_text_late("Late, 2310", Late::default(), "now").unwrap();
-    assert_eq!(names(&t)[5], "Late");
-    assert_eq!([&names(&t)[..5], &names(&t)[6..]].concat(), old);
-    assert_eq!(games(&t), before);
-    let said = t.checks(&op_core::checks::Known { printed: true, backup_minutes: None });
-    assert_eq!(said.iter().find(|f| f.id == "late_numbered").map(|f| (f.round, f.count)), Some((3, 1)));
+    for insert in [true, false] {
+        let mut t = fx::fx02_at(2);
+        // Who holds each number, and every game, by FIDE ID.
+        let ids = |t: &Tournament| t.players.iter().map(|p| p.fide_id).collect::<Vec<_>>();
+        let played = |t: &Tournament| {
+            let id = |n: u32| t.players[n as usize - 1].fide_id;
+            t.rounds.iter().map(|r| r.boards.iter().map(|b| (id(b.white), id(b.black), b.result)).collect::<Vec<_>>()).collect::<Vec<_>>()
+        };
+        let (old, before) = (ids(&t), played(&t));
+        t.numbering.insert_late = insert;
+        t.add_text_late("Late, 2310", Late::default(), "now").unwrap();
+        // Sixth where the rating puts them, or last with nobody else moved.
+        let place = if insert { 5 } else { 40 };
+        assert_eq!(names(&t)[place], "Late");
+        let mut others = ids(&t);
+        others.remove(place);
+        assert_eq!(others, old);
+        assert_eq!(played(&t), before);
+        let said = t.checks(&op_core::checks::Known { printed: true, backup_minutes: None });
+        assert_eq!(said.iter().find(|f| f.id == "late_numbered").map(|f| (f.round, f.count)), insert.then_some((3, 1)));
+    }
 }
 
 #[test]
@@ -236,4 +247,13 @@ fn t_c_71_two_absent_in_round_1_get_the_colours_of_the_reference_engine() {
             }
         }
     }
+}
+
+#[test]
+fn s07_the_rules_can_be_set_before_anyone_has_entered() {
+    let mut t = Tournament::new("T", System::Swiss, 5);
+    let rules = Numbering { source: RatingSource::Fide, ..Numbering::default() };
+    assert_eq!(t.number_changes(&rules, true), []);
+    t.sort_numbers(rules.clone(), true, "", "").unwrap();
+    assert_eq!(t.numbering, rules);
 }
