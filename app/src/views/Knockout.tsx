@@ -67,7 +67,7 @@ export function Blocked({ t, index, tournament, run }: Pick<ViewProps, 't' | 'in
   if (!blocked) return null;
   const [group, from, to] = blocked;
   const rows = tournament.knockoutView!.groups[group]!;
-  return <Places key={group} {...{ t, index, run, group }} message={t('koTie', letter(group), from, to)} names={rows.map((r) => [r.number, nameOf(tournament, r.number)])} />;
+  return <Places key={group} {...{ t, index, run, group }} message={to === from + 1 ? t('koTie', letter(group), from, to) : t('koTies', letter(group), Array.from({ length: to - from + 1 }, (_, i) => from + i).join(t('koJoin')))} names={rows.map((r) => [r.number, nameOf(tournament, r.number)])} />;
 }
 
 function Places({ t, index, run, group, message, names }: Pick<ViewProps, 't' | 'index' | 'run'> & { group: number; message: string; names: [number, string][] }) {

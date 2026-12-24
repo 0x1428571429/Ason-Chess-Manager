@@ -102,15 +102,18 @@ test('S16 T-C-161: a level group says which places and takes them by hand', asyn
   send('load', { all: made.saved() });
   send('set_knockout', { index: 0, groups: 2, qualifiers: 2, games: 2 });
   for (let r = 0; r < 3; r++) {
-    send('pair', { index: 0 }).at(0)!.rounds[r]!.boards.forEach((_, board) => send('set_result', { index: 0, round: r, board, result: 'draw' }));
+    // Group A: the first wins all, the next two draw and both beat the last.
+    send('pair', { index: 0 }).at(0)!.rounds[r]!.boards.forEach(({ white, black }, board) => {
+      const level = [4, 5].includes(white) && [4, 5].includes(black);
+      const lower = white === 8 ? false : black === 8 || white < black;
+      send('set_result', { index: 0, round: r, board, result: level ? 'draw' : lower ? 'whiteWins' : 'blackWins' });
+    });
   }
   await open(page, { ...made, saved: () => send<object[]>('save') });
-  await expect(page.getByText('A 组第 1、4 名并列，请先用加赛或抽签决定')).toBeVisible();
+  await expect(page.getByText('A 组第 2、3 名并列，请先用加赛或抽签决定')).toBeVisible();
   await page.keyboard.press('F6');
   await page.getByRole('alertdialog').getByRole('button', { name: /编排/ }).click();
   await expect(page.getByText(zh.groupTie)).toBeVisible();
-  await page.getByRole('button', { name: '保存名次' }).click();
-  await expect(page.getByText('B 组第 1、4 名并列，请先用加赛或抽签决定')).toBeVisible();
   await page.getByRole('button', { name: '保存名次' }).click();
   await expect(page.getByRole('alert')).toHaveCount(0);
   await pair(page, 4);
@@ -129,4 +132,17 @@ test('S16 S16-N01: a new event can be made with groups and a knockout', async ({
   await page.getByLabel('组数').fill('3');
   await page.getByRole('button', { name: '创建', exact: true }).click();
   await expect.poll(async () => page.evaluate(() => (JSON.parse(sessionStorage.getItem('open-pairing-demo-zh')!) as Tournament[]).at(-1)!.knockout?.groups)).toBe(3);
+});
+
+test('S16 T-C-161: a wider tie lists every level place', async ({ page }) => {
+  const made = await event(0, 8, 3);
+  const core = await loadCore(new Uint8Array(wasm).buffer);
+  const send = <T = Tournament[]>(name: string, args: object = {}) => core<T>({ [name]: args });
+  send('load', { all: made.saved() });
+  send('set_knockout', { index: 0, groups: 2, qualifiers: 2, games: 2 });
+  for (let r = 0; r < 3; r++) {
+    send('pair', { index: 0 }).at(0)!.rounds[r]!.boards.forEach((_, board) => send('set_result', { index: 0, round: r, board, result: 'draw' }));
+  }
+  await open(page, { ...made, saved: () => send<object[]>('save') });
+  await expect(page.getByText(zh.koTies.replace('{n}', 'A').replace('{m}', '1、2、3、4'))).toBeVisible();
 });

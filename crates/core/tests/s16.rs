@@ -316,6 +316,11 @@ fn t_c_161_a_level_group_is_decided_by_hand() {
         }
     }
     assert_eq!(t.pair_next_round(), Err(Error::GroupTie));
+    // Changing the format drops the groups.
+    let mut other = t.clone();
+    other.rounds.clear();
+    other.set_system(System::RoundRobin).unwrap();
+    assert!(other.knockout.is_none());
     assert_eq!(t.rounds.len(), 3);
     t.set_group_places(0, &[1, 9, 8, 16]).unwrap();
     t.pair_next_round().unwrap();
