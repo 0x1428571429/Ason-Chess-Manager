@@ -11,6 +11,7 @@ mod byes;
 mod form;
 mod history;
 mod pinyin;
+pub mod prizes;
 mod split;
 pub mod pgn;
 mod publish;
@@ -137,6 +138,9 @@ pub struct Player {
     /// Points from a play-off.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub playoff_points: Option<f64>,
+    /// Takes no prize: an organizer, a guest, a prize already had.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub no_prize: bool,
 }
 
 impl Player {
@@ -269,6 +273,9 @@ pub struct Tournament {
     /// The rules the event was started under; empty before round 1.
     #[serde(skip_serializing_if = "String::is_empty")]
     pub pairing_rules: String,
+    /// What can be won, to be worked out; `info.prizes` is the organizer's text.
+    #[serde(skip_serializing_if = "prizes::PrizeTable::is_default")]
+    pub prize_table: prizes::PrizeTable,
 }
 
 /// One line of the arbiter's pairing checklist.
