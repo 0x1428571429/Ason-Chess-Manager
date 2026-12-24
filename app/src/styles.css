@@ -398,3 +398,12 @@ td button.value { background: none; border: 0; padding: 0; font: inherit; color:
 .player-card .summary { margin: 12px 0; }
 .print-bar .submenu { position: static; border: 0; box-shadow: none; padding: 0; max-height: none; }
 .print-bar .submenu .hint { padding: 6px 10px 0; }
+
+/* Starting numbers (S07) */
+.help { display: inline-grid; place-items: center; width: 16px; height: 16px; border-radius: 50%; border: 1px solid var(--muted); color: var(--muted); font-size: 11px; cursor: help; }
+.help::after { content: '?'; }
+.sort-keys { list-style: none; margin: 0; padding: 0; border: 1px solid var(--border); border-radius: var(--radius); }
+.sort-keys li { display: flex; gap: 8px; align-items: center; padding: 6px 10px; cursor: grab; }
+.sort-keys li[aria-selected='true'] { background: color-mix(in srgb, var(--accent) 16%, transparent); }
+.initial-order .hint { flex-basis: 100%; }
+td.marked { background: color-mix(in srgb, var(--accent) 16%, transparent); }

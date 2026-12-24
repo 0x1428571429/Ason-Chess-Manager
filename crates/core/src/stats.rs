@@ -145,7 +145,7 @@ impl Tournament {
             rounds: played.iter().enumerate().map(|(r, round)| RoundCount {
                 boards: round.boards.len() as u32,
                 done: round.boards.iter().filter(|b| b.result.is_some_and(|r| r != Adjourned)).count() as u32,
-                changes: self.desk.log.iter().filter(|c| c.round == r as u32 + 1 && c.action != Action::Ignored).count() as u32,
+                changes: self.desk.log.iter().filter(|c| c.round == r as u32 + 1 && !matches!(c.action, Action::Ignored | Action::Renumber | Action::LateEntry)).count() as u32,
             }).collect(),
         }
     }
