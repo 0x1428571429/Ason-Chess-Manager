@@ -1,4 +1,4 @@
-# Building Open Pairing
+# Building Ason Chess Manager
 
 ## What you need everywhere
 
@@ -10,7 +10,7 @@ The pairing engine is a separate library,
 No C++ compiler is needed.
 
 ```bash
-git clone https://github.com/0x1428571429/open-pairing
+git clone https://github.com/0x1428571429/Ason-Chess-Manager
 ```
 
 ## Per platform

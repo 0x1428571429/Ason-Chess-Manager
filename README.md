@@ -3,7 +3,7 @@
 A free, open-source chess tournament manager that runs on your own computer:
 macOS, Windows and Linux. No account, no server, no fee.
 
-[Website](https://0x1428571429.github.io/open-pairing/) ·
+[Website](https://0x1428571429.github.io/Ason-Chess-Manager/) ·
 [How it works](docs/whitepaper.md) ([中文](docs/whitepaper.zh.md)) ·
 [Building](BUILD.md) · [Releasing](RELEASE.md)
 
@@ -27,7 +27,7 @@ macOS, Windows and Linux. No account, no server, no fee.
 ![Peak memory by field size](docs/charts/memory.svg)
 
 Measurements and method: [white paper, section 8](docs/whitepaper.md#8-performance).
-Hover for values on the [website](https://0x1428571429.github.io/open-pairing/#speed).
+Hover for values on the [website](https://0x1428571429.github.io/Ason-Chess-Manager/#speed).
 Screenshots here are the real interface rendered in a browser, with invented
 players.
 
@@ -42,11 +42,11 @@ certified by FIDE; see [what is missing](docs/whitepaper.md#9-towards-fide-endor
 Needs Rust and Bun ([details](BUILD.md)).
 
 ```bash
-git clone https://github.com/0x1428571429/open-pairing
+git clone https://github.com/0x1428571429/Ason-Chess-Manager
 ```
 
 ```bash
-cd open-pairing/app && bun install && bun run tauri dev
+cd Ason-Chess-Manager/app && bun install && bun run tauri dev
 ```
 
 ## Layout

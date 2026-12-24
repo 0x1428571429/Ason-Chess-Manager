@@ -8,7 +8,7 @@ import './style.css';
 // three.js is large: the text comes first.
 const Laptop = lazy(() => import('./Laptop'));
 
-const REPO = 'https://github.com/0x1428571429/open-pairing';
+const REPO = 'https://github.com/0x1428571429/Ason-Chess-Manager';
 const STEPS = [0, 1, 2, 3, 4] as const;
 const CARDS = [0, 1, 2, 3] as const;
 

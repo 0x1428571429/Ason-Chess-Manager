@@ -1,8 +1,8 @@
-# Open Pairing: how it works
+# Ason Chess Manager: how it works
 
 [中文版](whitepaper.zh.md)
 
-Open Pairing is a free, open-source (AGPL-3.0-or-later) chess tournament manager
+Ason Chess Manager is a free, open-source (AGPL-3.0-or-later) chess tournament manager
 that runs on the arbiter's own computer. This paper states which rules it
 implements, how, how that was checked, how fast it is, and what is still missing.
 
@@ -122,7 +122,7 @@ get one virtual point in the first half (rounded up) of them, half a point in th
 rest. Virtual points change score groups and board order only, never standings.
 
 **A known difference.** bbpPairings orders the boards of an accelerated round by
-real points. Open Pairing orders them by points including virtual points
+real points. Ason Chess Manager orders them by points including virtual points
 (C.04.2 article 3.6). The same players meet with the same colours; some board
 numbers differ.
 
