@@ -1,3 +1,4 @@
+import { LegHint } from './DoubleSwiss';
 import { SwapHint } from './RoundRobin';
 import { Arrange } from './Arrange';
 import { StepBar } from './StepBar';
@@ -125,6 +126,7 @@ export function Rounds({ t, index, tournament, run, exportFile, onEnter, byHand,
       {stepBar(round)}
       {summary}
       <SwapHint t={t} tournament={tournament} />
+      <LegHint {...{ t, tournament, round }} />
       {!isFide(tournament.scoring) && <p className="hint">{t('notFideScoring')}</p>}
       {round === 0 && tournament.colourDrawn && <p className="hint">{t(tournament.blackFirst ? 'drawnBlack' : 'drawnWhite')}</p>}
       <div className="toolbar">

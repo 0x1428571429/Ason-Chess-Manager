@@ -1,6 +1,7 @@
 // S16: other formats in the window. Players are invented.
 import { expect, test, type Page } from '@playwright/test';
 import type { Tournament } from '../src/lib/api';
+import { zh } from '../src/locales/formats/zh';
 import { event, open } from './event';
 
 const kept = (page: Page) => page.evaluate(() => (JSON.parse(sessionStorage.getItem('open-pairing-demo-zh')!) as Tournament[])[0]);
@@ -32,4 +33,23 @@ test('S16 T-C-162 T-F17: cycles, the swap and the draw of lots are set before ro
   await page.getByRole('button', { name: '抽签', exact: true }).click();
   await page.getByRole('dialog').getByRole('button', { name: '随机抽签' }).click();
   await expect(page.getByText(/随机抽签种子 \d+。/)).toBeVisible();
+});
+
+test('S16 T06: a double Swiss shows both games with colours swapped', async ({ page }) => {
+  await open(page, await event(0, 4, 3));
+  await settings(page);
+  await page.getByRole('checkbox', { name: /每轮两盘/ }).click();
+  await expect.poll(async () => (await kept(page)).twoGames ?? false).toBe(true);
+  await expect(page.getByText('这里的轮数按盘计：每场占两轮。')).toBeVisible();
+  await page.getByRole('tab', { name: '对阵' }).click();
+  await page.keyboard.press('F6');
+  const go = page.getByRole('button', { name: /^(直接编排|继续编排|编排 \(Enter\))$/ });
+  await expect.poll(async () => (await go.count()) || (await kept(page)).rounds.length).toBeTruthy();
+  while (await go.count()) await go.first().click();
+  await expect.poll(async () => (await kept(page)).rounds.length).toBe(2);
+  const [first, second] = (await kept(page)).rounds;
+  expect(second!.boards.map((b) => [b.black, b.white])).toEqual(first!.boards.map((b) => [b.white, b.black]));
+  await expect(page.getByText('第 1 场第 2 盘')).toBeVisible();
+  await page.getByRole('tab', { name: '排名' }).click();
+  await expect(page.getByText(zh.dsMatchRank.replace('{n}', ''))).toBeVisible();
 });

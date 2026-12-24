@@ -223,6 +223,11 @@ fn set_swap_last(store: State<Store>, index: usize, on: bool) -> Reply {
 }
 
 #[tauri::command(async)]
+fn set_two_games(store: State<Store>, index: usize, on: bool) -> Reply {
+    store.edit(index, |t| t.set_two_games(on))
+}
+
+#[tauri::command(async)]
 fn draw_numbers(store: State<Store>, index: usize, numbers: Vec<u32>, seed: u32) -> Reply {
     store.edit(index, |t| t.draw_numbers(&numbers, seed))
 }
@@ -357,6 +362,7 @@ fn main() {
             draw_lots,
             set_swap_last,
             draw_numbers,
+            set_two_games,
             undo_lots,
             standings_after,
             rounds::checks,

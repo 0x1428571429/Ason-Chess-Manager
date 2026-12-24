@@ -33,12 +33,15 @@ impl Table<'_> {
                 tied: false,
             })
             .collect();
-        rows.sort_by(|a, b| b.points.total_cmp(&a.points).then(a.number.cmp(&b.number)));
+        // A double Swiss ranks by the matches before the games.
+        let matches = tournament.match_points();
+        let mp = |row: &Standing| matches.get(row.number as usize - 1).copied().unwrap_or(0);
+        rows.sort_by(|a, b| mp(b).cmp(&mp(a)).then(b.points.total_cmp(&a.points)).then(a.number.cmp(&b.number)));
         // The groups of positions in `rows` still level, in place order.
         let mut groups: Vec<Vec<usize>> = Vec::new();
         for i in 0..rows.len() {
             match groups.last_mut() {
-                Some(g) if rows[g[0]].points == rows[i].points => g.push(i),
+                Some(g) if rows[g[0]].points == rows[i].points && mp(&rows[g[0]]) == mp(&rows[i]) => g.push(i),
                 _ => groups.push(vec![i]),
             }
         }

@@ -72,6 +72,7 @@ impl Tournament {
         self.rounds.push(round);
         self.note_forbidding();
         self.note_trace();
+        self.add_second_game();
         Ok(())
     }
 
@@ -107,6 +108,7 @@ impl Tournament {
             Bye { player, kind, source, note: String::new() }
         }));
         self.rounds.push(round);
+        self.add_second_game();
         Ok(())
     }
 
@@ -114,6 +116,14 @@ impl Tournament {
     /// the players in it, absences and byes, is kept for the next pairing
     /// (S02 R03); games, results and the allocated bye go.
     pub fn delete_last_round(&mut self) {
+        // The two games of a match go together.
+        if self.two_games && self.rounds.len() % 2 == 0 {
+            self.delete_one_round();
+        }
+        self.delete_one_round();
+    }
+
+    fn delete_one_round(&mut self) {
         let round = self.paired();
         let Some(popped) = self.rounds.pop() else { return };
         self.desk.forget_round(round);
@@ -208,13 +218,14 @@ impl Tournament {
             return Ok((Round { byes: absent, ..Round::default() }, false));
         }
         let mut constraints = self.constraints(out, true);
-        let history = self.histories();
+        let history = if self.two_games { self.match_histories() } else { self.histories() };
+        let planned = if self.two_games { self.rounds_planned.div_ceil(2) } else { self.rounds_planned };
         let first = if self.black_first { Color::Black } else { Color::White };
-        let mut answer = engine::pair_next(&history, &constraints, self.rounds_planned, first);
+        let mut answer = engine::pair_next(&history, &constraints, planned, first);
         let mut dropped = false;
         if matches!(answer, Err(op_pairing::Error::NoValidPairing(_))) && !self.club_groups_in(self.rounds.len() as u32 + 1).is_empty() {
             constraints = self.constraints(constraints.absent, false);
-            answer = engine::pair_next(&history, &constraints, self.rounds_planned, first);
+            answer = engine::pair_next(&history, &constraints, planned, first);
             dropped = answer.is_ok();
         }
         let pairs = answer

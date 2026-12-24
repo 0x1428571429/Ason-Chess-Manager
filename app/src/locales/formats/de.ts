@@ -8,4 +8,8 @@ export const de = {
   rrApply: "Diese Nummern verwenden",
   rrSeed: "Ausgelost mit Startwert {n}.",
   badDraw: "Jeder Spieler braucht eine Nummer ab 1, keine doppelt.",
+  dsTwoGames: "Zwei Partien pro Runde (Doppel-Schweizer: gleicher Gegner, Farben getauscht, nach Matchpunkten)",
+  dsRoundsHint: "Hier zählen Runden Partien: jedes Match belegt zwei.",
+  dsLeg: "Match {n}, Partie {m}",
+  dsMatchRank: "Rangfolge nach Matchpunkten (2, 1, 0), dann Partiepunkten: {n}",
 };

@@ -198,3 +198,69 @@ fn t_c_162_each_cell_of_the_cross_table_shows_every_cycle() {
     let cells = html.split("</td>").filter_map(|c| c.rsplit('>').next()).filter(|c| three(c)).count();
     assert_eq!(cells, 12);
 }
+
+fn double_swiss(players: u32) -> Tournament {
+    let mut t = Tournament::new("Double".into(), System::Swiss, 3);
+    t.add_players((1..=players).map(|n| Player { name: format!("Player{n:02}"), rating: Some(2400 - 10 * n), ..Player::default() }).collect()).unwrap();
+    t.set_two_games(true).unwrap();
+    t
+}
+
+#[test]
+fn t06_double_swiss_plays_each_pairing_twice_with_colours_swapped() {
+    let mut t = double_swiss(5);
+    assert_eq!(t.rounds_planned, 6);
+    for round in 0..3 {
+        t.pair_next_round().unwrap();
+        let (first, second) = (round * 2, round * 2 + 1);
+        assert_eq!(games(&t, second), games(&t, first).iter().map(|&(w, b)| (b, w)).collect::<Vec<_>>());
+        assert_eq!(t.rounds[first].byes[0].kind, ByeType::Pairing);
+        assert_eq!(t.rounds[second].byes[0].kind, ByeType::Half);
+        for r in [first, second] {
+            for board in 0..t.rounds[r].boards.len() {
+                t.set_result(r, board, Some(GameResult::Draw)).unwrap();
+            }
+        }
+    }
+    // Nobody meets twice outside the pair of games.
+    let mut met: Vec<(u32, u32)> = t.rounds.iter().step_by(2).flat_map(|r| &r.boards).map(|b| (b.white.min(b.black), b.white.max(b.black))).collect();
+    met.sort();
+    met.dedup();
+    assert_eq!(met.len(), 6);
+    t.delete_last_round();
+    assert_eq!(t.rounds.len(), 4);
+}
+
+#[test]
+fn t_c_90_two_games_are_four_records_with_their_colours() {
+    let mut t = double_swiss(4);
+    t.pair_next_round().unwrap();
+    // Table 1: each wins with white. Table 2: two draws.
+    let (a, b) = games(&t, 0)[0];
+    assert_eq!(games(&t, 1)[0], (b, a));
+    t.set_result(0, 0, Some(GameResult::WhiteWins)).unwrap();
+    t.set_result(1, 0, Some(GameResult::WhiteWins)).unwrap();
+    t.set_result(0, 1, Some(GameResult::Draw)).unwrap();
+    t.set_result(1, 1, Some(GameResult::Draw)).unwrap();
+    assert!(t.standings().iter().all(|s| s.points == 1.0));
+    assert_eq!(t.match_points(), [1, 1, 1, 1]);
+    let trf = t.trf();
+    let line = |n: u32| trf.lines().find(|l| l.starts_with("001") && l.contains(&format!("Player{n:02}"))).unwrap().to_owned();
+    assert!(line(a).trim_end().ends_with(&format!("{b:>4} w 1  {b:>4} b 0")), "{}", line(a));
+    assert!(line(b).trim_end().ends_with(&format!("{a:>4} b 0  {a:>4} w 1")), "{}", line(b));
+    let back = op_core::trf::read(&trf, None).unwrap().tournament;
+    assert_eq!(back.trf(), trf);
+}
+
+#[test]
+fn t06_a_double_swiss_ranks_by_matches_first() {
+    let mut t = double_swiss(4);
+    t.pair_next_round().unwrap();
+    let [(a, b), (c, d)] = [games(&t, 0)[0], games(&t, 0)[1]];
+    // a takes its match by a win and a draw; c by two wins.
+    for (round, board, result) in [(0, 0, GameResult::WhiteWins), (1, 0, GameResult::Draw), (0, 1, GameResult::WhiteWins), (1, 1, GameResult::BlackWins)] {
+        t.set_result(round, board, Some(result)).unwrap();
+    }
+    let order: Vec<u32> = t.standings().iter().map(|s| s.number).collect();
+    assert_eq!(order, [c, a, b, d]);
+}

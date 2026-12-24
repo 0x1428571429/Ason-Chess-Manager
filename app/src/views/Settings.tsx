@@ -1,4 +1,5 @@
 import { RoundRobinSettings } from './RoundRobin';
+import { TwoGamesSetting } from './DoubleSwiss';
 import { RoundsField } from './RoundsField';
 import { RoundSettings } from './RoundSettings';
 import { PgnImport } from './PgnImport';
@@ -188,6 +189,7 @@ export function Settings({ t, index, tournament, run, exportFile, onDelete, onIm
           <>
             <RoundsField {...{ t, index, tournament, run }} />
             <label className="check"><input name="accelerated" type="checkbox" defaultChecked={tournament.accelerated} disabled={tournament.rounds.length > 0} />{t('accelerated')}</label>
+            <TwoGamesSetting {...{ t, index, tournament, run }} />
           </>
         ) : (
           <RoundRobinSettings {...{ t, index, tournament, run }} />

@@ -51,7 +51,7 @@ impl Scoring {
         }
     }
 
-    pub(super) fn points(&self, round: &Played) -> f64 {
+    pub(crate) fn points(&self, round: &Played) -> f64 {
         f64::from(self.halves(round)) / 2.0
     }
 

@@ -31,11 +31,12 @@ impl Tournament {
         // Only a number newly typed is held to what the field allows.
         let teams = self.teams.as_deref().map(|e| e.teams.len());
         let most = if teams.is_some() { self.most_team_rounds() } else { self.most_rounds() };
-        if self.system == System::Swiss && rounds != self.rounds_planned && teams.unwrap_or(self.players.len()) >= 2 && rounds > most {
+        if self.system == System::Swiss && rounds != self.rounds_planned && teams.unwrap_or(self.players.len()) >= 2 && rounds > most * if self.two_games { 2 } else { 1 } {
             return Err(Error::TooManyRounds);
         }
         self.rate_special = rate_special;
         self.info = info;
+        let rounds = if self.two_games { rounds + rounds % 2 } else { rounds };
         self.rounds_planned = rounds.max(self.rounds.len() as u32);
         if self.rounds.is_empty() {
             self.cycles = cycles.clamp(1, 30);
@@ -58,6 +59,10 @@ impl Tournament {
             return Err(Error::AlreadyStarted);
         }
         self.system = system;
+        if system != System::Swiss && self.two_games {
+            self.two_games = false;
+            self.rounds_planned = self.rounds_planned.div_ceil(2);
+        }
         self.swap_last = system == System::RoundRobin;
         if system == System::RoundRobin {
             self.rounds_planned = match &self.teams {

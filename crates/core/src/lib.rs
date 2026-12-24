@@ -19,6 +19,7 @@ mod pairing;
 mod results;
 mod robin;
 mod roster;
+mod double;
 mod round_state;
 mod pairing_trace;
 mod form;
@@ -357,11 +358,12 @@ pub struct Tournament {
     /// Which rating the event is played on, and the lists it was taken from.
     #[serde(skip_serializing_if = "ratings::RatingRules::is_default")]
     pub rating_rules: ratings::RatingRules,
-    /// The last two rounds of a round robin's first cycle change places, so
-    /// that nobody has black three times running. Events saved before it keep
-    /// the table's own order.
+    /// See `robin.rs`; off for events saved before it.
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub swap_last: bool,
+    /// A double Swiss: see `double.rs`.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub two_games: bool,
     /// Teams, lineups and matches of a team event (S15).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub teams: Option<Box<team::TeamEvent>>,

@@ -27,11 +27,14 @@ pub struct View {
     /// Virtual points of accelerated pairings, in half points, by player and round.
     #[serde(rename = "accelerationPoints", skip_serializing_if = "Vec::is_empty")]
     acceleration_points: Vec<Vec<u32>>,
+    /// Matches of a double Swiss, by player (S16).
+    #[serde(rename = "matchPoints", skip_serializing_if = "Vec::is_empty")]
+    match_points: Vec<u32>,
 }
 
 pub fn views(all: &[Tournament]) -> Vec<View> {
     all.iter()
-        .map(|t| View { tournament: without_scores(t), tie_break_list: t.tie_break_list(), dropped_tie_breaks: t.dropped_tie_breaks(), standings: t.standings(), arrangement: t.arrangement(), round_states: t.round_states(), relaxed_by_round: t.relaxed_by_round(), round_points: t.round_points(), acceleration_points: if t.accelerated { t.acceleration(t.rounds.len() as u32) } else { Vec::new() } })
+        .map(|t| View { match_points: t.match_points(), tournament: without_scores(t), tie_break_list: t.tie_break_list(), dropped_tie_breaks: t.dropped_tie_breaks(), standings: t.standings(), arrangement: t.arrangement(), round_states: t.round_states(), relaxed_by_round: t.relaxed_by_round(), round_points: t.round_points(), acceleration_points: if t.accelerated { t.acceleration(t.rounds.len() as u32) } else { Vec::new() } })
         .collect()
 }
 

@@ -8,4 +8,8 @@ export const fr = {
   rrApply: "Utiliser ces numéros",
   rrSeed: "Tirage avec la graine {n}.",
   badDraw: "Chaque joueur doit avoir un numéro à partir de 1, sans doublon.",
+  dsTwoGames: "Deux parties par ronde (suisse double : même adversaire, couleurs inversées, par points de match)",
+  dsRoundsHint: "Ici les rondes comptent les parties : chaque match en prend deux.",
+  dsLeg: "Match {n}, partie {m}",
+  dsMatchRank: "Classement aux points de match (2, 1, 0), puis de partie : {n}",
 };
