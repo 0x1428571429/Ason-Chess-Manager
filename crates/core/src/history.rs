@@ -100,6 +100,8 @@ pub struct History {
     /// Steps taken back with undo, the next to do again last.
     pub(crate) redo: Vec<u64>,
     pub(crate) labels: std::collections::BTreeMap<u64, String>,
+    /// The last step of the making of each event.
+    pub(crate) born: std::collections::BTreeMap<String, u64>,
     places: HashMap<u64, usize>,
     /// Who and when the next step is noted as.
     pub stamp: Stamp,
@@ -227,6 +229,9 @@ impl History {
             .steps
             .iter()
             .filter(|s| s.items_of(id).next().is_some())
+            // Its coming into being is no operation on it (S14-B02).
+            .filter(|s| !s.deltas.iter().any(|d| d.id() == id && matches!(d, Delta::Added { .. })))
+            .filter(|s| self.born.get(id).is_none_or(|&born| s.seq > born))
             .map(|s| Listed {
                 undone: !held.contains(&s.seq),
                 items: s.items_of(id).cloned().collect(),

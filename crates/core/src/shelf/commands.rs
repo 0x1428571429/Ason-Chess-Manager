@@ -43,6 +43,7 @@ pub enum Call {
     Import { bytes: Vec<u8>, over: bool },
     Merge { index: usize, bytes: Vec<u8>, picks: Vec<String> },
     Purge,
+    Born { index: usize },
 }
 
 impl Call {
@@ -189,6 +190,11 @@ impl Shelf {
                 let merged = compare::merge(&all[index], &osm::open(&bytes)?.event, &picks)?;
                 self.replace(all, index, merged, Why::BeforeMerge, Item::Merged { count: picks.len() });
             }
+            Born { index } => {
+                if let Some(t) = all.get(index) {
+                    self.born(&crate::history::key(t).to_owned());
+                }
+            }
             Purge => {
                 let now = self.history.stamp.at;
                 while let Some(index) = all.iter().position(|t| t.trashed.is_some_and(|at| now.saturating_sub(at) >= TRASH_DAYS * DAY)) {
@@ -237,6 +243,7 @@ impl Shelf {
         let mut opened = osm::open(bytes)?;
         let same = all.iter().position(|t| !opened.event.id.is_empty() && t.id == opened.event.id);
         if let (true, Some(index)) = (over, same) {
+            writable(&all[index])?;
             let at = self.history.stamp.at;
             self.replace(all, index, opened.event, Why::BeforeRestore, Item::Restored { at });
             return Ok(());

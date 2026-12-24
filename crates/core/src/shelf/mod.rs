@@ -29,6 +29,8 @@ enum Line {
     Snapshot(Meta),
     Drop { id: String },
     Label { seq: u64, name: String },
+    /// What was noted of an event up to here was the making of it.
+    Born { id: String, seq: u64 },
 }
 
 /// What is waiting to be written.
@@ -77,6 +79,9 @@ impl Shelf {
                     } else {
                         self.history.labels.insert(seq, name);
                     }
+                }
+                Ok(Line::Born { id, seq }) => {
+                    self.history.born.insert(id, seq);
                 }
                 Err(_) => self.damaged |= step,
             }
@@ -236,6 +241,14 @@ impl Shelf {
             self.moved();
         }
         moved
+    }
+
+    /// An event just made: the settings its card filled in are no operation on
+    /// it.
+    pub fn born(&mut self, id: &str) {
+        let (id, seq) = (id.to_owned(), self.history.head());
+        self.history.born.insert(id.clone(), seq);
+        self.note(&Line::Born { id, seq });
     }
 
     pub fn label(&mut self, seq: u64, name: &str) {

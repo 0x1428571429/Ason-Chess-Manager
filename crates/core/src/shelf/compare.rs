@@ -39,6 +39,17 @@ fn word<T: Serialize>(value: &T) -> String {
     }
 }
 
+fn particulars<T: Serialize>(info: &T) -> serde_json::Map<String, serde_json::Value> {
+    match serde_json::to_value(info) {
+        Ok(serde_json::Value::Object(map)) => map,
+        _ => Default::default(),
+    }
+}
+
+fn listed<T: Serialize>(all: &[T]) -> String {
+    all.iter().map(word).collect::<Vec<_>>().join(", ")
+}
+
 fn line(group: &'static str, key: String) -> Difference {
     Difference { key, group, round: 0, board: 0, number: 0, name: String::new(), field: "", ours: String::new(), theirs: String::new() }
 }
@@ -137,11 +148,19 @@ pub fn compare(ours: &Tournament, theirs: &Tournament) -> Report {
     for (field, a, b) in [
         ("name", ours.name.clone(), theirs.name.clone()),
         ("rounds", ours.rounds_planned.to_string(), theirs.rounds_planned.to_string()),
-        ("tieBreaks", word(&ours.tie_breaks), word(&theirs.tie_breaks)),
-        ("info", word(&ours.info), word(&theirs.info)),
+        ("tieBreaks", listed(&ours.tie_breaks), listed(&theirs.tie_breaks)),
     ] {
         if a != b {
             out.push(Difference { field, ours: a, theirs: b, ..line("settings", format!("setting:{field}")) });
+        }
+    }
+    // The event's particulars, each a line of its own.
+    let theirs_info = particulars(&theirs.info);
+    for (field, a) in particulars(&ours.info) {
+        let (a, b) = (word(&a), theirs_info.get(&field).map(word).unwrap_or_default());
+        if a != b {
+            let key = format!("setting:info.{field}");
+            out.push(Difference { name: field, field: "info", ours: a, theirs: b, ..line("settings", key) });
         }
     }
     Report { same_event: ours.id == theirs.id, pairing, differences: out }
@@ -198,8 +217,12 @@ pub fn merge(ours: &Tournament, theirs: &Tournament, picks: &[String]) -> Result
     if picked("setting:tieBreaks") {
         merged.tie_breaks = theirs.tie_breaks.clone();
     }
-    if picked("setting:info") {
-        merged.info = theirs.info.clone();
+    let (mut info, theirs_info) = (particulars(&merged.info), particulars(&theirs.info));
+    for (field, value) in theirs_info {
+        if picked(&format!("setting:info.{field}")) {
+            info.insert(field, value);
+        }
     }
+    merged.info = serde_json::from_value(serde_json::Value::Object(info)).map_err(|_| Error::BadFile)?;
     Ok(merged)
 }
