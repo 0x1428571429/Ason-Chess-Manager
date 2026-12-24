@@ -52,6 +52,7 @@ fn s27_t01_the_record_changes_no_pairing_in_a_thousand_events() {
 }
 
 #[test]
+#[ignore = "about five minutes: cargo test --release -p op-core s27_t02 -- --ignored"]
 fn s27_t02_keeping_the_record_costs_at_most_a_tenth() {
     let mut t = event(2000, 9);
     let mut seed = 11;
