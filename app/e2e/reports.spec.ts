@@ -377,3 +377,17 @@ test('T-C-159 a print template goes out, comes back the same, maps to a list and
   await page.emulateMedia({ media: 'print' });
   expect(pdfPages(await page.pdf({ path: info.outputPath('batch.pdf'), preferCSSPageSize: true }))).toBe(3);
 });
+
+test('T-C-82 the ranking saved as CSV carries its note, and text can be saved as GBK', async ({ page }) => {
+  await start(page, await harbour());
+  await tab(page, '排名');
+  const csv = await download(page, () => page.getByRole('button', { name: '导出 CSV' }).click());
+  const text = readFileSync(csv.path, 'utf8');
+  expect(text.replace('\ufeff', '')).toMatch(/^# 破同分：/);
+  expect(text).toContain('张明远');
+  await menu(page, '排名表');
+  await center(page).getByLabel('文本', { exact: true }).check();
+  await center(page).getByLabel('用 GBK 编码（给旧软件）').check();
+  const gbk = await download(page, () => center(page).getByRole('button', { name: '保存' }).click());
+  expect(new TextDecoder('gbk').decode(readFileSync(gbk.path))).toContain('张明远');
+});
