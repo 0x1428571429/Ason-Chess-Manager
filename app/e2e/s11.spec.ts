@@ -148,6 +148,7 @@ test('S11 T-C-80 a template carries the printed columns, and a new event is blan
   for (const part of ['赛事设置', '编排设置', '破同分', '打印版式']) await expect(box.getByLabel(part)).toBeChecked();
   await box.getByLabel('名称').fill('带版式');
   await box.getByRole('button', { name: '保存' }).click();
+  await expect(box).toBeHidden();
   await page.evaluate(() => localStorage.removeItem('print.columns.standings'));
   await page.getByRole('button', { name: '新建比赛' }).click();
   await expect(page.getByRole('button', { name: /^空白/ })).toHaveAttribute('aria-pressed', 'true');
