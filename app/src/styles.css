@@ -105,6 +105,15 @@ tr.out { opacity: .45; }
 .ask > div { width: min(420px, 90vw); padding: 20px; background: var(--surface); border-radius: calc(var(--radius) * 1.5); box-shadow: 0 16px 48px #0004; }
 .ask h2 { margin: 0 0 8px; font-size: 18px; }
 .ask .column { display: flex; flex-direction: column; gap: 8px; margin-top: 16px; }
+/* PGN: the import and viewer windows and the mark on a disagreeing board. */
+.pgn-dialog { width: min(720px, 94vw); max-width: none; max-height: 90vh; overflow: auto; }
+.pgn-dialog h2 { margin: 0 0 12px; font-size: 18px; }
+.pgn-problems, .pgn-problems ul { list-style: none; margin: 0; padding: 0; }
+.pgn-problems > li { padding: 8px 0; border-bottom: 1px solid var(--separator); }
+.pgn-problems ul li { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
+.pgn-choice { display: flex; align-items: center; gap: 6px; margin-inline-end: 8px; }
+span.pgn-choice label { display: flex; align-items: center; gap: 4px; }
+.pgn-warn { display: inline-block; color: #ff9500; font-weight: 700; margin-inline-end: 8px; }
 .error { color: #d70015; } .dark .error { color: #ff6961; }
 
 .settings { display: grid; gap: 12px; max-width: 560px; padding: 20px; }

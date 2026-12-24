@@ -25,6 +25,15 @@ worker.postMessage({ start: {
   all: saved ? JSON.parse(saved) : samples(chinese ? 'zh' : 'en'),
 } } satisfies ToCore);
 
+/** Game scores can outgrow what the tab may store; then all but them is kept. */
+function keep(saved: unknown) {
+  try {
+    sessionStorage.setItem(KEY, JSON.stringify(saved));
+  } catch {
+    sessionStorage.setItem(KEY, JSON.stringify(saved, (name, value: unknown) => (name === 'games' ? undefined : value)));
+  }
+}
+
 let asks = 0;
 /** One command to the core; `save` also keeps what the core holds afterwards. */
 function ask<T>(request: object, save = false): Promise<T> {
@@ -32,7 +41,7 @@ function ask<T>(request: object, save = false): Promise<T> {
   return new Promise((done, failed) => {
     waiting.set(id, (reply) => {
       if (reply.error !== undefined) return failed(reply.error);
-      if (reply.saved) sessionStorage.setItem(KEY, JSON.stringify(reply.saved));
+      if (reply.saved) keep(reply.saved);
       done(reply.value as T);
     });
     worker.postMessage({ id, request, save } satisfies ToCore);
@@ -68,5 +77,5 @@ export async function invoke<T>(command: string, args: Record<string, unknown> =
     return download(new Blob([text]), name) as T;
   }
   // A recorded result is stored with the `list` that follows it shortly.
-  return ask<T>({ [command]: args }, command !== 'record_result');
+  return ask<T>({ [command]: args }, !['record_result', 'pgn_preview', 'pgn_view'].includes(command));
 }

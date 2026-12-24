@@ -21,8 +21,17 @@ pub struct View {
 
 pub fn views(all: &[Tournament]) -> Vec<View> {
     all.iter()
-        .map(|t| View { tournament: t.clone(), tie_break_list: t.tie_break_list(), dropped_tie_breaks: t.dropped_tie_breaks(), standings: t.standings(), round_points: t.round_points() })
+        .map(|t| View { tournament: without_scores(t), tie_break_list: t.tie_break_list(), dropped_tie_breaks: t.dropped_tie_breaks(), standings: t.standings(), round_points: t.round_points() })
         .collect()
+}
+
+/// Scores can run to megabytes; the screens ask for one when it is opened.
+fn without_scores(t: &Tournament) -> Tournament {
+    let mut t = t.clone();
+    for game in t.rounds.iter_mut().flat_map(|r| r.games.values_mut()) {
+        game.pgn = Default::default();
+    }
+    t
 }
 
 impl Error {

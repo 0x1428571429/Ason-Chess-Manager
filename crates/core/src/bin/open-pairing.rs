@@ -14,7 +14,8 @@ use op_core::{ByeType, GameResult, Player, Round, System, Tournament};
 const USAGE: &str = "usage:
   open-pairing check FILE.trf      re-pair every round and report differences
   open-pairing pair FILE.trf       pair the next round
-  open-pairing generate --players N --rounds R --seed S [--accelerated] [-o FILE]";
+  open-pairing generate --players N --rounds R --seed S [--accelerated] [-o FILE]
+  open-pairing adjust-pgn EVENT.json GAMES.pgn   the games with tags from the event";
 
 fn load(path: &str) -> Result<Tournament, String> {
     let text = std::fs::read_to_string(path).map_err(|e| format!("{path}: {e}"))?;
@@ -132,6 +133,13 @@ fn run(args: &[String]) -> Result<ExitCode, String> {
             for bye in round.byes.iter().filter(|b| b.kind == ByeType::Pairing) {
                 println!("{} 0", bye.player);
             }
+            Ok(ExitCode::SUCCESS)
+        }
+        (Some("adjust-pgn"), Some(event)) => {
+            let games = args.get(2).ok_or(USAGE)?;
+            let read = |path: &str| std::fs::read_to_string(path).map_err(|e| format!("{path}: {e}"));
+            let event = Tournament::from_json(&read(event)?).map_err(|e| format!("{event}: {e:?}"))?;
+            print!("{}", event.adjust_pgn(&read(games)?).map_err(|e| format!("{games}: {e:?}"))?);
             Ok(ExitCode::SUCCESS)
         }
         (Some("generate"), _) => {

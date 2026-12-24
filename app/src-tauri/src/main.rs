@@ -1,5 +1,6 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod pgn;
 mod qr;
 mod share;
 mod ratings;
@@ -419,6 +420,9 @@ fn main() {
             swap_players,
             export,
             checklist,
+            pgn::pgn_preview,
+            pgn::pgn_import,
+            pgn::pgn_view,
             ratings::import_rating_list,
             ratings::search_ratings,
             ratings::add_rated,

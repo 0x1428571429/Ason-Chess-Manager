@@ -1,0 +1,13 @@
+.replay { display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start; }
+.replay-board { display: grid; grid-template-columns: repeat(8, 1fr); width: min(360px, 80vw); aspect-ratio: 1; border-radius: 8px; overflow: hidden; }
+.replay-board span { display: flex; align-items: center; justify-content: center; background: #eeeed2; font-size: min(34px, 7.5vw); line-height: 1; }
+.replay-board span.dark-square { background: #769656; }
+.replay-board b { font-weight: 400; }
+.replay-board .white-piece { color: #fff; text-shadow: 0 0 2px #000, 0 0 1px #000; }
+.replay-board .black-piece { color: #1d1d1f; }
+.replay-steps { display: flex; justify-content: center; gap: 8px; margin-top: 8px; }
+.replay-steps button { min-width: 44px; height: 32px; border: 1px solid #8884; border-radius: 8px; background: none; color: inherit; font-size: 16px; cursor: pointer; }
+.replay-moves { flex: 1; min-width: 200px; max-height: 400px; overflow: auto; margin: 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; align-content: flex-start; gap: 2px 8px; }
+.replay-moves button { border: 0; border-radius: 4px; background: none; color: inherit; font: inherit; padding: 0 4px; cursor: pointer; }
+.replay-moves button[aria-current] { background: #0071e3; color: #fff; }
+.replay-moves em { margin-inline-start: 4px; opacity: .7; }

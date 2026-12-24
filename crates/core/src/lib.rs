@@ -11,6 +11,7 @@ mod byes;
 mod form;
 mod history;
 mod split;
+pub mod pgn;
 mod publish;
 pub mod ratings;
 pub mod standings;
@@ -182,6 +183,9 @@ pub struct Round {
     /// games keep theirs.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub vacated: Vec<u32>,
+    /// Imported game scores, by the white player's number.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub games: BTreeMap<u32, pgn::StoredGame>,
 }
 
 impl Round {

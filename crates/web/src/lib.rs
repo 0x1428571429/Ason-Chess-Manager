@@ -6,7 +6,7 @@ mod qr;
 
 use std::sync::Mutex;
 
-use op_core::{split, SplitBy, views, ByeRules, ByeType, Repair, Card, Form, Error, GameResult, History, Info, Player, Ranking, Scoring, System, TieBreakSpec, Tournament};
+use op_core::{pgn, split, SplitBy, views, ByeRules, ByeType, Repair, Card, Form, Error, GameResult, History, Info, Player, Ranking, Scoring, System, TieBreakSpec, Tournament};
 use serde::Deserialize;
 use serde_json::{json, Value};
 
@@ -56,6 +56,9 @@ enum Call {
     CorrectResult { index: usize, round: usize, board: usize, result: GameResult },
     SwapPlayers { index: usize, a: u32, b: u32 },
     DecideRegistration { index: usize, place: usize, accept: bool },
+    PgnPreview { index: usize, text: String, options: pgn::Options },
+    PgnImport { index: usize, text: String, options: pgn::Options },
+    PgnView { index: usize, round: usize, board: usize },
     Checklist { index: usize },
     Export { index: usize, kind: String },
     SetRanking { index: usize, scoring: Scoring, ranking: Ranking },
@@ -132,6 +135,9 @@ fn run(call: Call, all: &mut Vec<Tournament>) -> Result<Value, Error> {
         Call::CorrectResult { index, round, board, result } => at(all, index)?.correct_result(round, board, result)?,
         Call::SwapPlayers { index, a, b } => at(all, index)?.swap_players(a, b)?,
         Call::DecideRegistration { index, place, accept } => at(all, index)?.decide_registration(place, accept)?,
+        Call::PgnPreview { index, text, options } => return Ok(json!(at(all, index)?.pgn_preview(&text, &options)?)),
+        Call::PgnImport { index, text, options } => at(all, index)?.pgn_import(&text, &options)?,
+        Call::PgnView { index, round, board } => return Ok(json!(at(all, index)?.pgn_replay(round, board))),
         Call::Checklist { index } => return Ok(json!(at(all, index)?.checklist())),
         Call::SetRanking { index, scoring, ranking } => {
             let t = at(all, index)?;

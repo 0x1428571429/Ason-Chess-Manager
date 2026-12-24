@@ -6,5 +6,5 @@ license = "AGPL-3.0-or-later"
 
 [dependencies]
 op-pairing = { package = "open-pairing-engine", git = "https://github.com/0x1428571429/open-pairing-engine", tag = "v0.4.1" }
-serde = { version = "1", features = ["derive"] }
+serde = { version = "1", features = ["derive", "rc"] }
 serde_json = "1"
