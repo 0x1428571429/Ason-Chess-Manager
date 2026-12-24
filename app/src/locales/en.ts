@@ -666,5 +666,17 @@ export const en = {
   relayAlone: "The other computer does not answer. Phones get the last copy.",
   relayBadCode: "This is not the code of an event on the local network.",
   relayNoAnswer: "The other computer does not answer. Check that it is sharing and on the same Wi-Fi.",
+  onlineHint: "On the web: the phone app follows it from anywhere. New results are uploaded by themselves while this program is open.",
+  onlinePublish: "Put on the web",
+  onlineWithdraw: "Take down from the web",
+  onlineConfirm: "Phones will show this event as withdrawn. Take it down?",
+  onlineSending: "Uploading…",
+  onlineSent: "On the web and up to date.",
+  onlineWaiting: "No connection. It will be uploaded when it is back.",
+  onlineRefused: "The storage refused the upload password. Check publish-upload.json.",
+  onlineWithdrawing: "Taking down…",
+  onlineWithdrawn: "Taken down from the web.",
+  onlineScan: "Scan with the phone app",
+  badUploadSettings: "publish-upload.json on this computer cannot be read.",
 };
 export type Key = keyof typeof en;

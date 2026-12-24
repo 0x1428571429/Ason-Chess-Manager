@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { invoke } from '../lib/api';
 import type { Translate } from '../lib/i18n';
 import { Btn } from '../components/ui';
+import { Online } from './Online';
 
 /** The event for the phone app, with no internet needed. Shown only on a computer that holds the publishing keys. */
 export function PhoneApp({ t, index, address }: { t: Translate; index: number; address?: string }) {
@@ -41,6 +42,7 @@ export function PhoneApp({ t, index, address }: { t: Translate; index: number; a
         </div>
       )}
       {error}
+      <Online {...{ t, index }} />
     </>
   );
 }

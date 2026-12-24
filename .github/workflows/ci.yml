@@ -18,7 +18,7 @@ jobs:
       - uses: actions/checkout@v7
       - uses: Swatinem/rust-cache@v2
       - name: Tournament tests
-        run: cargo test --release -p op-core -p op-publish
+        run: cargo test --release -p op-core -p op-publish -p op-upload
   app:
     runs-on: ubuntu-latest
     steps:

@@ -156,6 +156,36 @@ Reading keys, with the public halves of the signing keys:
 
 A page opened from the disk may not ask other computers, so it reads files only.
 
+## Put on the web by the Manager
+
+A computer with the publishing keys and `publish-upload.json` in its data folder
+shows "Put on the web". The file is never committed or shared:
+
+```json
+{ "endpoint": "https://<account>.r2.cloudflarestorage.com", "bucket": "…",
+  "region": "auto", "accessKeyId": "…", "secretAccessKey": "…" }
+```
+
+- Any storage with the S3 interface will do. Without TLS only `127.0.0.1` and
+  `localhost` are accepted, for testing.
+- The object is `v1/events/{id}`, written with `Cache-Control: public, max-age=5`.
+- Every two seconds the Manager compares each chosen event with what it last
+  uploaded and uploads what differs. Nothing is queued: after any time offline
+  only the newest version goes out. After a failure it waits longer, up to a
+  minute.
+- Taking down writes the withdrawn copy over the event. Nothing is deleted, so
+  that phones and caches learn of it. Sharing the tournament on the local network
+  afterwards hands out the event again, with a higher revision.
+- Take an event down before deleting its tournament; afterwards there is no
+  button for it.
+- Two computers that both have one event chosen overwrite each other. Phones keep
+  the higher revision, but someone new may get the older one.
+- What is chosen is kept in `publish-online.json`.
+
+The signing and upload code is in `crates/upload`, which knows nothing of
+tournaments. Without the Manager:
+`cargo run -p op-upload --example upload -- settings.json ID file.asonevent`
+
 ## The public list
 
 `/v1/events` is one sealed file of the same kind, with `format`

@@ -64,6 +64,7 @@ export async function invoke<T>(command: string, args: Record<string, unknown> =
     case 'sharing': return null as T;
     // Needs the desktop app, so it is not offered here.
     case 'event_code': return null as T;
+    case 'online': return null as T;
     case 'relay': return null as T;
     case 'set_relay': throw 'webDemo';
     case 'save_card':
