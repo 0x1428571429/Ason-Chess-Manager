@@ -1,6 +1,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod events;
+mod online;
 mod pgn;
 mod printing;
 mod qr;
@@ -435,6 +436,8 @@ fn main() {
             app.manage(share::Sharing::default());
             app.manage(relay::Relaying::default());
             app.manage(Store::open(dir.join("tournaments.json"))?);
+            app.manage(online::Online::open(&dir));
+            online::start(app.handle().clone());
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
@@ -502,7 +505,9 @@ fn main() {
             events::event_code,
             events::save_event,
             relay::set_relay,
-            relay::relay
+            relay::relay,
+            online::online,
+            online::set_online
         ])
         .run(tauri::generate_context!())
         .expect("failed to start");

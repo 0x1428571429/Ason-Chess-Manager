@@ -11,6 +11,8 @@ tauri-build = { version = "2", features = [] }
 tauri = { version = "2", features = ["macos-private-api"] }
 op-core = { path = "../../crates/core" }
 op-publish = { path = "../../crates/publish" }
+op-upload = { path = "../../crates/upload" }
+sha2 = "0.10"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 qrcode = { version = "0.14", default-features = false, features = ["svg"] }

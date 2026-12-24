@@ -61,16 +61,16 @@ fn keys(dir: &Path) -> Result<Option<seal::Keys>, String> {
     read().map(Some).ok_or_else(|| "badPublishKeys".to_owned())
 }
 
-fn app_keys(app: &tauri::AppHandle) -> Result<Option<seal::Keys>, String> {
+pub(crate) fn app_keys(app: &tauri::AppHandle) -> Result<Option<seal::Keys>, String> {
     keys(&app.path().app_data_dir().map_err(|e| e.to_string())?)
 }
 
-fn now() -> u64 {
+pub(crate) fn now() -> u64 {
     SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |d| d.as_millis() as u64)
 }
 
 /// The event as it is now: its id, its name and what is published of it.
-fn current(store: &Store, index: usize) -> Result<(String, String, Vec<u8>), String> {
+pub(crate) fn current(store: &Store, index: usize) -> Result<(String, String, Vec<u8>), String> {
     store.publish(index, |all| {
         let ready = record::prepare(all, index, now()).map_err(|e| format!("{e:?}"))?;
         Ok(((ready.event.id.clone(), all[index].name.clone(), ready.event.json()), ready.record))

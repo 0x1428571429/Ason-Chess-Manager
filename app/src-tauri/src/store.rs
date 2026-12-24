@@ -104,6 +104,12 @@ impl Store {
         Ok(())
     }
 
+    /// Where the tournament published under this id is now.
+    pub fn published(&self, id: &str) -> Option<usize> {
+        let all = self.all.lock().ok()?;
+        all.iter().position(|t| t.publication.as_ref().is_some_and(|p| p.id == id))
+    }
+
     /// Lets `prepare` look at every tournament, and keeps the record it gives
     /// back for one of them. Undo does not take that back.
     pub fn publish<T>(

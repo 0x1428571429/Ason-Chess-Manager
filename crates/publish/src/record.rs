@@ -45,6 +45,17 @@ pub fn prepare(all: &[Tournament], index: usize, now: u64) -> Result<Ready, even
     Ok(Ready { event, record: (last != Some(&next)).then_some(next) })
 }
 
+/// Takes a published event down: a copy that holds nothing but that, newer than
+/// every one before it. What is published afterwards is newer again. `None` for
+/// a tournament that never was published.
+pub fn withdraw(t: &Tournament, now: u64) -> Option<(Result<Event, event::Error>, Published)> {
+    let mut next = t.publication.clone()?;
+    next.revision = (next.revision + 1).max(now);
+    next.updated_at = utc(now);
+    next.digest.clear();
+    Some((Event::withdrawn(&next.id, next.revision, &next.updated_at), next))
+}
+
 /// Everyone keeps the id they have; who is new gets the next one.
 fn players(t: &Tournament, record: &mut Published) -> Vec<Known> {
     let old = std::mem::take(&mut record.players);
