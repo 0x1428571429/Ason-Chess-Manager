@@ -288,6 +288,7 @@ export const ar: Record<Key, string> = {
   showKeyHint: "إظهار المفاتيح أسفل جدول النتائج",
   zeroClears: "0 يمسح النتيجة (كعادة Swiss-Manager القديم)",
   unratedShort: "غير مصنّفة",
+  playedOtherColors: 'لُعبت بألوان معكوسة',
   skipGame: "التخطي إلى التالية",
   adjournedGame: "مؤجلة",
   toggleMissing: "التبديل بين الكل والناقصة",

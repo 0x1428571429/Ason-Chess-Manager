@@ -288,6 +288,7 @@ export const ru: Record<Key, string> = {
   showKeyHint: "Показывать клавиши под таблицей результатов",
   zeroClears: "0 стирает результат (как в старом Swiss-Manager)",
   unratedShort: "без обсчёта",
+  playedOtherColors: 'Играли с обратными цветами',
   skipGame: "Пропустить",
   adjournedGame: "Отложена",
   toggleMissing: "Все / без результата",

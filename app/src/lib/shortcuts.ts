@@ -7,7 +7,7 @@ export type Press = { code: string; key: string; shiftKey: boolean; ctrlKey?: bo
 
 /** Keys that type a result, in the order of the settings page. */
 export const ENTRY_ACTIONS = ['whiteWins', 'draw', 'blackWins', 'whiteForfeitWin', 'blackForfeitWin', 'doubleForfeit',
-  'adjourned', 'special', 'skip', 'clear'] as const;
+  'adjourned', 'special', 'skip', 'clear', 'swapColors'] as const;
 export const OTHER_ACTIONS = ['find', 'missing', 'showAll', 'showMissing', 'prevRound', 'nextRound', 'retry',
   'results', 'standings', 'pair', 'undo', 'redo', 'settings'] as const;
 export type Action = (typeof ENTRY_ACTIONS)[number] | (typeof OTHER_ACTIONS)[number];
@@ -15,7 +15,7 @@ export type Bindings = Record<Action, string[]>;
 
 export const DEFAULTS: Bindings = {
   whiteWins: ['1'], draw: ['2'], blackWins: ['3'], whiteForfeitWin: ['4'], blackForfeitWin: ['5'], doubleForfeit: ['6'],
-  adjourned: ['7'], special: ['8'], skip: ['0'], clear: ['Delete', 'Backspace'],
+  adjourned: ['7'], special: ['8'], skip: ['0'], clear: ['Delete', 'Backspace'], swapColors: ['c'],
   find: ['/', 'Mod+f', 'Alt+q'], missing: ['m'], showAll: ['Alt+a'], showMissing: ['Alt+e'],
   prevRound: ['PageUp'], nextRound: ['PageDown'], retry: ['Mod+s'],
   results: ['F7'], standings: ['F5'], pair: ['F6'], undo: ['Mod+z'], redo: ['Mod+y', 'Mod+Shift+z'], settings: ['Mod+,'],

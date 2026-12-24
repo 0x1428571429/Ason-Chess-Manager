@@ -45,6 +45,7 @@ enum Call {
     /// than a key press may.
     RecordResult { index: usize, round: usize, board: usize, result: Option<GameResult> },
     SwapColors { index: usize, round: usize, board: usize },
+    FlipColors { index: usize, round: usize, board: usize },
     SwapPlayers { index: usize, a: u32, b: u32 },
     DecideRegistration { index: usize, place: usize, accept: bool },
     Checklist { index: usize },
@@ -105,6 +106,7 @@ fn run(call: Call, all: &mut Vec<Tournament>) -> Result<Value, Error> {
             return Ok(Value::Null);
         }
         Call::SwapColors { index, round, board } => at(all, index)?.swap_colors(round, board)?,
+        Call::FlipColors { index, round, board } => at(all, index)?.flip_colors(round, board)?,
         Call::SwapPlayers { index, a, b } => at(all, index)?.swap_players(a, b)?,
         Call::DecideRegistration { index, place, accept } => at(all, index)?.decide_registration(place, accept)?,
         Call::Checklist { index } => return Ok(json!(at(all, index)?.checklist())),

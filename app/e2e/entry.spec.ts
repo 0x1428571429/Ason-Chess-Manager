@@ -233,3 +233,21 @@ for (const [name, latest, from, begun, body] of [
     await expect(result(page, 1)).toHaveText('0 - 1');
   });
 }
+
+test('T-F1: C trades the colors of a game already entered, and undo brings them back', async ({ page }) => {
+  await open(page, await event());
+  await f7(page);
+  await page.keyboard.press('1');
+  const names = () => row(page, 1).locator('.clip').allInnerTexts();
+  const [white, black] = await names();
+  await page.keyboard.press('ArrowUp');
+  await page.keyboard.press('c');
+  await expect(result(page, 1)).toHaveText('0 - 1');
+  expect(await names()).toEqual([black, white]);
+  await page.keyboard.press('Control+z');
+  await expect(result(page, 1)).toHaveText('1 - 0');
+  expect(await names()).toEqual([white, black]);
+  await row(page, 1).click({ button: 'right' });
+  await page.getByRole('button', { name: '实际执色相反' }).click();
+  await expect(result(page, 1)).toHaveText('0 - 1');
+});

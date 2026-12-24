@@ -188,6 +188,11 @@ fn swap_colors(store: State<Store>, index: usize, round: usize, board: usize) ->
 }
 
 #[tauri::command(async)]
+fn flip_colors(store: State<Store>, index: usize, round: usize, board: usize) -> Reply {
+    store.edit(index, |t| t.flip_colors(round, board))
+}
+
+#[tauri::command(async)]
 fn swap_players(store: State<Store>, index: usize, a: u32, b: u32) -> Reply {
     store.edit(index, |t| t.swap_players(a, b))
 }
@@ -323,6 +328,7 @@ fn main() {
             set_result,
             record_result,
             swap_colors,
+            flip_colors,
             swap_players,
             export,
             checklist,

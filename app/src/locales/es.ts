@@ -288,6 +288,7 @@ export const es: Record<Key, string> = {
   showKeyHint: "Mostrar las teclas bajo la tabla de resultados",
   zeroClears: "0 borra el resultado (costumbre del antiguo Swiss-Manager)",
   unratedShort: "sin Elo",
+  playedOtherColors: 'Se jugó con los colores cambiados',
   skipGame: "Saltar a la siguiente",
   adjournedGame: "Aplazada",
   toggleMissing: "Alternar todas / sin resultado",

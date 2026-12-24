@@ -288,6 +288,7 @@ export const hi: Record<Key, string> = {
   showKeyHint: "परिणाम तालिका के नीचे कुंजियाँ दिखाएँ",
   zeroClears: "0 परिणाम मिटाए (पुराने Swiss-Manager की आदत)",
   unratedShort: "रेटिंग रहित",
+  playedOtherColors: 'रंग उलटे होकर खेला गया',
   skipGame: "अगली बाज़ी पर जाएँ",
   adjournedGame: "स्थगित",
   toggleMissing: "सभी / बाकी बदलें",

@@ -692,6 +692,27 @@ impl Tournament {
         Ok(())
     }
 
+    /// The game was played with the other colors (players at the wrong board
+    /// or seats): the two trade sides and each keeps the result they got.
+    pub fn flip_colors(&mut self, round: usize, board: usize) -> Result<(), Error> {
+        use GameResult::*;
+        let board = self.board_mut(round, board)?;
+        std::mem::swap(&mut board.white, &mut board.black);
+        board.result = board.result.map(|result| match result {
+            WhiteWins => BlackWins,
+            BlackWins => WhiteWins,
+            WhiteForfeitWin => BlackForfeitWin,
+            BlackForfeitWin => WhiteForfeitWin,
+            WhiteWinUnrated => BlackWinUnrated,
+            BlackWinUnrated => WhiteWinUnrated,
+            HalfZero => ZeroHalf,
+            ZeroHalf => HalfZero,
+            same @ (Draw | DrawUnrated | DoubleForfeit | ZeroZero | Adjourned) => same,
+        });
+        board.manual = true;
+        Ok(())
+    }
+
     /// Manual pairing: two players of the last round trade places, whether each
     /// sits at a board or has a bye.
     pub fn swap_players(&mut self, a: u32, b: u32) -> Result<(), Error> {

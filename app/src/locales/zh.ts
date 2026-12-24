@@ -263,6 +263,7 @@ export const zh: Record<Key, string> = {
   showKeyHint: "在录成绩表格下方显示键位提示",
   zeroClears: "0 键清空结果（旧版 Swiss-Manager 习惯）",
   unratedShort: "未满一步",
+  playedOtherColors: '实际执色相反',
   skipGame: "跳过，到下一台",
   adjournedGame: "续赛",
   toggleMissing: "切换全部／只看未录",

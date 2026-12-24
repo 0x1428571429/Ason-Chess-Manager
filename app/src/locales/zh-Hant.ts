@@ -288,6 +288,7 @@ export const zhHant: Record<Key, string> = {
   showKeyHint: "在成績表格下方顯示鍵位提示",
   zeroClears: "0 鍵清除結果（舊版 Swiss-Manager 習慣）",
   unratedShort: "未滿一步",
+  playedOtherColors: '實際執色相反',
   skipGame: "跳過，到下一台",
   adjournedGame: "續賽",
   toggleMissing: "切換全部／只看未錄",

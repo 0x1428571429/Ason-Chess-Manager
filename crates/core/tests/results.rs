@@ -170,3 +170,19 @@ fn s01_t32_a_late_change_moves_points_and_no_pairing() {
     let black = board.black as usize - 1;
     assert_eq!(t.round_points()[black][2], points[black][2] + 1.0);
 }
+
+/// S01 T-F1: played with the other colors. The sides trade, each player keeps
+/// the point, and each one's color for the round changes.
+#[test]
+fn s01_tf1_flipped_colors_keep_each_players_score() {
+    let mut t = ten();
+    t.set_result(0, 0, Some(GameResult::WhiteWins)).unwrap();
+    let was = t.rounds[0].boards[0].clone();
+    t.flip_colors(0, 0).unwrap();
+    let now = &t.rounds[0].boards[0];
+    assert_eq!((now.white, now.black, now.result), (was.black, was.white, Some(GameResult::BlackWins)));
+    assert_eq!(t.round_points()[was.white as usize - 1][0], 1.0);
+    t.flip_colors(0, 0).unwrap();
+    let back = &t.rounds[0].boards[0];
+    assert_eq!((back.white, back.black, back.result), (was.white, was.black, was.result));
+}

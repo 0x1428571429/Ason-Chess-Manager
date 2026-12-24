@@ -82,6 +82,7 @@ export function Entry({ t, index, tournament, start, onData, onClose }: Props) {
     [`Shift+${(['whiteWins', 'draw', 'blackWins'] as const).map((a) => keyOf(bindings, a)).join('/')}`, t('unratedShort')],
     [keyOf(bindings, 'skip'), t('skipGame')],
     [keyOf(bindings, 'clear'), t('clearResult')],
+    [keyOf(bindings, 'swapColors'), t('playedOtherColors')],
     [keyOf(bindings, 'missing'), t('viewMissing')],
     [keyOf(bindings, 'find'), t('jumpButton')],
   ] as const).filter(([key]) => key).map(([key, what]) => `${key} = ${what}`).join(' · ');
@@ -190,6 +191,21 @@ export function Entry({ t, index, tournament, start, onData, onClose }: Props) {
     }
   };
 
+  /** The players sat the other way round: their sides trade, with the result. */
+  const flipColors = (board: number) => {
+    clearTimeout(refresh.current);
+    void then(async () => {
+      await invoke('flip_colors', { index, round, board });
+      await fetchAll();
+      // What was typed for this board now stands the other way round in the file.
+      setModel((m) => {
+        const pending = { ...m.pending };
+        delete pending[`${round}:${board}`];
+        return { ...m, pending };
+      });
+    });
+  };
+
   const pickSpecial = (value: GameResult) => { setSpecial(false); enter(model.focus, value, true); };
 
   const step = (redo: boolean) => {
@@ -221,6 +237,7 @@ export function Entry({ t, index, tournament, start, onData, onClose }: Props) {
     settings: () => {},
     undo: () => step(false),
     redo: () => step(true),
+    swapColors: () => { if (model.focus >= 0) flipColors(model.focus); },
   };
   const retry = () => {
     for (const [key, value] of Object.entries(model.pending)) {
@@ -348,7 +365,8 @@ export function Entry({ t, index, tournament, start, onData, onClose }: Props) {
           const board = current.boards[i];
           const result = results[i];
           return (
-            <div key={i} className={i === model.focus ? 'game current' : 'game'} aria-current={i === model.focus} onClick={() => { focusRow(i); setFind(null); }}>
+            <div key={i} className={i === model.focus ? 'game current' : 'game'} aria-current={i === model.focus} onClick={() => { focusRow(i); setFind(null); }}
+              onContextMenu={(e) => { e.preventDefault(); focusRow(i); setMenu(i); }}>
               <span>{i + 1}</span><span>{board.white}</span><span className="clip">{name(board.white)}</span><span>{before(board.white)}</span>
               <span className="result">
                 <button type="button" tabIndex={-1} aria-label={t('result')} title={result && unratedOf(result) ? t('unratedHint') : undefined}
@@ -361,6 +379,7 @@ export function Entry({ t, index, tournament, start, onData, onClose }: Props) {
                       <li key={value}><button type="button" onClick={(e) => { e.stopPropagation(); setMenu(-1); enter(i, value, true); }}>{shown(value)}</button></li>
                     ))}
                     <li><button type="button" onClick={(e) => { e.stopPropagation(); setMenu(-1); enter(i, null, false); }}>{t('clearResult')}</button></li>
+                    <li><button type="button" onClick={(e) => { e.stopPropagation(); setMenu(-1); flipColors(i); }}>{t('playedOtherColors')}</button></li>
                   </ul>
                 )}
               </span>

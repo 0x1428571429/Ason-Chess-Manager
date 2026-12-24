@@ -261,6 +261,7 @@ export const en = {
   showKeyHint: "Show the keys under the result table",
   zeroClears: "0 clears the result (old Swiss-Manager habit)",
   unratedShort: "not rated",
+  playedOtherColors: 'Colors were the other way round',
   skipGame: "Skip to the next game",
   adjournedGame: "Adjourned",
   toggleMissing: "Switch between all and missing",
