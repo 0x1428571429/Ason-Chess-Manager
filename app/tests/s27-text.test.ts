@@ -6,7 +6,7 @@ import { zh } from '../src/locales/explain/zh';
 
 const t = translator('zh');
 const players = ['王一', '赵二', '李三', '周四'].map((name) => ({ name })) as never;
-const side = (tpn: number, more: Partial<Side> = {}): Side => ({ tpn, score: 1, group: 4, white: 1, black: 2, preference: '', strength: 0, ...more });
+const side = (tpn: number, more: Partial<Side> = {}): Side => ({ tpn, score: 1, group: 4, white: 1, black: 2, preference: '', strength: 0, absent: [], ...more });
 const told: Explanation = {
   round: 3, board: 1, white: 1, black: 2, recorded: true, roundRobin: false, dutch: true,
   sides: [side(1, { preference: 'w', strength: 2 }), side(2)], colorReason: '5.2.1', floatInfo: 0, standard: true, manual: null, bye: null, relaxed: [],
