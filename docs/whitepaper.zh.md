@@ -1,8 +1,8 @@
-# Open Pairing 白皮书
+# Ason Chess Manager 白皮书
 
 [English](whitepaper.md)
 
-Open Pairing 是免费、开源（AGPL-3.0-or-later）的国际象棋赛事编排软件，运行在裁判自己的电脑上。本文说明它实现了哪些规则、怎么实现、怎么验证、性能如何、还缺什么。
+Ason Chess Manager 是免费、开源（AGPL-3.0-or-later）的国际象棋赛事编排软件，运行在裁判自己的电脑上。本文说明它实现了哪些规则、怎么实现、怎么验证、性能如何、还缺什么。
 
 **它没有获得 FIDE 认证**，也还没有提交申请。与 Swiss-Manager、chess-results.com 无任何关联。
 
@@ -84,7 +84,7 @@ flowchart TD
 
 适用于 1 / ½ / 0 计分。第 1 轮前确定 GA 组：前 2 × ⌈人数 / 4⌉ 名。加速轮为前 ⌈总轮数 / 2⌉ 轮；GA 组在其中前一半（向上取整）获得 1 分虚拟分，其余加速轮获得半分。虚拟分只影响分数组和台次顺序，不计入排名。
 
-**一处已知差异**：bbpPairings 按实际积分排加速轮台次，Open Pairing 按含虚拟分的编排分排（C.04.2 3.6）。对阵和颜色相同，部分台号不同。
+**一处已知差异**：bbpPairings 按实际积分排加速轮台次，Ason Chess Manager 按含虚拟分的编排分排（C.04.2 3.6）。对阵和颜色相同，部分台号不同。
 
 ## 7. 验证
 

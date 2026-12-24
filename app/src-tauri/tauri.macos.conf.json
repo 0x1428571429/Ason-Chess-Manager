@@ -3,7 +3,7 @@
   "app": {
     "windows": [
       {
-        "title": "Open Pairing",
+        "title": "Ason Chess Manager",
         "width": 1100,
         "height": 760,
         "minWidth": 720,
