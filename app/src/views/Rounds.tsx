@@ -1,4 +1,4 @@
-import { boardNumber } from '../lib/seats';
+import { Arrange } from './Arrange';
 import { isFide } from '../lib/ties';
 import { useState } from 'react';
 import { RESULTS, shownResult, type ByeType, type GameResult } from '../lib/api';
@@ -29,11 +29,9 @@ function readHandPairing(text: string) {
   return { boards, byes };
 }
 
-export function Rounds({ t, index, tournament, run, exportFile, onEnter, byHand, onPrint }: ViewProps & { onEnter: (round: number) => void; byHand?: boolean; onPrint: (list: List, round?: number) => void }) {
+export function Rounds({ t, index, tournament, run, exportFile, onEnter, byHand, onPrint, onPair, onForbid }: ViewProps & { onEnter: (round: number) => void; byHand?: boolean; onPrint: (list: List, round?: number) => void; onPair: () => void; onForbid: () => void }) {
   const [round, setRound] = useState(tournament.rounds.length - 1);
   const [hand, setHand] = useState<string | null>(byHand ? '' : null);
-  const [first, setFirst] = useState('');
-  const [second, setSecond] = useState('');
   const [checking, setChecking] = useState(false);
   const current = tournament.rounds[round];
   const [importing, setImporting] = useState(false);
@@ -74,7 +72,32 @@ export function Rounds({ t, index, tournament, run, exportFile, onEnter, byHand,
     </>
   );
   if (checking && current) return <section><Checklist {...{ t, index, tournament }} onClose={() => setChecking(false)} /></section>;
-  if (!current) return <section>{summary}<p className="hint">{t('noRounds')}</p>{handPanel}</section>;
+  const next = tournament.system === 'swiss' && !tournament.cancelled && tournament.players.length > 0 && tournament.rounds.length < tournament.roundsPlanned
+    ? tournament.rounds.length : -1;
+  const presetButton = next >= 0 && <Btn selected={round === next} onClick={() => setRound(next)}>{t('presetRound', next + 1)}</Btn>;
+  const roundButtons = <>
+    {tournament.rounds.map((_, i) => (
+      <Btn key={i} selected={i === round} onClick={() => setRound(i)}>{t('round', i + 1)}</Btn>
+    ))}
+    {presetButton}
+  </>;
+  const byeNote = (player: number) => {
+    const bye = current?.byes.find((b) => b.player === player);
+    if (!bye) return t(BYES.pairing);
+    return `${t(BYES[bye.kind])}${bye.source === 'arbiter' && tournament.players[player - 1].requested[String(round + 1)] === bye.kind ? ` · ${t('preEntered')}` : ''}`;
+  };
+  const arrange = { t, index, tournament, run, round, setRound, byeNote, onPair, onForbid, fail: () => {} };
+  if (round === next && next >= 0) {
+    return (
+      <section>
+        {summary}
+        <div className="toolbar">{roundButtons}</div>
+        <Arrange {...arrange} shown={[]} />
+        {handPanel}
+      </section>
+    );
+  }
+  if (!current) return <section>{summary}<p className="hint">{t('noRounds')}</p><div className="toolbar">{presetButton}</div>{handPanel}</section>;
   const last = round === tournament.rounds.length - 1;
   const recorded = boards.filter((b) => b.result).length;
   // What was entered for players stays for the next pairing of this round.
@@ -85,6 +108,7 @@ export function Rounds({ t, index, tournament, run, exportFile, onEnter, byHand,
       ['deleteRoundLoses', boards.length, recorded],
       ...(entered('zero') + entered('half') + entered('full') ? [['deleteRoundKeeps', entered('zero'), entered('half'), entered('full')] as [Key, number, number, number]] : []),
     ],
+    type: recorded ? String(round + 1) : undefined,
     run: () => void run('delete_last_round', { index }).then((all) => { if (all) setRound(all[index].rounds.length - 1); }),
   });
   return (
@@ -92,9 +116,7 @@ export function Rounds({ t, index, tournament, run, exportFile, onEnter, byHand,
       {summary}
       {!isFide(tournament.scoring) && <p className="hint">{t('notFideScoring')}</p>}
       <div className="toolbar">
-        {tournament.rounds.map((_, i) => (
-          <Btn key={i} selected={i === round} onClick={() => setRound(i)}>{t('round', i + 1)}</Btn>
-        ))}
+        {roundButtons}
         <span className="spacer" />
         <Btn variant="primary" onClick={() => onEnter(round)}>{t('enterResults')}</Btn>
         <Btn selected={onlyOpen} onClick={() => setOnlyOpen(!onlyOpen)}>{t('viewMissing')}</Btn>
@@ -104,51 +126,27 @@ export function Rounds({ t, index, tournament, run, exportFile, onEnter, byHand,
         <Btn onClick={() => setImporting(true)}>{t('pgnImport')}</Btn>
         <Btn onClick={() => exportFile(`pgn:${round + 1}`)}>{t('pgnExport')}</Btn>
         {tournament.system === 'swiss' && <Btn selected={checking} onClick={() => setChecking(!checking)}>{t('checklist')}</Btn>}
-        {last && tournament.system === 'swiss' && !recorded && <Btn onClick={() => void run('pair_again', { index })}>{t('pairAgain')}</Btn>}
         {last && <Btn onClick={askDelete}>{t('deleteRound')}</Btn>}
       </div>
-      <table>
-        <thead><tr><th>{t('board')}</th><th>{t('white')}</th><th>{t('result')}</th><th>{t('black')}</th><th /></tr></thead>
-        <tbody>
-          {shown.map((i) => {
-            const board = current.boards[i];
-            const game = gameOf(current, i);
-            const other = game && disagrees(game, board.result);
-            return (
-              <tr key={i}>
-                <td>{boardNumber(current, i)}{board.manual && <span title={t('manual')}> ✎</span>}</td>
-                <td>{name(board.white)}</td>
-                <td>
-                  <select aria-label={t('result')} value={board.result ?? ''} onChange={(e) => set(i, (e.target.value || null) as GameResult | null)}>
-                    <option value="">–</option>
-                    {RESULTS.map((value) => <option key={value} value={value}>{shownResult(value, t('adjournedMark'))}</option>)}
-                  </select>
-                </td>
-                <td>{name(board.black)}</td>
-                <td>
-                  {other && <span className="pgn-warn" role="img" aria-label={t('pgnMismatch', shownPgn(game.result), other)} title={t('pgnMismatch', shownPgn(game.result), other)}>!</span>}
-                  {game && <Btn label={t('pgnView')} onClick={() => setViewing(i)}><BoardIcon /></Btn>}
-                  {!board.result && <Btn label={t('swapColors')} onClick={() => void run('swap_colors', { index, round, board: i })}>⇄</Btn>}
-                </td>
-              </tr>
-            );
-          })}
-          {!onlyOpen && current.byes.map((bye) => (
-            <tr key={`bye-${bye.player}`}><td>—</td><td>{name(bye.player)}</td><td>{t(BYES[bye.kind])}{bye.source === 'arbiter' && tournament.players[bye.player - 1].requested[String(round + 1)] === bye.kind && ` · ${t('preEntered')}`}</td><td /><td /></tr>
-          ))}
-        </tbody>
-      </table>
+      <Arrange {...arrange} shown={shown} hideByes={onlyOpen}
+        result={(i) => (
+          <select aria-label={t('result')} value={boards[i].result ?? ''} onChange={(e) => set(i, (e.target.value || null) as GameResult | null)}>
+            <option value="">–</option>
+            {RESULTS.map((value) => <option key={value} value={value}>{shownResult(value, t('adjournedMark'))}</option>)}
+          </select>
+        )}
+        extra={(i, flip) => {
+          const board = current.boards[i];
+          const game = gameOf(current, i);
+          const other = game && disagrees(game, board.result);
+          return <>
+            {other && <span className="pgn-warn" role="img" aria-label={t('pgnMismatch', shownPgn(game.result), other)} title={t('pgnMismatch', shownPgn(game.result), other)}>!</span>}
+            {game && <Btn label={t('pgnView')} onClick={() => setViewing(i)}><BoardIcon /></Btn>}
+            {!board.result && <Btn label={t('swapColors')} onClick={() => (flip ? flip() : void run('swap_colors', { index, round, board: i }))}>⇄</Btn>}
+          </>;
+        }} />
       {pager}
       {question && <Confirm t={t} question={question} onClose={() => setQuestion(null)} />}
-      {last && (
-        <div className="toolbar">
-          <span>{t('swapPlayers')}</span>
-          <input className="number" inputMode="numeric" value={first} onChange={(e) => setFirst(e.target.value)} />
-          <span>⇄</span>
-          <input className="number" inputMode="numeric" value={second} onChange={(e) => setSecond(e.target.value)} />
-          <Btn onClick={() => void run('swap_players', { index, a: Number(first), b: Number(second) })}>{t('swap')}</Btn>
-        </div>
-      )}
       {handPanel}
       {importing && <PgnImport {...{ t, index, tournament, run, round }} onClose={() => setImporting(false)} />}
       {viewing !== null && <PgnViewer {...{ t, index, round }} board={viewing} onClose={() => setViewing(null)} />}

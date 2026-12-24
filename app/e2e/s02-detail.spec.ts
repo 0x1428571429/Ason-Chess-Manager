@@ -79,6 +79,20 @@ test('S02-N04: withdrawing names the rounds it costs', async ({ page }) => {
   await expect(question(page).locator('h2')).toHaveText('张三从第 6 轮起退赛，第 6–9 轮都记为缺席 0 分，不再参加编排（FIDE C.04.2 3.2）。已下的对局保留。确定吗？');
 });
 
+test('S02 a withdrawal is one step in the list, and so is coming back', async ({ page }) => {
+  await ready(page, { rounds: 5 });
+  await pick(page, '张三');
+  await sheet(page).getByRole('button', { name: '从第 6 轮起退赛…' }).click();
+  await question(page).getByRole('button', { name: '确定' }).click();
+  await expect(sheet(page)).toHaveCount(0);
+  await pick(page, '张三');
+  await sheet(page).getByRole('button', { name: '恢复参赛' }).click();
+  await question(page).getByRole('button', { name: '确定' }).click();
+  await expect(sheet(page)).toHaveCount(0);
+  await page.getByRole('button', { name: '撤销列表' }).click();
+  await expect(page.getByRole('dialog', { name: '撤销列表' }).locator('li > span')).toHaveText(['5 号 张三：恢复参赛', '5 号 张三：从第 6 轮起退赛']);
+});
+
 test('S02-N05: coming back keeps the missed rounds missed', async ({ page }) => {
   await ready(page, { rounds: 5, prepare: (send) => {
     send('withdraw', { index: 0, number: 5, from: 6, counts: false });

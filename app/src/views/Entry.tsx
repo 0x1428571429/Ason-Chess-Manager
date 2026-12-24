@@ -588,7 +588,7 @@ export function Entry({ t, index, tournament, start, onData, onClose, onPair, bl
         )}
       </div>
       {beyond && (
-        <div className="unpaired">
+        <div className="not-paired">
           <p>{t('notYetPaired', shownRound + 1)}</p>
           <Btn variant="primary" onClick={onPair}>{t('withKey', t('nextPairing', shownRound + 1), keyOf(bindings, 'pair'))}</Btn>
         </div>

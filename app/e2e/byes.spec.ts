@@ -117,6 +117,8 @@ test('T-C-63: deleting a round says what goes and keeps what was entered', async
     if (round !== 3) return;
     send('set_absences', { index: 0, number: 2, changes: [[3, 'zero']], note: '', overrule: false });
     send('set_absences', { index: 0, number: 4, changes: [[3, 'half']], note: '', overrule: false });
+    // Two boards the arbiter has locked in before pairing.
+    for (const [a, b] of [[1, 3], [5, 6]]) send('adjust', { index: 0, round: 3, op: { op: 'pair', a, b }, consent: { force: true, reason: 'set by hand', at: '' } });
   });
   await open(page, made);
   await page.getByRole('button', { name: '第 3 轮', exact: true }).click();
@@ -127,6 +129,10 @@ test('T-C-63: deleting a round says what goes and keeps what was entered', async
   await expect(asked).toContainText('缺席 1 人，半分轮空 1 人，全分轮空 0 人');
   await asked.getByRole('button', { name: '删除最后一轮' }).click();
   await expect(page.getByRole('button', { name: '第 3 轮', exact: true })).toHaveCount(0);
+  await page.getByRole('button', { name: '预设第 3 轮' }).click();
+  const locked = () => page.locator('[data-seat]').allTextContents();
+  await expect(page.locator('[data-seat]')).toHaveCount(4);
+  expect(await locked()).toEqual(['1. Player 1', '3. Player 3', '6. Player 6', '5. Player 5']);
   await absences(page, 4);
   await expect(cell(page, 3)).toHaveText('请假 ½');
   await page.keyboard.press('Escape');

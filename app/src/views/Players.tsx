@@ -37,6 +37,7 @@ export function Players({ t, index, tournament, run, exportFile, fail, onAbsence
   const { shown, pager } = usePage(arrange(tournament.players, useDeferredValue(find), sort, document.documentElement.lang || 'en'));
   const has = (key: 'fideId' | 'federation' | 'reference') => tournament.players.some((p) => p[key]);
   const [fide, federation, reference] = [has('fideId'), has('federation'), has('reference')];
+  const tagged = tournament.desk?.avoidTags || tournament.players.some((p) => p.tags?.length);
   const head = (key: SortKey, label: string) => (
     <th aria-sort={sort === key ? 'other' : undefined}>
       <button type="button" className="sort" onClick={() => setSort(key)}>{label}{sort === key && ' ▾'}</button>
@@ -137,7 +138,7 @@ export function Players({ t, index, tournament, run, exportFile, fail, onAbsence
         <thead>
           <tr>
             {head('number', '#')}{head('name', t('name'))}{head('rating', t('rating'))}{fide && <th>FIDE ID</th>}{federation && <th>{t('federation')}</th>}
-            {head('club', t('club'))}{reference && <th>{t('reference')}</th>}<th>{t('paid')}</th><th>{t('present')}</th><th>{t('status')}</th><th />
+            {head('club', t('club'))}{tagged && <th>{t('avoidTags')}</th>}{reference && <th>{t('reference')}</th>}<th>{t('paid')}</th><th>{t('present')}</th><th>{t('status')}</th><th />
           </tr>
         </thead>
         <tbody>
@@ -155,6 +156,7 @@ export function Players({ t, index, tournament, run, exportFile, fail, onAbsence
                 {fide && <td>{player.fideId ?? '—'}</td>}
                 {federation && <td>{player.federation}</td>}
                 <td>{cell(player, number, 'club', t('club'))}</td>
+                {tagged && <td>{(player.tags ?? []).join(', ')}</td>}
                 {reference && <td><code>{player.reference}</code></td>}
                 {(['paid', 'present'] as const).map((mark) => (
                   <td key={mark}>

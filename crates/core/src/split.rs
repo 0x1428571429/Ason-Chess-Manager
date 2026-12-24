@@ -1,6 +1,7 @@
 //! Large events are played in groups, each paired and ranked on its own. A
 //! group is a tournament like any other.
 
+use crate::adjust::Desk;
 use crate::{Error, Player, Tournament};
 use serde::Deserialize;
 use std::collections::BTreeMap;
@@ -73,7 +74,9 @@ pub fn split(all: &mut Vec<Tournament>, index: usize, by: SplitBy, size: u32) ->
     if groups.len() < 2 || groups.iter().any(|(_, players)| players.len() < 2) {
         return Err(Error::CannotSplit);
     }
-    let settings = Tournament { players: Vec::new(), ..t.clone() };
+    // Forbidden pairs and boards set by hand name starting numbers, which the groups do not keep.
+    let desk = Desk { forbidden: Vec::new(), presets: Default::default(), ..t.desk.clone() };
+    let settings = Tournament { players: Vec::new(), desk, ..t.clone() };
     let mut made = Vec::with_capacity(groups.len());
     for (name, players) in groups {
         let mut group = settings.clone();

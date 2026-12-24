@@ -261,8 +261,8 @@ test('S01-E03: one past the last round says it has not been paired', async ({ pa
   await finished(page, 5);
   await f7(page);
   await entry(page).getByRole('button', { name: '第 6 轮', exact: true }).click();
-  await expect(entry(page).locator('.unpaired p')).toHaveText('第 6 轮还没有编排。');
-  await expect(entry(page).locator('.unpaired button')).toHaveText('编排第 6 轮（F6）');
+  await expect(entry(page).locator('.not-paired p')).toHaveText('第 6 轮还没有编排。');
+  await expect(entry(page).locator('.not-paired button')).toHaveText('编排第 6 轮（F6）');
   await expect(entry(page).locator('.games')).toBeHidden();
 });
 

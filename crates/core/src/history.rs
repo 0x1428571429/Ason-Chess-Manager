@@ -13,6 +13,8 @@ pub enum Item {
     Result { round: usize, board: usize, was: Option<GameResult>, now: Option<GameResult> },
     /// Whether a player sits a round out; `round` counts from 1.
     Entry { number: u32, round: u32, was: Option<ByeType>, now: Option<ByeType> },
+    /// A player withdrawn from this round on, or back in the event.
+    Withdrawal { number: u32, from: Option<u32> },
     Other,
 }
 
@@ -36,6 +38,11 @@ fn items(old: &Tournament, new: &Tournament) -> Vec<Item> {
     }
     if found.is_empty() && old.players.len() == new.players.len() && old.rounds.len() == new.rounds.len() {
         for number in 1..=new.players.len() as u32 {
+            let from = |t: &Tournament| t.players[number as usize - 1].withdrawn_from_round;
+            if from(old) != from(new) {
+                found.push(Item::Withdrawal { number, from: from(new) });
+                continue;
+            }
             for round in 1..=new.rounds_planned.max(new.rounds.len() as u32) {
                 let (was, now) = (old.entry(number, round).map(|e| e.kind), new.entry(number, round).map(|e| e.kind));
                 if was != now {

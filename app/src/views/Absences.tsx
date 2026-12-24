@@ -278,7 +278,7 @@ function Sheet({ t, index, tournament, number, onData, onClose }: Props & { numb
                     {rounds.filter((r) => r >= first).map((r) => <option key={r} value={r}>{t('round', r)}</option>)}
                   </select>
                   <Btn disabled={!first} onClick={() => ask(['withdrawConfirm', from, player.name, rounds.length], () => call('withdraw', { index, number, from, counts }))}>
-                    {t('withdrawFrom', first ? from : rounds.length)}
+                    {t('withdrawFromAsk', first ? from : rounds.length)}
                   </Btn>
                 </>}
             <span className="spacer" />

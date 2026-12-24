@@ -8,6 +8,7 @@ type Bye = 'half' | 'zero' | 'full' | 'pairing';
 type Item =
   | { kind: 'result'; round: number; board: number; was: GameResult | null; now: GameResult | null }
   | { kind: 'entry'; number: number; round: number; was: Bye | null; now: Bye | null }
+  | { kind: 'withdrawal'; number: number; from: number | null }
   | { kind: 'other' };
 interface Step { undone: boolean; items: Item[] }
 
@@ -37,6 +38,9 @@ export function UndoList({ t, index, tournament, onClose }: { t: Translate; inde
     }
     if (item.kind === 'entry') {
       return t('stepEntry', item.number, tournament.players[item.number - 1]?.name ?? '', `${t('round', item.round)} ${entry(item.was)} → ${entry(item.now)}`);
+    }
+    if (item.kind === 'withdrawal') {
+      return t('stepEntry', item.number, tournament.players[item.number - 1]?.name ?? '', item.from ? t('withdrawFrom', item.from) : t('reinstate'));
     }
     return t('stepOther');
   };

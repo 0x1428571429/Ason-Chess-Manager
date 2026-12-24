@@ -1,3 +1,4 @@
+// S23: PGN game scores, imported, shown and exported.
 import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
 import type { Tournament } from '../src/lib/api';
@@ -82,7 +83,7 @@ test('T-C-157 and T04: the five diagnoses word for word, and no recorded result 
   expect(await results()).toEqual(before);
 });
 
-test('T07: the viewer steps with the arrows, Home and End', async ({ page }) => {
+test('S23-T07: the viewer steps with the arrows, Home and End', async ({ page }) => {
   const made = await chinese();
   const [w, b] = made.at(1);
   await open(page, made);
