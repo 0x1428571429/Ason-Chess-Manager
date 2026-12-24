@@ -391,3 +391,10 @@ test('S01-E13: taking the checked value records it, verified, as a step of its o
   await entry(page).getByRole('button', { name: '撤销列表' }).click();
   await expect(steps(page).first()).toHaveText('第 5 轮第 12 台：1 – 0 → ½ – ½');
 });
+
+test('S01-N03: before anything has been done the list says there is nothing to take back', async ({ page }) => {
+  await ready(page);
+  await f7(page);
+  await entry(page).getByRole('button', { name: '撤销列表' }).click();
+  await expect(page.getByRole('dialog', { name: '撤销列表' }).getByText('还没有可撤销的操作。')).toBeVisible();
+});

@@ -71,12 +71,6 @@ pgnVariant
 pgnDuplicate
 pgnConfirm
 pgnConfirmAll
-notSaved
-noRoundsYet
-cannotPairMissing
-cannotPairAdjourned
-printFirst
-adjournedNote
 adjourned
 confirmOverwrite
 noMatch
