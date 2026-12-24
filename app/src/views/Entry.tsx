@@ -1,3 +1,4 @@
+import { boardNumber } from '../lib/seats';
 import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from 'react';
 import { call, invoke, points, RESULTS, shownResult, type ByeType, type GameResult, type Tournament } from '../lib/api';
 import { changed, jump, listed, pastCase, nextMissing, readKey, SPECIAL, tally, type Results } from '../lib/entry';
@@ -466,7 +467,7 @@ export function Entry({ t, index, tournament, start, onData, onClose }: Props) {
               {find.matches.map((board, i) => (
                 <li key={board}>
                   <Btn variant="ghost" className={i === find.at ? 'row current' : 'row'} onClick={() => jumpTo(board)}>
-                    {board + 1} · {name(current.boards[board].white)} · {name(current.boards[board].black)}
+                    {boardNumber(current, board)} · {name(current.boards[board].white)} · {name(current.boards[board].black)}
                   </Btn>
                 </li>
               ))}
@@ -489,7 +490,7 @@ export function Entry({ t, index, tournament, start, onData, onClose }: Props) {
           return (
             <div key={i} className={`game${i === model.focus && byeAt === null ? ' current' : ''}${checked === false ? ' held' : ''}${checking && checked === true ? ' matched' : ''}`} aria-current={i === model.focus && byeAt === null} onClick={() => { focusRow(i); setFind(null); }}
               onContextMenu={(e) => { e.preventDefault(); focusRow(i); setMenu(i); }}>
-              <span>{i + 1}</span><span>{board.white}</span><span className="clip">{name(board.white)}</span><span>{before(board.white)}</span>
+              <span>{boardNumber(current, i)}</span><span>{board.white}</span><span className="clip">{name(board.white)}</span><span>{before(board.white)}</span>
               <span className="result">
                 <button type="button" tabIndex={-1} aria-label={t('result')} title={!hidden && result && unratedOf(result) ? t('unratedHint') : undefined}
                   onClick={(e) => { e.stopPropagation(); focusRow(i); setMenu(menu === i ? -1 : i); }}>
@@ -536,9 +537,9 @@ export function Entry({ t, index, tournament, start, onData, onClose }: Props) {
           <Btn variant="ghost" onClick={() => setSpecial(false)}>Esc · {t('cancel')}</Btn>
         </div>
       )}
-      <footer className="hint">{undone && <b>↶ {t('round', undone.round + 1)} · {t('board')} {undone.board + 1}: {shown(undone.was) || '–'} → {shown(undone.value) || '–'} </b>}{hint}</footer>
+      <footer className="hint">{undone && <b>↶ {t('round', undone.round + 1)} · {t('board')} {boardNumber(tournament.rounds[undone.round], undone.board)}: {shown(undone.was) || '–'} → {shown(undone.value) || '–'} </b>}{hint}</footer>
       {clash && (
-        <Ask title={t('verifyTitle')} body={t('verifyClash', clash.board + 1, shown(results[clash.board]), shown(clash.value))}
+        <Ask title={t('verifyTitle')} body={t('verifyClash', boardNumber(current, clash.board), shown(results[clash.board]), shown(clash.value))}
           choices={[
             { label: t('keepOriginal'), run: () => { setClash(null); mark(clash.board, true); nextRow(clash.board); } },
             { label: t('takeChecked'), run: () => { setClash(null); correct(clash.board, clash.value); } },

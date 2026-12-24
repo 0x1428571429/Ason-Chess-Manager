@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import type { Round } from '../lib/api';
 import type { Translate } from '../lib/i18n';
-import { seatsByName } from '../lib/seats';
+import { boardNumber, seatsByName } from '../lib/seats';
 
 export type Sheet = 'slips' | 'names';
 
@@ -38,7 +38,7 @@ export function Sheets({ t, sheet, round, number, title, name, onDone }: {
     <div className="sheet slips">
       {round.boards.map((board, i) => (
         <article key={i}>
-          <header><b>{heading}</b><b>{t('board')} {i + 1}</b></header>
+          <header><b>{heading}</b><b>{t('board')} {boardNumber(round, i)}</b></header>
           {([['white', board.white], ['black', board.black]] as const).map(([side, player]) => (
             <div key={side}><span>{t(side)}</span><strong>{player}. {name(player)}</strong><i /></div>
           ))}

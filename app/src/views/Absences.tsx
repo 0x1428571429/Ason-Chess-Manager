@@ -1,3 +1,4 @@
+import { boardNumber } from '../lib/seats';
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { Translated, type Asked } from '../components/Ask';
 import { Btn } from '../components/ui';
@@ -142,7 +143,7 @@ function Sheet({ t, index, tournament, number, onData, onClose }: Props & { numb
     const met = (a: number) => tournament.rounds.some((r) => r.boards.some((g) => (g.white === a && g.black === other) || (g.white === other && g.black === a)));
     const lone = round.byes.find((b) => b.kind === 'pairing' && !met(b.player))?.player;
     setQuestion({
-      title: ['lateChange', paired, seat + 1],
+      title: ['lateChange', paired, boardNumber(round, seat)],
       choices: [
         { label: 'onlyBoard', run: () => void apply('board', false) },
         ...(lone ? [{ label: 'seatLone' as const, k: tournament.players[lone - 1].name, run: () => void apply('lone', false) }] : []),

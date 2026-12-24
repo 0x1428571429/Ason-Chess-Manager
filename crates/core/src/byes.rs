@@ -283,6 +283,7 @@ impl Tournament {
         };
         match repair {
             Repair::Board | Repair::Lone => {
+                let table = next.rounds[round as usize - 1].board_number(at);
                 let board = next.rounds[round as usize - 1].boards.remove(at);
                 let other = if board.white == number { board.black } else { board.white };
                 let byes = &mut next.rounds[round as usize - 1].byes;
@@ -296,7 +297,8 @@ impl Tournament {
                     let seated = Board { white, black, result: None, manual: true, verified: None };
                     next.rounds[round as usize - 1].boards.insert(at, seated);
                 } else {
-                    byes.push(Bye { player: other, kind: ByeType::Pairing, source: Source::Pairing, note: String::new() });
+                    byes.push(Bye { player: other, kind: ByeType::Pairing, source: Source::Arbiter, note: String::new() });
+                    next.rounds[round as usize - 1].vacated.push(table);
                 }
                 if withdraw {
                     gone(&mut next.players[number as usize - 1]);

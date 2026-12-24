@@ -21,7 +21,7 @@ export interface Question { label: string; options: string[]; required: boolean 
 export interface Form { fields: Partial<Record<keyof typeof FIELDS, Need>>; questions: Question[]; cap: number; fee: string; deadline: string; payLink: string; payNote: string; venue: string; mapLink: string }
 export interface CardStyle { template: string; headline: string; note: string; accent: string; custom: string; language?: string; svg: string }
 export interface Board { white: number; black: number; result: GameResult | null; manual: boolean; verified?: boolean }
-export interface Round { boards: Board[]; byes: { player: number; kind: ByeType; source?: 'pairing' | 'arbiter' | 'withdrawal' | 'lateEntry'; note?: string }[] }
+export interface Round { vacated?: number[]; boards: Board[]; byes: { player: number; kind: ByeType; source?: 'pairing' | 'arbiter' | 'withdrawal' | 'lateEntry'; note?: string }[] }
 export interface ByeRules {
   pabPoints: 'win' | 'draw' | 'loss'; halfAllowed: boolean; halfMax: number; halfClosed: number;
   fullAllowed: boolean; lateHalf: boolean; lateHalfMax: number;

@@ -1,3 +1,4 @@
+import { boardNumber } from './seats';
 import type { GameResult, Round } from './api';
 import { actionOf, chordOf, DEFAULTS, type Action, type Bindings, type Press } from './shortcuts';
 
@@ -58,8 +59,8 @@ export function jump(text: string, round: Round, names: string[]): Jump | null {
   const value = text.trim();
   if (!value) return null;
   if (/^\d+$/.test(value)) {
-    const board = Number(value) - 1;
-    return round.boards[board] ? { board } : { error: 'noSuchBoard', value };
+    const board = round.boards.findIndex((_, i) => boardNumber(round, i) === Number(value));
+    return board < 0 ? { error: 'noSuchBoard', value } : { board };
   }
   const number = /^#\s*(\d+)$/.exec(value)?.[1];
   if (number) {

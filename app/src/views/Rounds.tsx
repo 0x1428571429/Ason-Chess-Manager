@@ -1,3 +1,4 @@
+import { boardNumber } from '../lib/seats';
 import { useCallback, useState } from 'react';
 import { RESULTS, shownResult, type ByeType, type GameResult } from '../lib/api';
 import type { ViewProps } from './Players';
@@ -86,7 +87,7 @@ export function Rounds({ t, index, tournament, run, onEnter }: ViewProps & { onE
             const board = current.boards[i];
             return (
               <tr key={i}>
-                <td>{i + 1}{board.manual && <span title={t('manual')}> ✎</span>}</td>
+                <td>{boardNumber(current, i)}{board.manual && <span title={t('manual')}> ✎</span>}</td>
                 <td>{name(board.white)}</td>
                 <td>
                   <select aria-label={t('result')} value={board.result ?? ''} onChange={(e) => set(i, (e.target.value || null) as GameResult | null)}>

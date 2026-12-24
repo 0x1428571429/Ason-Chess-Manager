@@ -370,7 +370,11 @@ fn s02_tf2_only_the_board_left_empty_changes() {
     let other = if boards[at].0 == 5 { boards[at].1 } else { boards[at].0 };
     let lone = pab(&t, 3)[0];
     let before = points(&t, other);
+    assert!(at + 1 < boards.len(), "5 is not on the last board, so numbers could move");
     t.leave_paired_round(5, ByeType::Zero, true, Repair::Board, false).unwrap();
+    // Every other game is still on the table it was printed for.
+    let tables: Vec<u32> = (0..boards.len() - 1).map(|i| t.rounds[2].board_number(i)).collect();
+    assert_eq!(tables, (1..=boards.len() as u32).filter(|&n| n != at as u32 + 1).collect::<Vec<_>>());
     boards.remove(at);
     assert_eq!(games(&t), boards);
     assert_eq!(pab(&t, 3), [lone, other]);

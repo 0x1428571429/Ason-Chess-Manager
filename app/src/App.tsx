@@ -1,3 +1,4 @@
+import { boardNumber } from './lib/seats';
 import { done, next, over, STEPS } from './lib/steps';
 import { Working } from './components/Working';
 import { Tabs } from '@heroui/react';
@@ -275,7 +276,7 @@ export function App() {
                 );
               })()}
               {message && <p className="error" role="alert">{message}</p>}
-              {unreported && <p className="error" role="alert">{t('cannotExportAdjourned', unreported.round + 1, unreported.board + 1)}</p>}
+              {unreported && <p className="error" role="alert">{t('cannotExportAdjourned', unreported.round + 1, boardNumber(tournament.rounds[unreported.round], unreported.board))}</p>}
               {notice && <p className="hint" role="status">{t(notice.key)} {notice.path}</p>}
               {(() => {
                 const props = { t, index, tournament, run, exportFile, fail: setError };
@@ -315,7 +316,7 @@ export function App() {
           ]} />;
         }
         const round = 'adjourned' in gate ? gate.adjourned.round : gate.round;
-        const body = 'adjourned' in gate ? t('cannotPairAdjourned', round + 1, gate.adjourned.board + 1, n + 1) : t('cannotPairMissing', round + 1, gate.missing, n + 1);
+        const body = 'adjourned' in gate ? t('cannotPairAdjourned', round + 1, boardNumber(tournament.rounds[round], gate.adjourned.board), n + 1) : t('cannotPairMissing', round + 1, gate.missing, n + 1);
         return <Ask title={t('nextPairing', n + 1)} body={body}
           choices={[{ label: `${t('goEnter')} (${keyOf(loadBindings(), 'results')})`, run: then(() => enterResults({ round, missing: 'missing' in gate })) }, close]} />;
       })()}

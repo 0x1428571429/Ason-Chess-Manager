@@ -1,3 +1,4 @@
+import { boardNumber } from '../../src/lib/seats';
 import type { Strings } from './strings';
 
 /** What `results_page` and `/data.json` carry; see docs/share-format.md. */
@@ -6,7 +7,7 @@ export type Published = {
   cancelled?: boolean;
   info?: { prizes?: string };
   players: { name: string }[];
-  rounds: { boards: { white: number; black: number; result?: string | null }[]; byes: { player: number; kind: string }[] }[];
+  rounds: { vacated?: number[]; boards: { white: number; black: number; result?: string | null }[]; byes: { player: number; kind: string }[] }[];
   standings: { rank: number; number: number; points: number | string }[];
 };
 export type Tab = 'p' | 's';
@@ -21,7 +22,7 @@ export function rows(data: Published, tab: Tab, T: Strings): (string | number)[]
   const round = data.rounds.at(-1);
   if (!round) return [];
   return [
-    ...round.boards.map((b, i) => [i + 1, name(b.white), b.result === 'adjourned' ? T.adjourned : b.result ? SHOWN[b.result] : '–', name(b.black)]),
+    ...round.boards.map((b, i) => [boardNumber(round, i), name(b.white), b.result === 'adjourned' ? T.adjourned : b.result ? SHOWN[b.result] : '–', name(b.black)]),
     ...round.byes.map((b) => ['—', name(b.player), b.kind === 'zero' ? T.absent : T.bye + (BYE[b.kind] ?? ''), '']),
   ];
 }
