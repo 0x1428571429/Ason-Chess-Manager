@@ -5,10 +5,10 @@ import { Btn } from './ui';
 export type Choice = { label: string; run: () => void };
 
 /** A question kept as keys, so that a change of language reaches it. */
-export interface Asked { title: [Key, (number | string)?, (number | string)?, (number | string)?]; choices: { label: Key; run: () => void }[] }
+export interface Asked { title: [Key, (number | string)?, (number | string)?, (number | string)?]; choices: { label: Key; k?: string; run: () => void }[] }
 
 export const Translated = ({ t, asked }: { t: Translate; asked: Asked }) => (
-  <Ask title={t(...asked.title)} choices={asked.choices.map(({ label, run }) => ({ label: t(label), run }))} />
+  <Ask title={t(...asked.title)} choices={asked.choices.map(({ label, k, run }) => ({ label: t(label, undefined, undefined, k), run }))} />
 );
 
 /**

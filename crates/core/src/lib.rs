@@ -15,7 +15,7 @@ mod publish;
 pub mod ratings;
 pub mod standings;
 mod view;
-pub use byes::{ByeRules, Entry, Exception, Score, Source};
+pub use byes::{ByeRules, Entry, Exception, Repair, Score, Source};
 pub use publish::RESULTS_PAGE;
 pub use history::History;
 pub use split::{split, SplitBy};

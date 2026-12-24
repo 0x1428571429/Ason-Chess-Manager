@@ -348,4 +348,9 @@ export const es: Record<Key, string> = {
   roundPaired: "Esa ronda ya está emparejada.",
   withdrawMenu: "Retirar…",
   outMark: "retirado",
+  lateChange: "La ronda {n} ya está emparejada; cambia la mesa {m}.",
+  onlyBoard: "Cambiar solo esta mesa",
+  repairRound: "Emparejar de nuevo la ronda (hay que reimprimir)",
+  seatLone: "Sentar a {k} en el puesto libre",
+  leaveNow: "Retirarse desde esta ronda ({n})…",
 };

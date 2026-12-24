@@ -321,5 +321,10 @@ export const en = {
   roundPaired: "That round is already paired.",
   withdrawMenu: "Withdraw…",
   outMark: "withdrawn",
+  lateChange: "Round {n} is already paired; board {m} changes.",
+  onlyBoard: "Change this board only",
+  repairRound: "Pair the round again (print it again)",
+  seatLone: "Seat {k} opposite instead",
+  leaveNow: "Leave from this round (round {n})…",
 };
 export type Key = keyof typeof en;

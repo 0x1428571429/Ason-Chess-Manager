@@ -7,7 +7,7 @@ use std::collections::BTreeMap;
 use op_pairing::{ByeKind, Outcome, Round as Played};
 use serde::{Deserialize, Deserializer, Serialize};
 
-use crate::{Bye, ByeType, Error, GameResult, Player, System, Tournament};
+use crate::{Board, Bye, ByeType, Error, GameResult, Player, System, Tournament};
 
 /// Who made an entry.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -66,6 +66,18 @@ pub struct Exception {
     pub player: u32,
     pub round: u32,
     pub rule: Error,
+}
+
+/// How a round already paired is put right when someone drops out of it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum Repair {
+    /// Only the board left empty goes: the opponent takes the allocated bye.
+    Board,
+    /// Only that board changes: the opponent plays whoever had the bye.
+    Lone,
+    /// The round is paired again; it must have no result yet.
+    Round,
 }
 
 /// One player's entry in one round.
@@ -234,6 +246,92 @@ impl Tournament {
             }
         }
         Ok(())
+    }
+
+    /// Someone with a game in the round just paired is not going to play it.
+    /// `kind` is what the round counts as; `withdraw` also takes every later
+    /// one. Nothing changes if any part is refused.
+    pub fn leave_paired_round(
+        &mut self,
+        number: u32,
+        kind: ByeType,
+        withdraw: bool,
+        repair: Repair,
+        overrule: bool,
+    ) -> Result<(), Error> {
+        self.player(number)?;
+        let round = self.paired();
+        let seat = |b: &Board| b.white == number || b.black == number;
+        let at = self.rounds.last().and_then(|r| r.boards.iter().position(seat));
+        let (Some(at), System::Swiss) = (at, self.system) else { return Err(Error::RoundPaired) };
+        if kind == ByeType::Pairing || (withdraw && kind != ByeType::Zero) {
+            return Err(Error::RoundPaired);
+        }
+        let games = &self.rounds[round as usize - 1].boards;
+        let played = match repair {
+            Repair::Board | Repair::Lone => games[at].result.is_some(),
+            Repair::Round => games.iter().any(|b| b.result.is_some()),
+        };
+        if played {
+            return Err(Error::HasResult);
+        }
+        let mut next = self.clone();
+        let gone = |player: &mut Player| {
+            player.withdrawn_from_round = Some(round);
+            player.requested.retain(|&r, _| r < round);
+            player.request_notes.retain(|&r, _| r < round);
+        };
+        match repair {
+            Repair::Board | Repair::Lone => {
+                let board = next.rounds[round as usize - 1].boards.remove(at);
+                let other = if board.white == number { board.black } else { board.white };
+                let byes = &mut next.rounds[round as usize - 1].byes;
+                let source = if withdraw { Source::Withdrawal } else { Source::Arbiter };
+                byes.push(Bye { player: number, kind: ByeType::Zero, source, note: String::new() });
+                if repair == Repair::Lone {
+                    let lone = self.lone_for(number).ok_or(Error::NoSuchEntry)?;
+                    byes.retain(|b| b.player != lone);
+                    // The one left over takes the empty chair; colors stay put.
+                    let (white, black) = if board.white == number { (lone, other) } else { (other, lone) };
+                    let seated = Board { white, black, result: None, manual: true, verified: None };
+                    next.rounds[round as usize - 1].boards.insert(at, seated);
+                } else {
+                    byes.push(Bye { player: other, kind: ByeType::Pairing, source: Source::Pairing, note: String::new() });
+                }
+                if withdraw {
+                    gone(&mut next.players[number as usize - 1]);
+                } else {
+                    next.set_absences(number, &[(round, Some(kind))], "", overrule)?;
+                }
+            }
+            Repair::Round => {
+                let popped = next.rounds.pop().unwrap_or_default();
+                // What the arbiter changed since pairing outlives the pairing.
+                for bye in popped.byes.iter().filter(|b| b.source == Source::Arbiter && b.kind != ByeType::Pairing) {
+                    next.players[bye.player as usize - 1].requested.insert(round, bye.kind);
+                }
+                if withdraw {
+                    gone(&mut next.players[number as usize - 1]);
+                } else {
+                    next.set_absences(number, &[(round, Some(kind))], "", overrule)?;
+                }
+                next.pair_next_round()?;
+            }
+        }
+        *self = next;
+        Ok(())
+    }
+
+    /// Who has the allocated bye of the last round and has not yet met the
+    /// opponent `number` has there.
+    pub fn lone_for(&self, number: u32) -> Option<u32> {
+        let round = self.rounds.last()?;
+        let board = round.boards.iter().find(|b| b.white == number || b.black == number)?;
+        let other = if board.white == number { board.black } else { board.white };
+        let met = |a: u32| {
+            self.rounds.iter().flat_map(|r| &r.boards).any(|g| (g.white, g.black) == (a, other) || (g.white, g.black) == (other, a))
+        };
+        round.byes.iter().find(|b| b.kind == ByeType::Pairing && !met(b.player)).map(|b| b.player)
     }
 
     /// Out of the event from a round still to be paired. What had been asked for

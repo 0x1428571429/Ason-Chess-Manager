@@ -83,10 +83,14 @@ function Sheet({ t, index, tournament, number, onData, onClose }: Props & { numb
   useEffect(() => { row.current?.querySelector<HTMLElement>(`[data-round="${at}"]`)?.focus(); }, [at, question]);
 
   const history = cells(tournament)[number - 1];
+  // A game just paired and not played: the player can still drop out of it.
+  const seat = tournament.system === 'swiss' && paired
+    ? tournament.rounds[paired - 1].boards.findIndex((b) => !b.result && (b.white === number || b.black === number)) : -1;
+  const leaving = (round: number) => round === paired && seat >= 0;
   const value = (round: number) => (round in picked ? picked[round] : saved(round));
   /** Played and allocated rounds are history; a paired bye moves between the three. */
   const allowed = (round: number): Choose[] => {
-    if (round > paired) return CHOICES;
+    if (round > paired || leaving(round)) return CHOICES;
     const kind = saved(round);
     return kind === null || kind === 'pairing' ? [] : CHOICES.filter((c) => c !== null);
   };
@@ -112,6 +116,41 @@ function Sheet({ t, index, tournament, number, onData, onClose }: Props & { numb
 
   const done = (all: Tournament[]) => { onData(all); onClose(); };
   const changes = () => Object.entries(picked).map(([r, kind]) => [Number(r), kind] as const).filter(([r, kind]) => kind !== saved(r));
+  /** Asks how the round is put right, then takes the player out of it. */
+  const dropOut = (kind: ByeType, withdraw: boolean, rest: ReturnType<typeof changes>) => {
+    const apply = async (repair: 'board' | 'lone' | 'round', overrule: boolean): Promise<void> => {
+      setQuestion(null);
+      try {
+        let all = await call('leave_paired_round', { index, number, kind, withdraw, repair, overrule });
+        if (rest.length) all = await call('set_absences', { index, number, changes: rest, note, overrule });
+        done(all);
+      } catch (reason) {
+        const code = String(reason);
+        if (code !== 'halfLimit' && code !== 'halfClosed') { setError(code); return; }
+        const rules = tournament.byeRules;
+        setQuestion({
+          title: code === 'halfLimit'
+            ? ['halfLimit', rounds.filter((r) => value(r) === 'half').length, player.name, rules.halfMax]
+            : ['halfClosed', paired, rules.halfClosed],
+          choices: [{ label: 'saveAnyway', run: () => void apply(repair, true) }, { label: 'back', run: () => setQuestion(null) }],
+        });
+      }
+    };
+    const round = tournament.rounds[paired - 1];
+    const untouched = round.boards.every((b) => !b.result);
+    const other = round.boards[seat].white === number ? round.boards[seat].black : round.boards[seat].white;
+    const met = (a: number) => tournament.rounds.some((r) => r.boards.some((g) => (g.white === a && g.black === other) || (g.white === other && g.black === a)));
+    const lone = round.byes.find((b) => b.kind === 'pairing' && !met(b.player))?.player;
+    setQuestion({
+      title: ['lateChange', paired, seat + 1],
+      choices: [
+        { label: 'onlyBoard', run: () => void apply('board', false) },
+        ...(lone ? [{ label: 'seatLone' as const, k: tournament.players[lone - 1].name, run: () => void apply('lone', false) }] : []),
+        ...(untouched ? [{ label: 'repairRound' as const, run: () => void apply('round', false) }] : []),
+        { label: 'back', run: () => setQuestion(null) },
+      ],
+    });
+  };
   const save = async (overrule: boolean, confirmed = false): Promise<void> => {
     const list = changes();
     setQuestion(null);
@@ -121,6 +160,8 @@ function Sheet({ t, index, tournament, number, onData, onClose }: Props & { numb
       setQuestion({ title: ['fullConfirm'], choices: [{ label: 'ok', run: () => void save(overrule, true) }, { label: 'back', run: () => setQuestion(null) }] });
       return;
     }
+    const out = list.find(([r]) => leaving(r));
+    if (out?.[1]) { dropOut(out[1], false, list.filter((c) => c !== out)); return; }
     try {
       done(await call('set_absences', { index, number, changes: list, note, overrule }));
     } catch (reason) {
@@ -183,6 +224,7 @@ function Sheet({ t, index, tournament, number, onData, onClose }: Props & { numb
                     {allowed(round).map((choice) => (
                       <li key={String(choice)} role="menuitem" onClick={() => set(round, choice)}>{choice ? `${t(CELL_KEYS[choice])} ${worth(choice)}` : t('plays')}</li>
                     ))}
+                    {leaving(round) && <li role="menuitem" onClick={() => { setMenu(0); dropOut('zero', true, []); }}>{t('leaveNow', round)}</li>}
                   </ul>
                 )}
               </div>

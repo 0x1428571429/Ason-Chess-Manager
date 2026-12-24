@@ -348,4 +348,9 @@ export const hi: Record<Key, string> = {
   roundPaired: "वह दौर पहले ही पेयर हो चुका है।",
   withdrawMenu: "हटें…",
   outMark: "हटे",
+  lateChange: "दौर {n} पहले ही पेयर हो चुका है; बोर्ड {m} बदलेगा।",
+  onlyBoard: "केवल यह बोर्ड बदलें",
+  repairRound: "पूरे दौर की पेयरिंग दोबारा करें (फिर छापें)",
+  seatLone: "खाली सीट पर {k} को बैठाएँ",
+  leaveNow: "इसी दौर से हटें (दौर {n})…",
 };

@@ -323,4 +323,9 @@ export const zh: Record<Key, string> = {
   roundPaired: "该轮已经编排。",
   withdrawMenu: "退赛…",
   outMark: "退赛",
+  lateChange: "第 {n} 轮已经编排，第 {m} 台会改变。",
+  onlyBoard: "只动这一台",
+  repairRound: "本轮全部重排（需重新打印）",
+  seatLone: "改让 {k} 坐到空位上",
+  leaveNow: "本轮起退出（第 {n} 轮）…",
 };

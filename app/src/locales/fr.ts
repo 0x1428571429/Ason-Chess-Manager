@@ -348,4 +348,9 @@ export const fr: Record<Key, string> = {
   roundPaired: "Cette ronde est déjà appariée.",
   withdrawMenu: "Abandon…",
   outMark: "abandon",
+  lateChange: "La ronde {n} est déjà appariée ; l’échiquier {m} change.",
+  onlyBoard: "Modifier seulement cet échiquier",
+  repairRound: "Réapparier la ronde (à réimprimer)",
+  seatLone: "Placer {k} à la place libre",
+  leaveNow: "Quitter dès cette ronde ({n})…",
 };

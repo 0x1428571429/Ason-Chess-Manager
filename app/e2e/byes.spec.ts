@@ -52,7 +52,14 @@ test('T07: a paired round cannot be withdrawn from', async ({ page }) => {
   await expect(cell(page, 6)).toBeFocused();
   const from = sheet(page).getByRole('combobox', { name: '退赛' });
   await expect(from.locator('option')).toHaveText(['第 6 轮', '第 7 轮', '第 8 轮', '第 9 轮']);
-  await expect(cell(page, 5)).toHaveAttribute('aria-disabled', 'true');
+  // Round 5 is paired and not played: nothing named "withdraw from round 5" is
+  // offered for it, only the way out that asks what becomes of the board.
+  await cell(page, 5).click();
+  await expect(sheet(page).getByRole('menuitem', { name: '从第 5 轮起退赛' })).toHaveCount(0);
+  await sheet(page).getByRole('menuitem', { name: '本轮起退出（第 5 轮）…' }).click();
+  await page.getByRole('alertdialog').getByRole('button', { name: '返回' }).click();
+  // A round with its game played is closed.
+  await expect(cell(page, 4)).toHaveAttribute('aria-disabled', 'true');
   await sheet(page).getByRole('button', { name: '从第 6 轮起退赛' }).click();
   await page.getByRole('alertdialog').getByRole('button', { name: '确定' }).click();
   await expect(sheet(page)).toHaveCount(0);
@@ -78,4 +85,26 @@ test('T14: Z in the result window turns a requested bye into an absence, undoabl
   await page.keyboard.press('Control+z');
   await expect(line).toContainText('半分轮空');
   await expect(line.locator('span').nth(5)).toHaveText('0.5');
+});
+
+test('T-F2, T-F3: dropping out of a paired round asks how to put it right', async ({ page }) => {
+  await open(page, await event(3, 11, 9));
+  const boards = page.locator('tbody tr');
+  const before = await boards.allTextContents();
+  await absences(page, 5);
+  const current = cell(page, 3);
+  await current.focus();
+  await page.keyboard.press('z');
+  await page.keyboard.press('Enter');
+  const asked = page.getByRole('alertdialog');
+  await expect(asked).toContainText('第 3 轮已经编排');
+  await expect(asked.getByRole('button', { name: '本轮全部重排（需重新打印）' })).toBeVisible();
+  // The first answer is the one Enter takes.
+  await page.keyboard.press('Enter');
+  await expect(sheet(page)).toHaveCount(0);
+  const after = await boards.allTextContents();
+  const changed = before.filter((line) => !after.includes(line));
+  expect(changed.every((line) => line.includes('Player 5') || line.includes('轮空'))).toBe(true);
+  await page.keyboard.press('Control+z');
+  await expect(boards).toHaveText(before);
 });

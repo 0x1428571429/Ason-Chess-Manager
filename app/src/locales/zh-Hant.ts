@@ -348,4 +348,9 @@ export const zhHant: Record<Key, string> = {
   roundPaired: "該輪已經編排。",
   withdrawMenu: "退賽…",
   outMark: "退賽",
+  lateChange: "第 {n} 輪已經編排，第 {m} 台會改變。",
+  onlyBoard: "只動這一台",
+  repairRound: "本輪全部重排（需重新列印）",
+  seatLone: "改讓 {k} 坐到空位上",
+  leaveNow: "本輪起退出（第 {n} 輪）…",
 };

@@ -1,7 +1,7 @@
 //! Absences, byes and withdrawal (spec S02). The event of section 10: eleven
 //! players, a Swiss of nine rounds, at most two half-point byes each.
 
-use op_core::{ByeType, Error, GameResult, Player, Score, Source, System, Tournament};
+use op_core::{ByeType, Error, GameResult, Player, Repair, Score, Source, System, Tournament};
 
 fn eleven() -> Tournament {
     let mut t = Tournament::new("T", System::Swiss, 9);
@@ -54,8 +54,17 @@ fn golden(name: &str) -> String {
 }
 
 /// Our report is the golden file, and our next round is bbpPairings' answer to it.
-fn pairs_as_bbp_does(t: &mut Tournament, name: &str) {
-    let report = t.trf();
+/// `absent` sit that round out: the report only holds rounds already paired, so
+/// each gets the column a pairing engine is told this with.
+fn pairs_as_bbp_does(t: &mut Tournament, name: &str, absent: &[u32]) {
+    let report: String = t
+        .trf()
+        .lines()
+        .map(|line| {
+            let away = absent.iter().any(|n| line.starts_with(&format!("001 {n:>4} ")));
+            format!("{line}{}\n", if away { "  0000 - Z" } else { "" })
+        })
+        .collect();
     if std::env::var_os("UPDATE_GOLDEN").is_some() {
         std::fs::write(format!("{}/../../tests/golden/{name}.trf", env!("CARGO_MANIFEST_DIR")), &report).unwrap();
     }
@@ -81,7 +90,7 @@ fn s02_t01_one_allocated_bye_worth_a_win() {
     assert_eq!(byes.len(), 1);
     assert_eq!(points(&t, byes[0]), 1.0);
     assert_eq!(cell(&t, byes[0], 1), "0000 - U");
-    pairs_as_bbp_does(&mut t, "s02-t01");
+    pairs_as_bbp_does(&mut t, "s02-t01", &[]);
 }
 
 #[test]
@@ -136,7 +145,7 @@ fn s02_t04_no_allocated_bye_after_a_full_point_or_forfeit_win() {
     let forfeit = if t.rounds[0].boards[board].white == 10 { GameResult::WhiteForfeitWin } else { GameResult::BlackForfeitWin };
     t.set_result(0, board, Some(forfeit)).unwrap();
     finish(&mut t);
-    pairs_as_bbp_does(&mut t, "s02-t04");
+    pairs_as_bbp_does(&mut t, "s02-t04", &[]);
     finish(&mut t);
     for round in 3..=6 {
         play(&mut t, round);
@@ -338,4 +347,72 @@ fn s02_t11_round_robin_withdrawal_whose_games_count() {
     assert!(!t.struck_out(3));
     assert_eq!(rows.len(), 8);
     assert_eq!(rows.iter().map(|r| r.points).sum::<f64>(), 28.0);
+}
+
+/// The event with round 3 paired and not played: what T-F2 and T-F3 start from.
+fn published() -> Tournament {
+    let mut t = eleven();
+    play(&mut t, 2);
+    t.pair_next_round().unwrap();
+    t
+}
+
+fn games(t: &Tournament) -> Vec<(u32, u32)> {
+    t.rounds[2].boards.iter().map(|b| (b.white, b.black)).collect()
+}
+
+/// S02 T-F2, the board left empty alone; then round 4 against bbpPairings.
+#[test]
+fn s02_tf2_only_the_board_left_empty_changes() {
+    let mut t = published();
+    let mut boards = games(&t);
+    let at = boards.iter().position(|&(w, b)| w == 5 || b == 5).expect("5 plays round 3");
+    let other = if boards[at].0 == 5 { boards[at].1 } else { boards[at].0 };
+    let lone = pab(&t, 3)[0];
+    let before = points(&t, other);
+    t.leave_paired_round(5, ByeType::Zero, true, Repair::Board, false).unwrap();
+    boards.remove(at);
+    assert_eq!(games(&t), boards);
+    assert_eq!(pab(&t, 3), [lone, other]);
+    assert_eq!(points(&t, other), before + 1.0);
+    assert_eq!(t.entry(5, 3).unwrap().source, Source::Withdrawal);
+    assert_eq!(t.entry(5, 9).unwrap().kind, ByeType::Zero);
+    finish(&mut t);
+    pairs_as_bbp_does(&mut t, "s02-tf2", &[5]);
+}
+
+#[test]
+fn s02_tf2_the_one_left_over_can_take_the_empty_chair() {
+    let mut t = published();
+    let mut boards = games(&t);
+    let at = boards.iter().position(|&(w, b)| w == 5 || b == 5).unwrap();
+    let lone = t.lone_for(5).expect("eleven players leave one over");
+    t.leave_paired_round(5, ByeType::Half, false, Repair::Lone, false).unwrap();
+    if boards[at].0 == 5 {
+        boards[at].0 = lone;
+    } else {
+        boards[at].1 = lone;
+    }
+    assert_eq!(games(&t), boards);
+    assert!(pab(&t, 3).is_empty());
+    assert_eq!(t.entry(5, 3).unwrap().kind, ByeType::Half);
+    assert_eq!(t.entry(5, 4), None);
+}
+
+#[test]
+fn s02_tf3_pairing_again_is_pairing_after_the_withdrawal() {
+    let mut late = published();
+    late.leave_paired_round(5, ByeType::Zero, true, Repair::Round, false).unwrap();
+    let mut early = eleven();
+    play(&mut early, 2);
+    early.withdraw(5, 3, false).unwrap();
+    pairs_as_bbp_does(&mut early, "s02-tf3", &[5]);
+    assert_eq!(games(&late), games(&early));
+    assert_eq!(pab(&late, 3), pab(&early, 3));
+
+    let mut t = published();
+    t.set_result(2, 0, Some(GameResult::Draw)).unwrap();
+    let (white, _) = games(&t)[1];
+    assert_eq!(t.leave_paired_round(white, ByeType::Zero, true, Repair::Round, false), Err(Error::HasResult));
+    assert_eq!(games(&t).len(), 5);
 }

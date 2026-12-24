@@ -7,7 +7,7 @@ mod store;
 
 use std::{fs, path::Path};
 
-use op_core::{Card, Form, View, ByeRules, ByeType, Check, Error, GameResult, Info, Player, System, TieBreak, Tournament};
+use op_core::{Card, Form, View, ByeRules, ByeType, Repair, Check, Error, GameResult, Info, Player, System, TieBreak, Tournament};
 use store::Store;
 use tauri::{Manager, State, WebviewUrl, WebviewWindowBuilder};
 
@@ -208,6 +208,11 @@ fn reinstate(store: State<Store>, index: usize, number: u32) -> Reply {
 }
 
 #[tauri::command(async)]
+fn leave_paired_round(store: State<Store>, index: usize, number: u32, kind: ByeType, withdraw: bool, repair: Repair, overrule: bool) -> Reply {
+    store.edit(index, |t| t.leave_paired_round(number, kind, withdraw, repair, overrule))
+}
+
+#[tauri::command(async)]
 fn set_bye_rules(store: State<Store>, index: usize, rules: ByeRules) -> Reply {
     store.edit(index, |t| t.set_bye_rules(rules))
 }
@@ -363,6 +368,7 @@ fn main() {
             withdraw,
             reinstate,
             set_bye_rules,
+            leave_paired_round,
             verify_result,
             correct_result,
             swap_players,

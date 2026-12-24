@@ -348,4 +348,9 @@ export const ru: Record<Key, string> = {
   roundPaired: "Этот тур уже составлен.",
   withdrawMenu: "Выбытие…",
   outMark: "выбыл",
+  lateChange: "Тур {n} уже составлен; изменится доска {m}.",
+  onlyBoard: "Изменить только эту доску",
+  repairRound: "Составить тур заново (распечатать ещё раз)",
+  seatLone: "Посадить {k} на свободное место",
+  leaveNow: "Выйти начиная с этого тура ({n})…",
 };

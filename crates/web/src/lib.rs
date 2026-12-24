@@ -6,7 +6,7 @@ mod qr;
 
 use std::sync::Mutex;
 
-use op_core::{split, SplitBy, views, ByeRules, ByeType, Card, Form, Error, GameResult, History, Info, Player, System, TieBreak, Tournament};
+use op_core::{split, SplitBy, views, ByeRules, ByeType, Repair, Card, Form, Error, GameResult, History, Info, Player, System, TieBreak, Tournament};
 use serde::Deserialize;
 use serde_json::{json, Value};
 
@@ -50,6 +50,7 @@ enum Call {
     SetAbsences { index: usize, number: u32, changes: Vec<(u32, Option<ByeType>)>, note: String, overrule: bool },
     Withdraw { index: usize, number: u32, from: u32, counts: bool },
     Reinstate { index: usize, number: u32 },
+    LeavePairedRound { index: usize, number: u32, kind: ByeType, withdraw: bool, repair: Repair, overrule: bool },
     SetByeRules { index: usize, rules: ByeRules },
     CorrectResult { index: usize, round: usize, board: usize, result: GameResult },
     SwapPlayers { index: usize, a: u32, b: u32 },
@@ -117,6 +118,9 @@ fn run(call: Call, all: &mut Vec<Tournament>) -> Result<Value, Error> {
         Call::SetAbsences { index, number, changes, note, overrule } => at(all, index)?.set_absences(number, &changes, &note, overrule)?,
         Call::Withdraw { index, number, from, counts } => at(all, index)?.withdraw(number, from, counts)?,
         Call::Reinstate { index, number } => at(all, index)?.reinstate(number)?,
+        Call::LeavePairedRound { index, number, kind, withdraw, repair, overrule } => {
+            at(all, index)?.leave_paired_round(number, kind, withdraw, repair, overrule)?
+        }
         Call::SetByeRules { index, rules } => at(all, index)?.set_bye_rules(rules)?,
         Call::CorrectResult { index, round, board, result } => at(all, index)?.correct_result(round, board, result)?,
         Call::SwapPlayers { index, a, b } => at(all, index)?.swap_players(a, b)?,

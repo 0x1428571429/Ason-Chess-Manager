@@ -348,4 +348,9 @@ export const de: Record<Key, string> = {
   roundPaired: "Diese Runde ist schon ausgelost.",
   withdrawMenu: "Zurückziehen…",
   outMark: "zurückgezogen",
+  lateChange: "Runde {n} ist schon ausgelost; Brett {m} ändert sich.",
+  onlyBoard: "Nur dieses Brett ändern",
+  repairRound: "Runde neu auslosen (erneut drucken)",
+  seatLone: "{k} auf den freien Platz setzen",
+  leaveNow: "Ab dieser Runde ausscheiden ({n})…",
 };

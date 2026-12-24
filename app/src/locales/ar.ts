@@ -348,4 +348,9 @@ export const ar: Record<Key, string> = {
   roundPaired: "هذه الجولة مقرّعة بالفعل.",
   withdrawMenu: "انسحاب…",
   outMark: "منسحب",
+  lateChange: "الجولة {n} مقرّعة بالفعل؛ ستتغير الرقعة {m}.",
+  onlyBoard: "تغيير هذه الرقعة فقط",
+  repairRound: "إعادة قرعة الجولة (تُطبع من جديد)",
+  seatLone: "إجلاس {k} في المقعد الشاغر",
+  leaveNow: "الانسحاب بدءًا من هذه الجولة ({n})…",
 };
