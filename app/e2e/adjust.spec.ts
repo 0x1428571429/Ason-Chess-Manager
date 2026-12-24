@@ -255,7 +255,8 @@ test('S04-N03 S04-N04: games set before pairing are kept, and again when paired 
   for (const pair of set) {
     for (const n of pair) await page.getByRole('checkbox', { name: new RegExp(`^${n}\\. `) }).check();
     await press(page, '配对');
-    if (await box(page, '偏离引擎配对').isVisible()) await goOn(page);
+    // Asked the first time only; after that the arbiter is arranging by hand.
+    if (pair === set[0]) await goOn(page);
     await expect(page.getByRole('checkbox', { name: new RegExp(`^${pair[0]}\\. `) })).toHaveCount(0);
   }
   await press(page, '编排第 6 轮 (F6)');
@@ -400,7 +401,23 @@ test('T-C-70: a Swiss round with results does not move', async ({ page }) => {
   await open(page, made);
   const before = (await state(page)).rounds;
   await press(page, '交换轮次');
+  await expect(box(page, '交换轮次')).toContainText('瑞士制：只能交换尚未录入成绩、且之后没有其他轮次的轮次。');
   await box(page, '交换轮次').getByRole('button', { name: '交换第 5、6 轮' }).click();
   await expect(box(page, '交换轮次').getByRole('alert')).toHaveText('已录入成绩，请先清除。');
   expect((await state(page)).rounds).toEqual(before);
+});
+
+test('S04-N03: a round not yet paired says so', async ({ page }) => {
+  await show(page, await drawn(5, false), { 'standingsOutput:FX-02': '5' });
+  await press(page, '预设第 6 轮');
+  await expect(page.getByText('本轮尚未编排；可先预设部分对阵。')).toBeVisible();
+});
+
+test('S04-T11: one left over is told the two ways, and dropping them on a seat asks', async ({ page }) => {
+  const made = await fx(at(5), { next: true });
+  const t = made.send('add_players', { index: 0, text: 'Late One, 2000' })[0];
+  await show(page, t);
+  await expect(page.getByText('还剩一人：可给轮空，或记为本轮缺席（0 分）。')).toBeVisible();
+  await page.getByRole('complementary').getByRole('listitem').dragTo(seat(page, 1, 'w'));
+  await expect(box(page, `用 Late One 替换 ${t.players[pairs(t, 6)[0][0] - 1].name}？`)).toBeVisible();
 });
