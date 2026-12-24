@@ -158,8 +158,23 @@ pub struct Verdict {
     pub published: bool,
 }
 
+/// What the pairing screen shows of the rounds that can still be changed.
+#[derive(Debug, Clone, Default, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Arrangement {
+    /// Per board of the last paired round.
+    pub marks: Vec<Vec<Mark>>,
+    /// Without a game in the last paired round.
+    pub waiting: Vec<u32>,
+    /// The same for the round still to be paired.
+    pub next_waiting: Vec<u32>,
+    /// Same-club avoidance is on but its rounds are over.
+    pub clubs_over: bool,
+}
+
 /// One engine answer that the round does not have, and what it has instead.
 #[derive(Debug, Clone, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
 pub struct Difference {
     pub white: u32,
     pub black: u32,
@@ -392,6 +407,18 @@ impl Tournament {
                         || (g.black == number && g.result == Some(GameResult::BlackForfeitWin))
                 })
         })
+    }
+
+    pub fn arrangement(&self) -> Arrangement {
+        let paired = self.rounds.len() as u32;
+        let next = paired + 1;
+        let more = next <= self.rounds_planned;
+        Arrangement {
+            marks: self.board_marks(paired),
+            waiting: self.waiting(paired),
+            next_waiting: if more { self.waiting(next) } else { Vec::new() },
+            clubs_over: self.protect_club && self.system == System::Swiss && more && !self.clubs_apart(next),
+        }
     }
 
     /// The marks of every board of a paired round, in the order of the list.

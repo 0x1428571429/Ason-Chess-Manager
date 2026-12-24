@@ -23,7 +23,7 @@ export interface Ranking { noTieBreaks?: boolean; sharedPlaces: boolean; unrated
 export interface Detail { round: number; opponent: number | null; base: number; value: number; cut: boolean; rule: string | null }
 export interface Player {
   name: string; latinName?: string; rating: number | null; fideId: number | null; title: string; federation: string;
-  birth: string; sex: string; club: string; contact: string; rankCorrection?: number | null; playoffPoints?: number | null; withdrawnFromRound?: number; enteredAtRound?: number; rrWithdrawalCounts?: boolean; requested: Record<string, ByeType>; answers: Record<string, string>; paid: boolean; present: boolean; reference: string;
+  birth: string; sex: string; club: string; contact: string; rankCorrection?: number | null; playoffPoints?: number | null; withdrawnFromRound?: number; enteredAtRound?: number; rrWithdrawalCounts?: boolean; requested: Record<string, ByeType>; answers: Record<string, string>; paid: boolean; present: boolean; reference: string; tags?: string[]; fixedBoard?: number | null;
 }
 export type Need = 'hidden' | 'optional' | 'required';
 /** The same names and defaults as `op_core::FIELDS`. */
@@ -46,6 +46,38 @@ export interface Info {
   arbiterFideId: string; deputyArbiters: string; roundDates: string;
 }
 
+/** The same as `op_core::adjust` (S04). */
+export type Severity = 'safe' | 'deviation' | 'illegal';
+export interface Change {
+  round: number; at: string; board: number; players: number[]; reason: string; severity: Severity;
+  before: [number, number][]; after: [number, number][];
+  action: 'swap' | 'flip' | 'unpair' | 'pair' | 'bye' | 'moveBoard' | 'setBoard' | 'resort' | 'repairRound' | 'swapRounds' | 'forbidding' | 'clubDropped';
+}
+export interface TagRule { tag: string; rounds: number }
+export interface Desk {
+  casual: boolean; forbidden: [number, number][]; avoidTags: boolean; tagRules: TagRule[]; clubRounds: number | null; warned: boolean;
+  presets: Record<string, { boards: [number, number][]; byes: number[] }>;
+  engine: Record<string, [number, number][]>; published: number[]; log: Change[];
+}
+export type Op =
+  | { op: 'swap' | 'pair'; a: number; b: number }
+  | { op: 'flip' | 'unpair'; board: number }
+  | { op: 'bye'; player: number }
+  | { op: 'move'; board: number; down: boolean }
+  | { op: 'number'; board: number; number: number }
+  | { op: 'resort' | 'pairWaiting' };
+export type Mark =
+  | { kind: 'met'; a: number; b: number; round: number }
+  | { kind: 'colour'; player: number; white: boolean }
+  | { kind: 'forbidden'; a: number; b: number }
+  | { kind: 'byeTwice'; player: number }
+  | { kind: 'twoByes' | 'manual' }
+  | { kind: 'engine'; white: number; black: number }
+  | { kind: 'club'; club: string };
+export interface Verdict { severity: Severity; marks: Mark[]; published: boolean }
+export interface Difference { white: number; black: number; engineWhite: number; engineBlack: number }
+export interface Arrangement { marks: Mark[][]; waiting: number[]; nextWaiting: number[]; clubsOver: boolean }
+
 /** The same as `op_core::trf`. */
 export interface TrfCheck {
   missingLatin: string[]; adjourned: [number, number] | null; unfinished: [number, number] | null;
@@ -64,6 +96,8 @@ export interface TrfImport {
 }
 export interface Standing { rank: number; number: number; points: number; values: number[]; tied: boolean }
 export interface Tournament {
+  desk: Desk;
+  arrangement: Arrangement;
   name: string; info: Info; system: System; roundsPlanned: number; cycles: number; protectClub: boolean; accelerated: boolean; rateSpecial: boolean;
   tieBreaks: TieBreak[]; tieBreakList: TieBreak[]; droppedTieBreaks: TieBreak[];
   scoring: Scoring; ranking: Ranking; lots?: { at: number; groups: number[][] } | null;
