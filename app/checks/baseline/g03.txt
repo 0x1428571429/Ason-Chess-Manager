@@ -77,10 +77,6 @@ rrMostPlayed
 badReason
 roundPaired
 lateChange
-presetReplace
-noTieBreaks
-tieChangeWarning
-scoringChangeWarning
 noBreakdown
 pages/results: cancelled
 pages/register: cancelled

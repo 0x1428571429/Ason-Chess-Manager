@@ -506,3 +506,26 @@ fn s13_b12_the_last_page_of_a_list_has_three_rows_at_least() {
         assert!(rows >= 3, "{per_page} rows a page, {} pages: {rows} on the last", fits(&ask));
     }
 }
+
+/// S03-B02: what is played later does not move an earlier table.
+#[test]
+fn s03_b02_the_table_after_round_5_stays_as_it_was_exported() {
+    let (mut t, mut ask) = ranking_of_fx02();
+    ask.items[0].round = 5;
+    let exported = t.report(&ask, Format::Csv).bytes;
+    t.pair_next_round().unwrap();
+    assert_eq!(t.report(&ask, Format::Csv).bytes, exported);
+    for board in 0..10 {
+        t.set_result(5, board, Some(GameResult::BlackWins)).unwrap();
+    }
+    assert_eq!(t.report(&ask, Format::Csv).bytes, exported);
+}
+
+#[test]
+fn s03_n02_the_note_under_the_ranking_says_places_were_given_by_hand() {
+    let (mut t, mut ask) = ranking_of_fx02();
+    t.tie_breaks.push(TieBreakSpec::new(Code::MANUAL));
+    ask.labels.insert("tie.MANUAL".into(), "手工名次".into());
+    let csv = t.report(&ask, Format::Csv).text;
+    assert!(csv.trim_end().lines().last().unwrap().contains("、手工名次；"), "{csv}");
+}
