@@ -6,7 +6,11 @@
   "license": "AGPL-3.0-or-later",
   "scripts": {
     "dev": "vite",
-    "build": "tsc --noEmit && vite build",
+    "build": "tsc --noEmit && bun run checks && vite build",
+    "checks": "bun checks/run.ts",
+    "checks:prune": "bun checks/run.ts --prune",
+    "checks:extract": "bun checks/extract.ts",
+    "cases": "bun checks/cases.ts",
     "pages": "tsc -p pages && bun scripts/pages.ts",
     "test": "bun test pages tests",
     "tauri": "tauri"
