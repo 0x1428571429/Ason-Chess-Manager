@@ -522,10 +522,21 @@ fn s03_b02_the_table_after_round_5_stays_as_it_was_exported() {
 }
 
 #[test]
-fn s03_n02_the_note_under_the_ranking_says_places_were_given_by_hand() {
+fn s03_n02_the_note_under_the_ranking_says_who_was_put_in_order_by_hand() {
     let (mut t, mut ask) = ranking_of_fx02();
-    t.tie_breaks.push(TieBreakSpec::new(Code::MANUAL));
     ask.labels.insert("tie.MANUAL".into(), "手工名次".into());
-    let csv = t.report(&ask, Format::Csv).text;
-    assert!(csv.trim_end().lines().last().unwrap().contains("、手工名次；"), "{csv}");
+    ask.labels.insert("note.manual".into(), "裁判手工指定的先后：{n}".into());
+    t.tie_breaks = vec![TieBreakSpec::new(Code::WIN), TieBreakSpec::new(Code::MANUAL)];
+    let csv = |t: &Tournament, ask: &Request| t.report(ask, Format::Csv).text;
+    // Nobody has a number of their own yet, so nothing was decided.
+    assert!(!csv(&t, &ask).contains("手工指定"));
+    let rows = t.standings();
+    let level = |a: &op_core::Standing, b: &op_core::Standing| a.points == b.points && a.values[0] == b.values[0];
+    let group = rows.chunk_by(level).find(|g| g.len() > 1).unwrap();
+    let (first, last) = (group[0].number, group[group.len() - 1].number);
+    t.players[last as usize - 1].rank_correction = Some(-1);
+    let name = |n: u32| format!("{n} {}", t.players[n as usize - 1].name);
+    let text = csv(&t, &ask);
+    assert!(text.contains(&format!("裁判手工指定的先后：{} > {}", name(last), name(first))), "{text}");
+    assert_eq!(text.matches(" > ").count(), group.len() - 1);
 }

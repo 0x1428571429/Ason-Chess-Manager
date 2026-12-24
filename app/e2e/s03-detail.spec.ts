@@ -1,5 +1,7 @@
 // The 12-24 detail cases of tie-breaks and standings (S03), on FX-02.
 import { expect, test, type Page } from '@playwright/test';
+import type { TieBreak } from '../src/lib/api';
+import { PRESETS, sameList } from '../src/lib/ties';
 import { open } from './event';
 import { at, fx, json, openFx } from './fx';
 
@@ -49,7 +51,9 @@ test('S03-N03 the recommended list replaces the chosen one after a question', as
   await expect(chosen(page)).toHaveText(before);
   await recommended.click();
   await page.getByRole('button', { name: '替换', exact: true }).click();
-  await expect(chosen(page)).not.toHaveText(before);
+  await save(page);
+  const preset = PRESETS.find((p) => p.key === 'presetSwiss')!.list;
+  await expect.poll(async () => sameList((await saved(page)).tieBreaks as TieBreak[], preset)).toBe(true);
 });
 
 test('S03-N04 the round being played is offered with its count', async ({ page }) => {

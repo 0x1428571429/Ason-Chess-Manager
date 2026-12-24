@@ -499,6 +499,23 @@ pub fn notes(t: &Tournament, r: &Request) -> Vec<String> {
     vec![parts.join(r.word("note.joiner").as_str())]
 }
 
+/// Says which level players the arbiter put in order (`Code::MANUAL`).
+fn by_hand(c: &Context, notes: &mut Vec<String>) {
+    let Some(at) = c.t.tie_break_list().iter().position(|s| s.code == Code::MANUAL) else { return };
+    let rows = ranking(c);
+    let given = |s: &Standing| c.t.players[s.number as usize - 1].rank_correction;
+    let mut groups: Vec<String> = Vec::new();
+    for group in rows.chunk_by(|(_, a), (_, b)| a.points == b.points && a.values[..at] == b.values[..at]) {
+        if group.iter().any(|(_, s)| given(s) != given(&group[0].1)) {
+            let names: Vec<String> = group.iter().map(|(_, s)| format!("{} {}", s.number, c.t.players[s.number as usize - 1].name)).collect();
+            groups.push(names.join(" > "));
+        }
+    }
+    if !groups.is_empty() {
+        notes.push(c.r.fill("note.manual", &[("n", groups.join(c.r.word("note.joiner").as_str()))]));
+    }
+}
+
 fn standings(c: &Context, mut table: Table) -> Table {
     with_ties(c, &mut table);
     table.subtitle = if c.round == 0 { String::new() } else { c.r.fill("afterRound", &[("n", c.round.to_string())]) };
@@ -507,6 +524,7 @@ fn standings(c: &Context, mut table: Table) -> Table {
         table.rows.push(table.columns.iter().map(|col| ranked_cell(c, &col.key, rank, &row, &rated)).collect());
     }
     table.notes = notes(c.t, c.r);
+    by_hand(c, &mut table.notes);
     if table.rows.is_empty() {
         return c.nothing(table, "empty.players");
     }
@@ -592,6 +610,7 @@ fn cross(c: &Context, mut table: Table) -> Table {
         }).collect());
     }
     table.notes = notes(c.t, c.r);
+    by_hand(c, &mut table.notes);
     if table.rows.is_empty() {
         return c.nothing(table, "empty.players");
     }

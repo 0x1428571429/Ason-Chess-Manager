@@ -382,6 +382,7 @@ export const ru: Record<Key, string> = {
   noteUnplayedSwiss: "несыгранные партии учитываются по п. 16.4.1 FIDE C.07",
   noteUnplayedRoundRobin: "партии без игры учитываются за реальным соперником",
   noteUnrated: "игроки без рейтинга считаются за {n}",
+  noteManual: "порядок определён арбитром: {n}",
   footerPage: "Страница {n} из {m}",
   // S13
   footerMade: "Создано",

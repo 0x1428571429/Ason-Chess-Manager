@@ -382,6 +382,7 @@ export const zhHant: Record<Key, string> = {
   noteUnplayedSwiss: "未賽對局按 FIDE C.07 第 16.4.1 條處理",
   noteUnplayedRoundRobin: "棄權對局按實際對手計算",
   noteUnrated: "無等級分棋手按 {n} 計",
+  noteManual: "裁判手工指定的先後：{n}",
   footerPage: "第 {n} 頁 / 共 {m} 頁",
   // S13
   footerMade: "產生於",

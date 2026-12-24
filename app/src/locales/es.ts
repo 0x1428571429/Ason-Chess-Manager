@@ -382,6 +382,7 @@ export const es: Record<Key, string> = {
   noteUnplayedSwiss: "las partidas no jugadas se cuentan según el artículo 16.4.1 de FIDE C.07",
   noteUnplayedRoundRobin: "las incomparecencias cuentan frente al rival real",
   noteUnrated: "los jugadores sin Elo cuentan como {n}",
+  noteManual: "orden fijado por el árbitro: {n}",
   footerPage: "Página {n} de {m}",
   // S13
   footerMade: "Generado",

@@ -382,6 +382,7 @@ export const de: Record<Key, string> = {
   noteUnplayedSwiss: "nicht gespielte Partien nach FIDE C.07 Artikel 16.4.1",
   noteUnplayedRoundRobin: "kampflose Partien zählen beim tatsächlichen Gegner",
   noteUnrated: "Spieler ohne Zahl zählen als {n}",
+  noteManual: "Reihenfolge vom Schiedsrichter festgelegt: {n}",
   footerPage: "Seite {n} von {m}",
   // S13
   footerMade: "Erstellt",

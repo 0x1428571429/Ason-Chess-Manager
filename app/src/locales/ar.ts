@@ -382,6 +382,7 @@ export const ar: Record<Key, string> = {
   noteUnplayedSwiss: "المباريات غير الملعوبة وفق المادة 16.4.1 من FIDE C.07",
   noteUnplayedRoundRobin: "مباريات الانسحاب تُحتسب للمنافس الفعلي",
   noteUnrated: "غير المصنفين يُحتسبون {n}",
+  noteManual: "ترتيب حدده الحكم يدويًا: {n}",
   footerPage: "الصفحة {n} من {m}",
   // S13
   footerMade: "أُنشئ في",

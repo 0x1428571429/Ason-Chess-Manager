@@ -382,6 +382,7 @@ export const hi: Record<Key, string> = {
   noteUnplayedSwiss: "न खेली गई बाज़ियाँ FIDE C.07 अनुच्छेद 16.4.1 के अनुसार",
   noteUnplayedRoundRobin: "वॉकओवर बाज़ी असली प्रतिद्वंद्वी के साथ गिनी जाती है",
   noteUnrated: "बिना रेटिंग वाले {n} माने गए",
+  noteManual: "आर्बिटर द्वारा तय क्रम: {n}",
   footerPage: "पृष्ठ {n}/{m}",
   // S13
   footerMade: "निर्माण",

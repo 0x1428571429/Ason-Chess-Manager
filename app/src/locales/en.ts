@@ -380,6 +380,7 @@ export const en = {
   noteUnplayedSwiss: "unplayed games are counted as in FIDE C.07 article 16.4.1",
   noteUnplayedRoundRobin: "forfeited games count against the real opponent",
   noteUnrated: "unrated players count as {n}",
+  noteManual: "order given by the arbiter: {n}",
   footerPage: "Page {n} of {m}",
   // S13
   footerMade: "Generated",
