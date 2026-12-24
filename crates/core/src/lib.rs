@@ -6,12 +6,14 @@ use std::collections::BTreeMap;
 use op_pairing::{Color, Constraints, Float, Outcome, Round as Played, Strength};
 use serde::{Deserialize, Serialize};
 
+pub mod adjust;
 pub mod engine;
 pub mod exchange;
 mod byes;
 mod form;
 mod history;
 mod pinyin;
+pub mod prizes;
 mod split;
 pub mod pgn;
 mod publish;
@@ -135,9 +137,18 @@ pub struct Player {
     /// The arbiter's order among players still level; the lowest first.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub rank_correction: Option<i32>,
+    /// Players sharing a tag can be kept apart (siblings, one coach).
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub tags: Vec<String>,
+    /// Always plays at this table.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub fixed_board: Option<u32>,
     /// Points from a play-off.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub playoff_points: Option<f64>,
+    /// Takes no prize: an organizer, a guest, a prize already had.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub no_prize: bool,
 }
 
 impl Player {
@@ -270,6 +281,11 @@ pub struct Tournament {
     /// The rules the event was started under; empty before round 1.
     #[serde(skip_serializing_if = "String::is_empty")]
     pub pairing_rules: String,
+    /// What can be won, to be worked out; `info.prizes` is the organizer's text.
+    #[serde(skip_serializing_if = "prizes::PrizeTable::is_default")]
+    pub prize_table: prizes::PrizeTable,
+    /// Manual pairing, forbidden meetings and their record (S04).
+    pub desk: adjust::Desk,
 }
 
 /// One line of the arbiter's pairing checklist.
@@ -332,6 +348,17 @@ pub enum Error {
     BadReason,
     /// A full point for an absence under FIDE scoring.
     FideReason,
+    /// The change breaks a pairing rule (S04).
+    Illegal,
+    /// Such a change needs a reason.
+    NeedReason,
+    /// No such table number.
+    BadTable,
+    /// Only one allocated bye a round.
+    TwoByes,
+    /// A later round stands on this one.
+    LaterRounds,
+    SwissOnly,
 }
 
 impl Tournament {
@@ -444,12 +471,19 @@ impl Tournament {
     /// Starting numbers (C.04.2 article 2.2). Only before the first pairing:
     /// afterwards the rounds refer to the numbers.
     fn rank_players(&mut self) {
-        self.players.sort_by(|a, b| {
+        let mut order: Vec<(usize, Player)> = std::mem::take(&mut self.players).into_iter().enumerate().collect();
+        order.sort_by(|(_, a), (_, b)| {
             b.rating
                 .cmp(&a.rating)
                 .then_with(|| Player::title_place(&a.title).cmp(&Player::title_place(&b.title)))
                 .then_with(|| a.name.cmp(&b.name))
         });
+        let mut to = vec![0; order.len()];
+        for (new, (old, _)) in (1..).zip(&order) {
+            to[*old] = new;
+        }
+        self.players = order.into_iter().map(|p| p.1).collect();
+        self.desk.renumber(&to);
     }
 
     /// Changes a player's details. Before the first round the list is sorted
@@ -459,6 +493,8 @@ impl Tournament {
         if player.name.is_empty() {
             return Err(Error::EmptyName);
         }
+        // Set with the prize table, not with the player's details.
+        player.no_prize = self.player_mut(number)?.no_prize;
         *self.player_mut(number)? = player;
         if !self.started() {
             self.rank_players();
@@ -479,6 +515,10 @@ impl Tournament {
         }
         self.player_mut(number)?;
         self.players.remove(number as usize - 1);
+        let to: Vec<u32> = (1..=self.players.len() as u32 + 1)
+            .map(|n| if n == number { 0 } else { n - u32::from(n > number) })
+            .collect();
+        self.desk.renumber(&to);
         Ok(())
     }
 
@@ -530,9 +570,10 @@ impl Tournament {
         }
         let round = match self.system {
             System::RoundRobin => self.round_robin_round(),
-            System::Swiss => self.swiss_round()?,
+            System::Swiss => self.pair_around_presets()?,
         };
         self.rounds.push(round);
+        self.note_forbidding();
         Ok(())
     }
 
@@ -574,6 +615,7 @@ impl Tournament {
     pub fn delete_last_round(&mut self) {
         let round = self.paired();
         let Some(popped) = self.rounds.pop() else { return };
+        self.desk.forget_round(round);
         for bye in popped.byes {
             // A withdrawal and a late entry are derived from the player.
             if bye.source != Source::Arbiter || bye.kind == ByeType::Pairing {
@@ -643,19 +685,12 @@ impl Tournament {
     }
 
     /// What the engine is told besides the games played.
-    fn constraints(&self, absent: Vec<(u32, ByeKind)>) -> Constraints {
-        let mut clubs: BTreeMap<&str, Vec<u32>> = BTreeMap::new();
-        if self.protect_club {
-            for (player, number) in self.players.iter().zip(1..) {
-                if !player.club.is_empty() {
-                    clubs.entry(player.club.as_str()).or_default().push(number);
-                }
-            }
-        }
+    fn constraints(&self, absent: Vec<(u32, ByeKind)>, clubs: bool) -> Constraints {
+        let round = self.rounds.len() as u32 + 1;
         Constraints {
             absent,
-            forbidden: clubs.into_values().collect(),
-            acceleration: self.acceleration(self.rounds.len() as u32 + 1),
+            forbidden: self.forbidden_groups(round, clubs),
+            acceleration: self.acceleration(round),
             points: self.scoring.pairing(),
         }
     }
@@ -664,7 +699,7 @@ impl Tournament {
     /// whoever has to find out why. Players are numbers only.
     pub fn diagnostics(&self) -> String {
         let absent = (1..=self.players.len() as u32).filter_map(|n| self.absence(n)).map(|b| (b.player, self.bye_kind(b.kind))).collect();
-        let constraints = self.constraints(absent);
+        let constraints = self.constraints(absent, true);
         let history = self.histories();
         let first = if self.black_first { Color::Black } else { Color::White };
         let answer = match engine::pair_next(&history, &constraints, self.rounds_planned, first) {
@@ -674,16 +709,30 @@ impl Tournament {
         format!("{}### engine: {answer}\n", op_pairing::report(&history, &constraints, self.rounds_planned, first))
     }
 
-    fn swiss_round(&self) -> Result<Round, Error> {
+    /// The engine's round with `held` players left out, and whether the clubs
+    /// had to be let meet to find one.
+    fn swiss_round_without(&self, held: &[u32]) -> Result<(Round, bool), Error> {
         let numbers = 1..=self.players.len() as u32;
         let absent: Vec<Bye> = numbers.clone().filter_map(|n| self.absence(n)).collect();
-        if self.players.len() - absent.len() < 2 {
+        if held.is_empty() && self.players.len() - absent.len() < 2 {
             return Err(Error::TooFewPlayers);
         }
-        let constraints = self.constraints(absent.iter().map(|b| (b.player, self.bye_kind(b.kind))).collect());
+        let mut out: Vec<(u32, ByeKind)> = absent.iter().map(|b| (b.player, self.bye_kind(b.kind))).collect();
+        out.extend(held.iter().map(|&n| (n, ByeKind::Zero)));
+        if out.len() == self.players.len() {
+            return Ok((Round { byes: absent, ..Round::default() }, false));
+        }
+        let mut constraints = self.constraints(out, true);
         let history = self.histories();
         let first = if self.black_first { Color::Black } else { Color::White };
-        let pairs = engine::pair_next(&history, &constraints, self.rounds_planned, first)
+        let mut answer = engine::pair_next(&history, &constraints, self.rounds_planned, first);
+        let mut dropped = false;
+        if matches!(answer, Err(op_pairing::Error::NoValidPairing(_))) && !self.club_groups_in(self.rounds.len() as u32 + 1).is_empty() {
+            constraints = self.constraints(constraints.absent, false);
+            answer = engine::pair_next(&history, &constraints, self.rounds_planned, first);
+            dropped = answer.is_ok();
+        }
+        let pairs = answer
             .map_err(|error| match error {
                 op_pairing::Error::NoValidPairing(_) => Error::NoValidPairing,
                 // The engine refuses a field this large rather than run out of memory.
@@ -698,7 +747,7 @@ impl Tournament {
             }
         }
         round.byes.extend(absent);
-        Ok(round)
+        Ok((round, dropped))
     }
 
     /// Colour preferences and floats as the engine saw them when it paired the

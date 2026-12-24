@@ -14,6 +14,8 @@ async function harbour(rounds = 3, names = NAMES) {
   saved[0].players.forEach((player, i) => Object.assign(player, {
     name: names[i], federation: ['CHN', 'HUN', 'ESP'][i % 3], club: ['Harbour', 'Lighthouse'][i % 2], sex: i % 3 ? 'm' : 'f',
   }));
+  // A prize, so that the prize lists have something to say.
+  Object.assign(saved[0], { prizeTable: { prizes: [{ id: 1, category: 'overall', place: 1, amount: 100 }] } });
   Object.assign(saved[0], { tieBreaks: ['BH', 'SB', 'WIN', 'BPG', 'PS'].map((code) => ({ code, modifier: 'NONE' })) });
   return { ...made, saved: () => saved as object[] };
 }
@@ -52,7 +54,7 @@ test('T01 every list opens from the menu of lists, with its preview', async ({ p
   await page.getByRole('button', { name: '列表', exact: true }).click();
   const lists = center(page).getByLabel('列表', { exact: true });
   const values = await lists.locator('option').evaluateAll((all) => all.map((o) => (o as HTMLOptionElement).value));
-  expect(values).toHaveLength(19);
+  expect(values).toHaveLength(21);
   for (const value of values) {
     await lists.selectOption(value);
     await expect(sheet(page).locator(`section[data-list="${value}"]`).last()).toBeVisible();
@@ -182,20 +184,21 @@ test('T03 the columns chosen for a list are remembered for that list only', asyn
   await start(page, await harbour());
   await tab(page, '排名');
   await menu(page, '排名表');
-  const heads = () => sheet(page).locator('th').allTextContents();
+  // The preview's frame loads again after each change, so only a waiting check is safe.
+  const first = () => sheet(page).locator('th').first();
   await expect(sheet(page).locator('th').filter({ hasText: '协会' })).toHaveCount(1);
   await center(page).getByRole('button', { name: '列：选择…' }).click();
   await center(page).locator('li[data-column="federation"] input').uncheck();
   await center(page).locator('li[data-column="club"] input').check();
   await expect(sheet(page).locator('th').filter({ hasText: '俱乐部' })).toHaveCount(1);
   await center(page).locator('li[data-column="name"]').dragTo(center(page).locator('li[data-column="rank"]'));
-  await expect.poll(async () => (await heads())[0]).toBe('名称');
+  await expect(first()).toHaveText('名称');
   await expect(sheet(page).locator('th').filter({ hasText: '协会' })).toHaveCount(0);
   await center(page).getByRole('button', { name: '取消' }).click();
   await page.reload();
   await tab(page, '排名');
   await menu(page, '排名表');
-  await expect.poll(async () => (await heads())[0]).toBe('名称');
+  await expect(first()).toHaveText('名称');
   await expect(sheet(page).locator('th').filter({ hasText: '协会' })).toHaveCount(0);
   // Another list keeps its own.
   await center(page).getByLabel('列表', { exact: true }).selectOption('results');

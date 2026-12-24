@@ -27,10 +27,11 @@ pub(crate) fn pair_next(history: &[Vec<Round>], constraints: &Constraints, round
 impl Tournament {
     /// The engine's own words on why the next round cannot be paired, on one
     /// line and without the full stop; empty when it can.
+    /// The clubs are let meet first, so it is asked without them.
     pub fn engine_says(&self) -> String {
         let absent = (1..=self.players.len() as u32).filter_map(|n| self.absence(n)).map(|b| (b.player, self.bye_kind(b.kind))).collect();
         let first = if self.black_first { Color::Black } else { Color::White };
-        match pair_next(&self.histories(), &self.constraints(absent), self.rounds_planned, first) {
+        match pair_next(&self.histories(), &self.constraints(absent, false), self.rounds_planned, first) {
             Ok(_) => String::new(),
             Err(Error::NoValidPairing(said) | Error::Engine(said)) => {
                 let line = said.split_whitespace().collect::<Vec<_>>().join(" ");

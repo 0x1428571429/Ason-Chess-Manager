@@ -211,7 +211,7 @@ impl Tournament {
                 out.push('\n');
             }
         }
-        for group in self.club_groups() {
+        for group in self.forbidden_groups(through, true).into_iter().filter(|_| self.system == System::Swiss) {
             out.push_str("XXP");
             for number in group {
                 let _ = write!(out, " {number}");
@@ -220,16 +220,31 @@ impl Tournament {
         }
     }
 
-    fn club_groups(&self) -> Vec<Vec<u32>> {
-        let mut clubs: BTreeMap<&str, Vec<u32>> = BTreeMap::new();
-        if self.protect_club && self.system == System::Swiss {
-            for (number, player) in (1..).zip(&self.players) {
-                if !player.club.is_empty() {
-                    clubs.entry(&player.club).or_default().push(number);
+    /// Who may not meet, and up to which round, for record 260.
+    fn barred(&self) -> Vec<(u32, Vec<u32>)> {
+        if self.system != System::Swiss {
+            return Vec::new();
+        }
+        let all = self.rounds_planned;
+        let mut groups: Vec<(u32, Vec<u32>)> = self.desk.forbidden.iter().map(|p| (all, p.to_vec())).collect();
+        // A tag kept apart for the first rounds only shows up in the early ones.
+        let mut ends: Vec<u32> = self.desk.tag_rules.iter().map(|r| if r.rounds == 0 { all } else { r.rounds.min(all) }).collect();
+        ends.push(all);
+        ends.sort_unstable();
+        ends.dedup();
+        for &end in ends.iter().rev() {
+            for group in self.tag_groups(end) {
+                if !groups.iter().any(|g| g.1 == group) {
+                    groups.push((end, group));
                 }
             }
         }
-        clubs.into_values().filter(|g| g.len() > 1).collect()
+        let clubs = match self.desk.club_rounds() {
+            0 => all,
+            first => first.min(all),
+        };
+        groups.extend(self.club_groups_in(1).into_iter().map(|g| (clubs, g)));
+        groups
     }
 
     fn pab_halves(&self) -> u8 {
@@ -272,8 +287,8 @@ impl Tournament {
             first = last + 1;
         }
         self.write_future_byes(out);
-        for group in self.club_groups() {
-            let _ = write!(out, "260 {:>3} {:>3}", 1, self.rounds_planned);
+        for (last, group) in self.barred() {
+            let _ = write!(out, "260 {:>3} {last:>3}", 1);
             for number in group {
                 let _ = write!(out, " {number:>4}");
             }
@@ -336,6 +351,7 @@ impl Tournament {
                 let _ = writeln!(out, "### OP withdrawn {number} {from}");
             }
         }
+        self.write_desk(out);
     }
 
     fn write_players(&self, out: &mut String, filing: bool) {
@@ -811,6 +827,12 @@ fn read_rounds(t: &mut Tournament, records: &[Line]) -> Result<Vec<Round>, TrfEr
 fn apply_notes(t: &mut Tournament, notes: &[String]) {
     for note in notes {
         let Some((what, rest)) = note.strip_prefix("OP ").and_then(|n| n.split_once(' ')) else { continue };
+        if what == "desk" {
+            if let Ok(desk) = serde_json::from_str(rest) {
+                t.desk = desk;
+            }
+            continue;
+        }
         if what == "exception" {
             if let Ok(exception) = serde_json::from_str::<Exception>(rest) {
                 t.exceptions.push(exception);

@@ -23,7 +23,7 @@ async function made(names: string[], paired = 0, protect = false) {
   send('add_players', { index: 0, text: names.map((n, i) => `${n}, ${2000 - i}`).join('\n') });
   let saved = send<Record<string, unknown>[]>('save');
   if (protect) {
-    saved = saved.map((t) => ({ ...t, protectClub: true, players: (t.players as object[]).map((p) => ({ ...p, club: 'A' })) }));
+    saved = saved.map((t) => ({ ...t, desk: { forbidden: [[1, 2]] } }));
     send('load', { all: saved });
   }
   for (let i = 0; i < paired; i++) send('pair', { index: 0 });
@@ -122,7 +122,7 @@ test('S05 §4: a report is shown before it is taken in, then carried on', async 
 });
 
 test('S05-T08: when the engine finds no pairing, try again, pair by hand or keep its input', async ({ page }) => {
-  // Two players of one club that may not meet.
+  // Two players who are not to meet: a club alone is let go when nothing else pairs (S10 2.1).
   await open(page, await made(['Sample Ana', 'Sample Ben'], 0, true));
   await page.keyboard.press('F6');
   const failed = page.getByRole('alertdialog', { name: '引擎没能生成本轮配对' });

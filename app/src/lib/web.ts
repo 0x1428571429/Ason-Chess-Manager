@@ -80,5 +80,5 @@ export async function invoke<T>(command: string, args: Record<string, unknown> =
     return download(new Blob([text]), name) as T;
   }
   // A recorded result is stored with the `list` that follows it shortly.
-  return ask<T>({ [command]: args }, !['record_result', 'report', 'pgn_preview', 'pgn_view'].includes(command));
+  return ask<T>({ [command]: args }, !['record_result', 'report', 'pgn_preview', 'pgn_view', 'check_adjust', 'verify_round'].includes(command));
 }
