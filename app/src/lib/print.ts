@@ -159,7 +159,8 @@ export function words(t: Translate): Record<string, string> {
   for (const key of Object.keys(COLUMNS)) out[`col.${key}`] = columnName(t, key);
   for (const list of LISTS) out[`list.${list}`] = t(LIST_NAMES[list]);
   for (const { codes } of CODE_GROUPS) for (const code of codes) out[`tie.${code}`] = t(nameKey(code));
-  for (const modifier of ['C1', 'C2', 'M1', 'M2']) out[`modifier.${modifier}`] = t(`modifier${modifier}` as Key);
+  // On paper the cuts go by FIDE's own names (C.07), the same in every language.
+  Object.assign(out, { 'modifier.C1': 'Cut 1', 'modifier.C2': 'Cut 2', 'modifier.M1': 'Median 1', 'modifier.M2': 'Median 2' });
   const plain: Record<string, Key> = {
     white: 'white', black: 'black', 'letter.white': 'letterWhite', 'letter.black': 'letterBlack', yes: 'yesWord', no: 'noWord',
     'bye.pairing': 'bye', 'bye.short': 'bye', 'bye.full': 'byeFull', 'bye.half': 'byeHalf', 'bye.zero': 'byeZero',
@@ -195,6 +196,9 @@ const today = () => {
 export const catalog = async (index: number) =>
   JSON.parse((await invoke<Made>('report', { index, request: { items: [], date: today() }, format: 'catalog' })).text) as Catalog;
 
+/** Where Letter is the paper in the printer; elsewhere it is A4. */
+export const usualPaper = (locale: string): Layout['paper'] => (/[-_](US|CA|MX|PH)\b/i.test(locale) ? 'Letter' : '');
+
 /** The clock the time was read from: "UTC+4", "UTC-3:30". */
 export function zone(when: Date) {
   const minutes = -when.getTimezoneOffset();
@@ -221,7 +225,7 @@ export async function make(index: number, tournament: Tournament, t: Translate, 
   const full = items.map((item) => ({
     list: item.list, round: item.round ?? 0, group: item.group ?? '',
     columns: item.columns ?? columnsFor(item.list), layout: item.layout ?? layoutFor(item.list),
-  }));
+  })).map((item) => ({ ...item, layout: { ...item.layout, paper: item.layout.paper || usualPaper(navigator.language) } }));
   const qrText = items.map((item) => templateFor(item.list).qrText).find(Boolean);
   return invoke<Made>('report', {
     index, format,

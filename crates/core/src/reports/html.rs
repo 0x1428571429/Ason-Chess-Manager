@@ -374,7 +374,7 @@ const LOOK: &str = "\
 .osm-report .note{font-size:.9em}\
 .osm-report .sign{display:flex;margin-top:1em}\
 .osm-report .sign div{flex:1;white-space:nowrap}\
-.osm-report .sign span{display:inline-block;width:45mm;max-width:70%;border-bottom:.3mm solid #000;margin-inline-start:2mm}\
+.osm-report .sign span{display:inline-block;width:45mm;max-width:75%;border-bottom:.3mm solid #000;margin-inline-start:2mm}\
 .osm-report .meta{display:flex;justify-content:space-between;gap:4mm;font-size:.85em;color:#555;margin-top:1mm}\
 .osm-report .cards{flex:1;min-height:0;display:grid;gap:4mm}\
 .osm-report .cards.per1{grid-template:100%/100%}\
