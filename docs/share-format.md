@@ -1,4 +1,4 @@
-# `open-pairing.share`, version 1
+# `open-pairing.share`, version 2
 
 While sharing on the local network is switched on, the app serves:
 
@@ -12,7 +12,7 @@ password: anyone on the same network can read it, nobody can write.
 ## Fields
 
 - `format`: `"open-pairing.share"`
-- `version`: `1`. New fields may be added within a version; removing or changing
+- `version`: `2`. New fields may be added within a version; removing or changing
   one raises the number.
 - `name`, `roundsPlanned`
 - `info`: `organizer`, `city`, `federation`, `startDate`, `endDate`,
@@ -25,6 +25,10 @@ password: anyone on the same network can read it, nobody can write.
   `full`, `half`, `zero`)
 - `standings[]`: `rank`, `number`, `points`, `values[]` in the order of
   `tieBreaks[]`
+- `tieBreaks[]`: the tie-breaks applied, as FIDE C.07 writes them (`BH-C1`,
+  `SB`, `DE`)
+
+Version 1 named tie-breaks in words (`buchholzCut1`).
 
 Birth dates, sex and club are never published.
 

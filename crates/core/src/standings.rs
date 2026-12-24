@@ -243,7 +243,20 @@ impl Scoring {
             },
             Played::Bye(ByeKind::Pairing | ByeKind::Full) => self.win,
             Played::Bye(ByeKind::Half | ByeKind::PairingDraw) => self.draw,
-            Played::Bye(ByeKind::Zero | ByeKind::PairingLoss) => self.loss,
+            Played::Bye(ByeKind::PairingLoss) => self.loss,
+            Played::Bye(ByeKind::Zero) => 0,
+        }
+    }
+
+    /// The same system for the pairing engine, which groups players by it.
+    pub(crate) fn pairing(&self) -> op_pairing::Points {
+        let (win, draw, loss) = (u32::from(self.win), u32::from(self.draw), u32::from(self.loss));
+        op_pairing::Points {
+            win,
+            draw,
+            loss,
+            forfeit_win: self.forfeit_win.map_or(win, u32::from),
+            forfeit_loss: self.forfeit_loss.map_or(loss, u32::from),
         }
     }
 
@@ -265,6 +278,9 @@ pub struct Ranking {
     /// The rating an unrated opponent counts as. Without one the rating
     /// tie-breaks are dropped while anyone is unrated (article 10).
     pub unrated: Option<u32>,
+    /// The organizer emptied the list. Without this an empty list means the
+    /// defaults of the system, as in files from before the list could be set.
+    pub no_tie_breaks: bool,
 }
 
 /// The order drawn for players the tie-breaks left level.
@@ -272,6 +288,9 @@ pub struct Ranking {
 pub struct Lots {
     /// When, in milliseconds since 1970, as the caller's clock had it.
     pub at: u64,
+    /// How many rounds had all their results: the table that was drawn for.
+    #[serde(default)]
+    pub round: u32,
     pub groups: Vec<Vec<u32>>,
 }
 
@@ -312,6 +331,7 @@ impl Tournament {
     pub fn chosen_tie_breaks(&self) -> Vec<TieBreakSpec> {
         use Code::*;
         match (&self.tie_breaks[..], self.system) {
+            ([], _) if self.ranking.no_tie_breaks => Vec::new(),
             ([], System::Swiss) => vec![
                 TieBreakSpec::with(BH, Modifier::C1),
                 TieBreakSpec::new(BH),
@@ -436,7 +456,11 @@ impl Tournament {
                 group.swap(k, next(k + 1));
             }
         }
-        self.lots = Some(Lots { at, groups });
+        self.lots = Some(Lots { at, round: self.finished_rounds(), groups });
+    }
+
+    fn finished_rounds(&self) -> u32 {
+        self.rounds.iter().take_while(|r| r.boards.iter().all(|b| b.result.is_some())).count() as u32
     }
 
     pub fn undo_lots(&mut self) {
@@ -884,8 +908,9 @@ impl<'a> Table<'a> {
             let first = ranked.len() as u32 + 1;
             let mut tied = group.len() > 1;
             if tied && !tournament.ranking.shared_places {
-                let drawn = tournament.lots.as_ref().and_then(|lots| {
-                    lots.groups.iter().find(|g| group.iter().all(|s| g.contains(&s.number)))
+                // A lot holds for the players and the round it was drawn for.
+                let drawn = tournament.lots.as_ref().filter(|lots| lots.round == tournament.finished_rounds()).and_then(|lots| {
+                    lots.groups.iter().find(|g| g.len() == group.len() && group.iter().all(|s| g.contains(&s.number)))
                 });
                 if let Some(drawn) = drawn {
                     group.sort_by_key(|s| drawn.iter().position(|&n| n == s.number));

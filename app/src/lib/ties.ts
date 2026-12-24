@@ -1,8 +1,10 @@
-import type { Code, Modifier, Scoring, System, TieBreak } from './api';
+import type { Code, Modifier, Scoring, System, TieBreak, Tournament } from './api';
 import { points } from './api';
 import type { Key, Translate } from './i18n';
 
 export const MAX_TIE_BREAKS = 10;
+/** The list as the organizer ordered it, those that cannot be computed included. */
+export const chosenTies = (t: Tournament) => (t.tieBreaks.length || t.ranking.noTieBreaks ? t.tieBreaks : t.tieBreakList.concat(t.droppedTieBreaks));
 const ROUND_ROBIN_HIDES: Code[] = ['BH', 'AOB', 'FB'];
 export const offered = (code: Code, system: System) => (system === 'roundRobin' ? !ROUND_ROBIN_HIDES.includes(code) : code !== 'KS');
 

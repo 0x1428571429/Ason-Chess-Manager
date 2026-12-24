@@ -59,6 +59,9 @@ test('T09: with someone unrated the rating columns are left out, with the reason
   await expect(page.locator('th.dropped')).toHaveText('ARO');
   await expect(page.locator('th.dropped')).toHaveAttribute('title', '有棋手没有等级分，未计算');
   await expect(page.getByText('有棋手没有等级分，未计算：ARO')).toBeVisible();
+  // The settings keep the organizer’s order, the one left out included.
+  await tab(page, '设置');
+  await expect(chosen(page)).toHaveText(['ARO', 'BH']);
 });
 
 test('T12: a tie-break value opens into its rounds', async ({ page }) => {

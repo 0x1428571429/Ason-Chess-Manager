@@ -25,6 +25,7 @@ export function PlayerForm({ t, number, tournament, onSave, onClose, onAbsences 
       ...player,
       name: text('name'), title: text('title'), federation: text('federation'), club: text('club'),
       birth: text('birth'), sex: text('sex'), rating: whole('rating'), fideId: whole('fideId'),
+      rankCorrection: whole('rankCorrection'), playoffPoints: whole('playoffPoints'),
     });
   };
   return (
@@ -36,6 +37,8 @@ export function PlayerForm({ t, number, tournament, onSave, onClose, onAbsences 
             {...(field === 'rating' || field === 'fideId' ? { type: 'number', min: 0 } : {})} />
         </label>
       ))}
+      <label>{t('tieMANUAL')}<input name="rankCorrection" type="number" step={1} defaultValue={player.rankCorrection ?? ''} /></label>
+      <label>{t('tiePLAYOFF')}<input name="playoffPoints" type="number" step={0.5} min={0} defaultValue={player.playoffPoints ?? ''} /></label>
       <div className="toolbar">
         <Btn type="submit" variant="primary">{t('save')}</Btn>
         <Btn type="button" onClick={onClose}>{t('cancel')}</Btn>

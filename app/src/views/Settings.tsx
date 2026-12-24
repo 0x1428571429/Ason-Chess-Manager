@@ -1,5 +1,5 @@
 import { points, type ByeRules, type Scoring, type Tournament } from '../lib/api';
-import { isFide, presetOf, sameList, SCORINGS } from '../lib/ties';
+import { isFide, presetOf, sameList, SCORINGS, chosenTies } from '../lib/ties';
 import { TieBreaks } from './TieBreaks';
 import { Translated, type Asked } from '../components/Ask';
 import type { Key, Translate } from '../lib/i18n';
@@ -85,7 +85,7 @@ function ScoringSettings({ t, value, onChange }: { t: Translate; value: Scoring;
 
 export function Settings({ t, index, tournament, run, exportFile, onDelete }: ViewProps & { onDelete: () => void }) {
   const [question, setQuestion] = useState<Question>();
-  const [ties, setTies] = useState(tournament.tieBreakList.concat(tournament.droppedTieBreaks));
+  const [ties, setTies] = useState(chosenTies(tournament));
   const [scoring, setScoring] = useState(tournament.scoring);
   const [asked, setAsked] = useState<Asked>();
   const cancel = (cancelled: boolean) => void run('set_cancelled', { index, cancelled });
@@ -97,14 +97,17 @@ export function Settings({ t, index, tournament, run, exportFile, onDelete }: Vi
   const save = async (form: HTMLFormElement) => {
     const data = new FormData(form);
     const text = (key: string) => String(data.get(key) ?? '');
-    const shown = tournament.tieBreakList.concat(tournament.droppedTieBreaks);
+    const shown = chosenTies(tournament);
     const tiesChanged = !sameList(ties, shown);
     const scoringChanged = JSON.stringify(scoring) !== JSON.stringify(tournament.scoring);
     const played = tournament.rounds.some((r) => r.boards.some((b) => b.result !== null));
     if (tiesChanged && played && !await confirmed('tieChangeWarning')) return;
     if (scoringChanged && tournament.rounds.length && !await confirmed('scoringChangeWarning')) return;
-    const ranking = { sharedPlaces: text('levelPlayers') === 'shared', unrated: text('unrated') === 'value' ? Number(text('unratedValue') || 1000) : null };
-    if (scoringChanged || JSON.stringify(ranking) !== JSON.stringify(tournament.ranking)) {
+    const ranking = {
+      sharedPlaces: text('levelPlayers') === 'shared', unrated: text('unrated') === 'value' ? Number(text('unratedValue') || 1000) : null,
+      noTieBreaks: tiesChanged ? ties.length === 0 : !!tournament.ranking.noTieBreaks,
+    };
+    if (scoringChanged || ranking.sharedPlaces !== tournament.ranking.sharedPlaces || ranking.unrated !== tournament.ranking.unrated || ranking.noTieBreaks !== !!tournament.ranking.noTieBreaks) {
       if (!await run('set_ranking', { index, scoring, ranking })) return;
     }
     if (text('name') !== tournament.name && !await run('rename_tournament', { index, name: text('name') })) return;

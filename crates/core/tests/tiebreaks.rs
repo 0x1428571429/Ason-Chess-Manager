@@ -380,3 +380,47 @@ fn t14_two_thousand_players_over_eleven_rounds() {
         assert!(taken.as_millis() <= 200, "{taken:?}");
     }
 }
+
+#[test]
+fn t11_lots_drawn_later_leave_earlier_tables_alone() {
+    let mut t = event(8, 3, &[WIN]);
+    round(&mut t, &[(1, 5, W), (2, 6, W), (3, 7, W), (4, 8, W)], &[]);
+    let after_1 = t.standings();
+    round(&mut t, &[(1, 2, D), (3, 4, D), (5, 6, D), (7, 8, D)], &[]);
+    t.draw_lots(1, 42);
+    assert!(t.standings().iter().all(|s| !s.tied));
+    assert_eq!(t.standings_after(1), after_1);
+    // A result changed afterwards: the groups are others, and no lot covers them.
+    t.rounds[1].boards[0].result = Some(W);
+    assert!(t.standings().iter().any(|s| s.tied));
+}
+
+#[test]
+fn an_emptied_list_is_not_the_default_one() {
+    let mut t = event(4, 1, &[]);
+    assert!(!t.tie_break_list().is_empty());
+    t.ranking.no_tie_breaks = true;
+    assert!(t.tie_break_list().is_empty());
+}
+
+/// S03 2.1: the engine groups players by the points the event gives.
+#[test]
+fn pairing_follows_the_point_system() {
+    let mut t = event(8, 5, &[WIN]);
+    // After two rounds players 3 and 4 have two draws; 1, 2 and 5 a win and a
+    // loss. Level under 1/½/0, not under 3/1/0 (2 points against 3).
+    round(&mut t, &[(1, 5, W), (6, 2, W), (3, 7, D), (8, 4, D)], &[]);
+    round(&mut t, &[(5, 8, W), (2, 7, W), (4, 3, D), (1, 6, L)], &[]);
+    let pairs = |scoring: Scoring| {
+        let mut t = t.clone();
+        t.scoring = scoring;
+        t.pair_next_round().unwrap();
+        t.rounds[2].boards.iter().map(|b| (b.white.min(b.black), b.white.max(b.black))).collect::<Vec<_>>()
+    };
+    let fide = pairs(Scoring::default());
+    let football = pairs(Scoring { win: 6, draw: 2, loss: 0, forfeit_win: None, forfeit_loss: None });
+    assert_ne!(fide, football);
+    let drew_twice_meets_won_once = |&(a, b): &(u32, u32)| [3, 4].contains(&a) && [1, 2, 5].contains(&b) || [1, 2].contains(&a) && [3, 4].contains(&b);
+    assert!(fide.iter().any(drew_twice_meets_won_once), "{fide:?}");
+    assert!(!football.iter().any(drew_twice_meets_won_once), "{football:?}");
+}

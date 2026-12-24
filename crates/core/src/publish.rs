@@ -22,7 +22,7 @@ impl Tournament {
     pub fn published(&self) -> Value {
         json!({
             "format": "open-pairing.share",
-            "version": 1,
+            "version": 2,
             "name": self.name,
             "info": {
                 "organizer": self.info.organizer, "city": self.info.city, "federation": self.info.federation,
@@ -36,7 +36,7 @@ impl Tournament {
             })).collect::<Vec<_>>(),
             "rounds": self.rounds,
             "standings": self.standings(),
-            "tieBreaks": self.tie_break_list(),
+            "tieBreaks": self.tie_break_list().iter().map(|s| s.label()).collect::<Vec<_>>(),
         })
     }
 

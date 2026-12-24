@@ -2023,8 +2023,8 @@ dependencies = [
 
 [[package]]
 name = "open-pairing-engine"
-version = "0.3.0"
-source = "git+https://github.com/0x1428571429/open-pairing-engine?tag=v0.3.0#70aada51ff230a5562e58f978b724a58d361bc8a"
+version = "0.4.1"
+source = "git+https://github.com/0x1428571429/open-pairing-engine?tag=v0.4.1#a18e5bcffb0fb1be0acfaa66e962a181773c3081"
 
 [[package]]
 name = "option-ext"

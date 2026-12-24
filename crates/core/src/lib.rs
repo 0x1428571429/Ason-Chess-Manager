@@ -570,8 +570,10 @@ impl Tournament {
             return Vec::new();
         }
         let accelerated = self.rounds_planned.div_ceil(2);
+        // A whole virtual point is worth a win, a half one half of that (C.04.7).
+        let win = u32::from(self.scoring.win);
         let points: Vec<u32> = (1..=through)
-            .map(|r| if r <= accelerated.div_ceil(2) { 2 } else if r <= accelerated { 1 } else { 0 })
+            .map(|r| if r <= accelerated.div_ceil(2) { win } else if r <= accelerated { win / 2 } else { 0 })
             .collect();
         let group = self.accelerated_group as usize;
         (0..self.players.len()).map(|i| if i < group { points.clone() } else { Vec::new() }).collect()
@@ -595,6 +597,7 @@ impl Tournament {
             absent: absent.iter().map(|b| (b.player, self.bye_kind(b.kind))).collect(),
             forbidden: clubs.into_values().collect(),
             acceleration: self.acceleration(self.rounds.len() as u32 + 1),
+            points: self.scoring.pairing(),
         };
         let history = self.histories();
         let first = if self.black_first { Color::Black } else { Color::White };
@@ -623,7 +626,7 @@ impl Tournament {
         let finished = self.rounds.iter().take_while(|r| !open(r)).count();
         let mut before = self.clone();
         before.rounds.truncate(finished);
-        op_pairing::player_states(&before.histories(), self.rounds_planned, self.acceleration(self.rounds.len() as u32 + 1))
+        op_pairing::player_states(&before.histories(), self.rounds_planned, self.acceleration(self.rounds.len() as u32 + 1), self.scoring.pairing())
             .into_iter()
             .map(|s| Check {
                 preference: match s.preference {

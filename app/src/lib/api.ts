@@ -19,11 +19,11 @@ export type Modifier = 'NONE' | 'C1' | 'C2' | 'M1' | 'M2';
 export interface TieBreak { code: Code; modifier: Modifier; reverse?: boolean; forfeits?: boolean; limit?: number }
 /** In half points. */
 export interface Scoring { win: number; draw: number; loss: number; forfeitWin: number | null; forfeitLoss: number | null }
-export interface Ranking { sharedPlaces: boolean; unrated: number | null }
+export interface Ranking { noTieBreaks?: boolean; sharedPlaces: boolean; unrated: number | null }
 export interface Detail { round: number; opponent: number | null; base: number; value: number; cut: boolean; rule: string | null }
 export interface Player {
   name: string; rating: number | null; fideId: number | null; title: string; federation: string;
-  birth: string; sex: string; club: string; contact: string; withdrawnFromRound?: number; enteredAtRound?: number; rrWithdrawalCounts?: boolean; requested: Record<string, ByeType>; answers: Record<string, string>; paid: boolean; present: boolean; reference: string;
+  birth: string; sex: string; club: string; contact: string; rankCorrection?: number | null; playoffPoints?: number | null; withdrawnFromRound?: number; enteredAtRound?: number; rrWithdrawalCounts?: boolean; requested: Record<string, ByeType>; answers: Record<string, string>; paid: boolean; present: boolean; reference: string;
 }
 export type Need = 'hidden' | 'optional' | 'required';
 /** The same names and defaults as `op_core::FIELDS`. */

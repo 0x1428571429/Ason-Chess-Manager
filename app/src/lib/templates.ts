@@ -1,5 +1,6 @@
 import { invoke, type CardStyle, type Form, type Info, type System, type TieBreak, type Tournament } from './api';
 import { drawCard } from './card';
+import { PRESETS } from './ties';
 import { LANGUAGES, translator, type Key, type Language } from './i18n';
 
 /** Everything about a tournament that the next one of its kind repeats: no
@@ -83,7 +84,9 @@ export async function createFrom(template: Template, name: string, language: Lan
   const { info } = described(template, name);
   await invoke('set_options', {
     index, info, rounds: template.rounds, cycles: template.cycles, protectClub: template.protectClub,
-    accelerated: template.accelerated, tieBreaks: template.tieBreaks, rateSpecial: false,
+    accelerated: template.accelerated, rateSpecial: false,
+    // A new event starts with the recommended list for its system.
+    tieBreaks: template.tieBreaks.length ? template.tieBreaks : PRESETS.find((p) => p.system === template.system)!.list,
   });
   const card = { ...template.card, svg: drawCard(template.card, { ...all[index], info }, translator(language)('heading'), '', LANGUAGES[language].rtl) };
   return invoke<Tournament[]>('set_form', { index, form: template.form, card });
