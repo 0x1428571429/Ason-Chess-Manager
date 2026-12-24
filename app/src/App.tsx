@@ -55,7 +55,7 @@ export function App() {
   // Whether the shared address takes registrations; kept here across sections.
   const [registering, setRegistering] = useState(false);
   // The result entry window, and where it was asked to open.
-  const [entering, setEntering] = useState<{ start?: { round: number; missing: boolean } }>();
+  const [entering, setEntering] = useState<{ start?: { round: number; missing: boolean; board?: number } }>();
   const [gate, setGate] = useState<Gate>();
   /** The players a finding was about, listed alone. */
   const [only, setOnly] = useState<number[]>();
@@ -164,7 +164,7 @@ export function App() {
     else await proceed();
   }, [tournament, index, proceed]);
 
-  const enterResults = useCallback((start?: { round: number; missing: boolean }) => {
+  const enterResults = useCallback((start?: { round: number; missing: boolean; board?: number }) => {
     if (!tournament?.rounds.length) { setError('noRoundsYet'); return; }
     setError('');
     setEntering({ start });
@@ -386,7 +386,7 @@ export function App() {
                   .then((path) => { putOut(); setNotice({ key: 'saved', path }); setError(''); }, (e) => setError(String(e)));
                 if (tab === 'players') return <Players key={index} {...props} only={only} onAll={() => setOnly(undefined)} onAbsences={(number) => setAbsent({ number })} />;
                 if (tab === 'pairings') return <Rounds key={`${index}-${tournament.rounds.length}-${byHand}`} byHand={byHand > 0} {...props} onPair={() => void pair()} onForbid={() => setTab('settings')} onEnter={(round) => enterResults({ round, missing: false })} onPrint={openCenter} />;
-                if (tab === 'standings') return <Standings key={index} {...props} language={language} onSettings={() => setTab('settings')} onPrint={openCenter} onCsv={csv} />;
+                if (tab === 'standings') return <Standings key={index} {...props} language={language} onSettings={() => setTab('settings')} onPrint={openCenter} onCsv={csv} onGame={(round, board) => enterResults({ round: round - 1, missing: false, board })} />;
                 if (tab === 'invite') return <Invite key={index} {...props} {...{ language }} />;
                 if (tab === 'settings') return <Settings key={`${index}-${tournament.name}`} {...props} onDelete={() => void remove()} onImport={openFile} />;
                 return <ScreenSettings {...props} {...{ registering, setRegistering }} />;

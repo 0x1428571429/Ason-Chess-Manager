@@ -20,13 +20,14 @@ export async function event(rounds = 1, players = 10, planned = Math.max(5, roun
     }
   }
   return {
+    send,
     set: (round: number, board: number, result: GameResult) => send('set_result', { index: 0, round: round - 1, board: board - 1, result }),
     saved: () => send<object[]>('save'),
   };
 }
 
 /** Opens the app on that event, on its pairings. */
-export async function open(page: Page, made: Awaited<ReturnType<typeof event>>, stored: Record<string, string> = {}) {
+export async function open(page: Page, made: Pick<Awaited<ReturnType<typeof event>>, 'set' | 'saved'>, stored: Record<string, string> = {}) {
   await page.addInitScript(([all, more]) => {
     // Once: a reload keeps what has been entered since.
     if (sessionStorage.getItem('open-pairing-demo-zh')) return;

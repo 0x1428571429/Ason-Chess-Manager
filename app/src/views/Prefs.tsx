@@ -7,7 +7,7 @@ interface Props { t: Translate; onChange: () => void }
 /** The app's own settings, apart from any one tournament's. */
 export function Prefs({ t, onChange }: Props) {
   const [chosen, setChosen] = useState(() => ({ language: preference('language'), materials: preference('materials'), screenLanguage: preference('screenLanguage') }));
-  const rows: [Exclude<Preference, 'jumpToMissing' | 'keyHint' | 'requireCheck' | 'showChecks' | 'confirmOverwrite'>, 'interfaceLanguage' | 'materialsLanguage' | 'screenLanguage', 'followSystem' | 'followApp'][] = [
+  const rows: [Exclude<Preference, 'jumpToMissing' | 'keyHint' | 'requireCheck' | 'showChecks' | 'crossNumbers' | 'crossColours' | 'confirmOverwrite'>, 'interfaceLanguage' | 'materialsLanguage' | 'screenLanguage', 'followSystem' | 'followApp'][] = [
     ['language', 'interfaceLanguage', 'followSystem'],
     ['materials', 'materialsLanguage', 'followApp'],
     ['screenLanguage', 'screenLanguage', 'followApp'],

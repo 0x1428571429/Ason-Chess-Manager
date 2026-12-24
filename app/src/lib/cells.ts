@@ -26,3 +26,18 @@ export function cells(tournament: Tournament): Cell[][] {
   });
   return table;
 }
+
+/** A round of a Swiss as chess-results writes it: `12w1`, and `-1`, `h½` or
+ *  `z0` for a round without a game. A forfeit is `+` or `-` alone. */
+export function crossText(c: Cell, opponent: number, tournament: Tournament, letters = { w: 'w', b: 'b' }): string {
+  if (c.opponent !== null) {
+    if (c.score === '+') return '+';
+    if (c.score === '−') return '-';
+    return `${opponent}${letters[c.color as 'w' | 'b']}${c.score}`;
+  }
+  if (c.bye === 'pairing') return `-${{ win: '1', draw: '½', loss: '0' }[tournament.byeRules.pabPoints]}`;
+  return { full: 'f1', half: 'h½', zero: 'z0' }[c.bye!];
+}
+
+/** A game of a round robin; struck out of the table when a player was. */
+export const robinText = (score: string, struck: boolean) => (struck ? `(${score || '·'})` : score || '·');

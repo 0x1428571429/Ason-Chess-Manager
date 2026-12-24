@@ -37,7 +37,7 @@ function opening(t: Tournament, round: number, missing: boolean, pending: Model[
 }
 
 type Props = {
-  t: Translate; index: number; tournament: Tournament; start?: { round: number; missing: boolean };
+  t: Translate; index: number; tournament: Tournament; start?: { round: number; missing: boolean; board?: number };
   onData: (all: Tournament[]) => void; onClose: (next?: 'standings' | 'pair') => void;
   /** Pairs with this window left open; `blocked` while something is asked over it. */
   onPair: () => void; blocked: boolean;
@@ -47,7 +47,7 @@ export function Entry({ t, index, tournament, start, onData, onClose, onPair, bl
   const [model, setModel] = useState<Model>(() => {
     const round = start?.round ?? tournament.rounds.length - 1;
     const missing = start?.missing ?? false;
-    return { round, missing, pending: {}, focus: opening(tournament, round, missing, {}) };
+    return { round, missing, pending: {}, focus: start?.board ?? opening(tournament, round, missing, {}) };
   });
   const [ask, setAsk] = useState<{ round: number; run: () => void } | null>(null);
   const [failed, setFailed] = useState('');

@@ -171,7 +171,7 @@ impl Cell {
         Cell::Text(text.into())
     }
     pub(crate) fn number(n: impl Into<f64>) -> Cell {
-        Cell::Number(n.into())
+        Cell::Number(n.into() + 0.0)
     }
     pub(crate) fn optional(n: Option<u32>) -> Cell {
         n.map_or(Cell::Text(String::new()), Cell::number)

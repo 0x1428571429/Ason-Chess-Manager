@@ -49,7 +49,7 @@ function Explain({ t, tournament, index, number, tie, rounds, onClose }: {
   );
 }
 
-export function Standings({ t, index, tournament, run, exportFile, onPrint, onCsv, language, onSettings, fail }: ViewProps & { onPrint: (list: List, round?: number) => void; onCsv: () => void; language: Language; onSettings: () => void }) {
+export function Standings({ t, index, tournament, run, exportFile, onPrint, onCsv, language, onSettings, onGame, fail }: ViewProps & { onGame: (round: number, board: number) => void; onPrint: (list: List, round?: number) => void; onCsv: () => void; language: Language; onSettings: () => void }) {
   const finished = tournament.rounds.filter((r) => r.boards.every((b) => b.result !== null)).length;
   const entered = tournament.rounds.at(-1)?.boards.filter((b) => b.result !== null).length ?? 0;
   const provisional = tournament.rounds.length > finished && entered > 0;
@@ -86,7 +86,7 @@ export function Standings({ t, index, tournament, run, exportFile, onPrint, onCs
     </select>
   ) : <span className="hint">{t('noFinishedRound')}</span>;
   if (prized) return <section><PrizeList {...{ t, index, tournament, language, after, rounds, toggle, onPrint, onSettings, fail }} /></section>;
-  if (crossed) return <section><CrossTable t={t} tournament={tournament} toggle={toggle} onPrint={() => onPrint('crossTable')} /></section>;
+  if (crossed) return <section><CrossTable {...{ t, tournament, language, toggle, rounds, after, onGame }} ranking={rows} onPrint={() => onPrint('crossTable', after)} /></section>;
 
   const tied = rows === tournament.standings && !waiting ? rows.filter((r) => r.tied) : [];
   const groups = new Set(tied.map((r) => [r.points, ...r.values].join('/'))).size;

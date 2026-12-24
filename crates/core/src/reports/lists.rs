@@ -1,7 +1,7 @@
 //! What each list says.
 
 use super::{Cell, Column, Group, Item, List, Request, Table};
-use crate::{ByeType, Code, GameResult, Player, Round, Standing, System, TieBreakSpec, Tournament};
+use crate::{ByeType, Code, GameResult, Player, Round, Score, Standing, System, TieBreakSpec, Tournament};
 
 /// Columns that need data the program does not keep yet. They are offered
 /// nowhere; a template that names one is told so.
@@ -30,8 +30,8 @@ pub fn columns(list: List) -> (Vec<&'static str>, Vec<&'static str>) {
             vec!["rank", "number", "title", "name", "federation", "rating", "points", "ties"],
         ),
         List::CrossTable => (
-            vec!["rank", "title", "name", "federation", "rating", "rounds", "points", "ties", "club", "sex", "ageGroup", "bonus", "opponentAverage", "performance"],
-            vec!["rank", "name", "rating", "rounds", "points"],
+            vec!["rank", "number", "title", "name", "federation", "rating", "rounds", "points", "ties", "club", "sex", "ageGroup", "bonus", "opponentAverage", "performance"],
+            vec!["rank", "number", "name", "rating", "rounds", "points", "ties"],
         ),
         List::PlayerCards => (
             vec!["round", "board", "colour", "opponentNumber", "opponent", "opponentRating", "result", "total"],
@@ -556,7 +556,7 @@ fn cross(c: &Context, mut table: Table) -> Table {
         if col.key == "rounds" {
             let count = if robin { c.t.players.len() as u32 } else { c.round };
             for n in 1..=count {
-                let label = if robin { n.to_string() } else { format!("R{n}") };
+                let label = n.to_string();
                 table.columns.push(Column { key: format!("round{n}"), label, numeric: false });
             }
         } else {
@@ -579,21 +579,34 @@ fn cross(c: &Context, mut table: Table) -> Table {
             let white = b.white == number;
             if white || b.black == number {
                 let other = if white { b.black } else { b.white };
+                // As chess-results writes it, in every language: `12w1`, and a
+                // forfeit alone.
+                let score = match b.result {
+                    None => "",
+                    Some(GameResult::Adjourned) => "*",
+                    Some(r) => side(r, white),
+                };
+                if score == "+" || score == "-" {
+                    return score.into();
+                }
                 // An opponent outside the group asked for keeps a number.
                 let name = match line[other as usize - 1] {
                     0 => format!("#{other}"),
                     n => n.to_string(),
                 };
-                let colour = c.r.word(if white { "letter.white" } else { "letter.black" });
-                return format!("{name}{colour} {}", b.result.map_or("", |r| side(r, white)));
+                return format!("{name}{}{score}", if white { "w" } else { "b" });
             }
         }
         round.byes.iter().find(|b| b.player == number).map_or(String::new(), |bye| match bye.kind {
-            ByeType::Pairing => c.r.word("bye.short"),
-            ByeType::Full => "+".into(),
-            ByeType::Half => "½".into(),
-            ByeType::Zero => "−".into(),
-        })
+            ByeType::Pairing => match c.t.bye_rules.pab_points {
+                Score::Win => "-1",
+                Score::Draw => "-½",
+                Score::Loss => "-0",
+            },
+            ByeType::Full => "f1",
+            ByeType::Half => "h½",
+            ByeType::Zero => "z0",
+        }.into())
     };
     for (i, &number) in numbers.iter().enumerate() {
         let row = rows.iter().find(|(_, row)| row.number == number);

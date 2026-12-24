@@ -165,6 +165,19 @@ section h2.print-only { display: none; }
 .ratings { margin-bottom: 8px; }
 .ratings table { margin-bottom: 12px; }
 .wide { overflow-x: auto; }
+/* A hidden overflow of the table itself would keep the names from staying put. */
+table.cross { overflow: visible; }
+.wide.long { max-height: calc(100vh - 220px); overflow-y: auto; }
+.wide.long th { position: sticky; top: 0; z-index: 2; background: var(--background); }
+.wide.long th.held-column { z-index: 3; }
+.wide.long tbody tr:not([aria-hidden]) { height: 41px; }
+.cross .held-column { position: sticky; inset-inline-start: 0; z-index: 1; background: var(--background); }
+.cross td.self { color: var(--muted); background: color-mix(in srgb, var(--foreground) 10%, transparent); }
+.cross button.game-cell { text-decoration: none; }
+.cross button.game-cell:hover { text-decoration: underline; }
+.halves { display: inline-grid; }
+.halves > span { min-height: 18px; }
+.halves > span + span { border-top: 1px solid var(--separator); }
 .editor { margin-bottom: 16px; }
 .shared { display: flex; align-items: center; gap: 1rem; }
 .shared img { width: 180px; height: 180px; background: #fff; border-radius: 12px; }

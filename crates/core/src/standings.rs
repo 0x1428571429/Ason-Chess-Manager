@@ -877,13 +877,15 @@ impl<'a> Table<'a> {
             .map(|i| Standing {
                 rank: 0,
                 number: i as u32 + 1,
-                points: self.points[i],
+                // A sum of nothing is -0.0, which paper would show as such.
+                points: self.points[i] + 0.0,
                 values: order
                     .iter()
                     .map(|&spec| match &fore {
                         Some(fore) if spec.code == Code::FB => fore.value(i, spec),
                         _ => self.value(i, spec),
                     })
+                    .map(|v| v + 0.0)
                     .collect(),
                 tied: false,
             })
