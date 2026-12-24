@@ -1124,7 +1124,7 @@ export const de: Record<Key, string> = {
   useForbidden: "Verbotene Paarungen beachten ({n})",
   partialPairing: "Nur einige Bretter auslosen",
   fromTable: "Von Brett {n} bis Brett",
-  tableUnit: "(einschl.)",
+  tableUnit: "einschließlich",
   partialWarning: "Werden nur einige Bretter ausgelost, erhalten die übrigen vielleicht nicht die beste Paarung.",
   firstColour: "Farbe von Nr. 1 in Runde 1",
   colourDraw: "Losen",

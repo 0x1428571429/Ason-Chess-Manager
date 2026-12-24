@@ -1124,7 +1124,7 @@ export const fr: Record<Key, string> = {
   useForbidden: "Appliquer les paires interdites ({n})",
   partialPairing: "Apparier seulement certaines tables",
   fromTable: "De la table {n} à la table",
-  tableUnit: "(incluse)",
+  tableUnit: "incluse",
   partialWarning: "N’apparier que certaines tables peut priver les autres du meilleur appariement.",
   firstColour: "Couleur du n° 1 à la ronde 1",
   colourDraw: "Tirage au sort",

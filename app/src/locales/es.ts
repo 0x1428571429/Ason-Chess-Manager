@@ -1124,7 +1124,7 @@ export const es: Record<Key, string> = {
   useForbidden: "Usar parejas prohibidas ({n})",
   partialPairing: "Emparejar solo algunas mesas",
   fromTable: "De la mesa {n} a la mesa",
-  tableUnit: "(incluida)",
+  tableUnit: "inclusive",
   partialWarning: "Emparejar solo algunas mesas puede dejar a los demás sin el mejor emparejamiento.",
   firstColour: "Color del n.º 1 en la ronda 1",
   colourDraw: "Sorteo",

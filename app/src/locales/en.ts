@@ -1097,7 +1097,7 @@ export const en = {
   useForbidden: "Use forbidden pairs ({n})",
   partialPairing: "Pair only some tables",
   fromTable: "From table {n} to table",
-  tableUnit: "(last)",
+  tableUnit: "inclusive",
   partialWarning: "Pairing only some tables may leave the others without the best pairing.",
   firstColour: "Colour of No. 1 in round 1",
   colourDraw: "Draw lots",

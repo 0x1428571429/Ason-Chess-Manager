@@ -129,6 +129,7 @@ test('S05-T08: when the engine finds no pairing, try again, pair by hand or keep
   await page.getByRole('alertdialog').getByRole('button', { name: '继续编排' }).click();
   const failed = page.getByRole('alertdialog', { name: '引擎没能生成本轮配对' });
   // The engine's own sentence, not the app's words for a failure it cannot quote.
+  await expect(failed).toContainText('引擎没能生成本轮配对：The players could not be simultaneously matched while satisfying all absolute criteria。可以检查缺席名单后重试');
   await expect(failed).toContainText('按现有规则找不到合法编排。可能原因：禁止配对过多。');
   await expect(failed).not.toContainText('没有符合规则的对阵');
   const download = page.waitForEvent('download');

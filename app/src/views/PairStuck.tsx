@@ -13,6 +13,7 @@ export function PairStuck({ t, index, tournament, stuck, onRetry, onByHand, onEx
 }) {
   const [conflicts, setConflicts] = useState<Conflict[]>();
   const barred = stuck.code === 'noValidPairing' && tournament.desk.forbidden.length > 0 && !tournament.desk.forbiddenOff;
+  const engine = () => t('pairFailedBody', stuck.says || t(stuck.code).replace(/[.。।]$/, ''));
   const name = (n: number) => `${n} ${tournament.players[n - 1]?.name ?? ''}`;
   if (conflicts) {
     return (
@@ -37,7 +38,7 @@ export function PairStuck({ t, index, tournament, stuck, onRetry, onByHand, onEx
   }
   if (barred) {
     return (
-      <Ask title={t('pairFailed')} body={t('noLegalForbidden')} choices={[
+      <Ask title={t('pairFailed')} body={`${t('noLegalForbidden')}\n${engine()}`} choices={[
         { label: t('viewConflicts'), run: () => void invoke<Conflict[]>('pair_conflicts', { index }).then(setConflicts) },
         { label: t('stuckByHand'), run: onByHand },
         { label: t('retry'), run: onRetry },
@@ -47,7 +48,7 @@ export function PairStuck({ t, index, tournament, stuck, onRetry, onByHand, onEx
     );
   }
   return (
-    <Ask title={t('pairFailed')} body={t('pairFailedBody', stuck.says || t(stuck.code).replace(/[.。।]$/, ''))} choices={[
+    <Ask title={t('pairFailed')} body={engine()} choices={[
       { label: t('retry'), run: onRetry },
       { label: t('stuckByHand'), run: onByHand },
       { label: t('exportDiagnostics'), run: onExport },
