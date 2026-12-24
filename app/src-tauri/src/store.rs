@@ -51,6 +51,16 @@ impl Store {
         self.change_then(|all| apply(all.get_mut(index).ok_or(Error::NoSuchEntry)?), |_| ())
     }
 
+    /// Saved like any change, but not one that undo takes back.
+    pub fn mark(&self, index: usize, apply: impl FnOnce(&mut Tournament) -> Result<(), Error>) -> Result<(), String> {
+        let mut all = self.all.lock().map_err(|e| e.to_string())?;
+        let mut next = all.clone();
+        apply(next.get_mut(index).ok_or_else(|| Error::NoSuchEntry.code())?).map_err(Error::code)?;
+        self.save(&next).map_err(|e| e.to_string())?;
+        *all = next;
+        Ok(())
+    }
+
     fn change_then<T>(
         &self,
         apply: impl FnOnce(&mut Vec<Tournament>) -> Result<(), Error>,
@@ -219,5 +229,26 @@ mod tests {
         let result = Store::open(path.clone()).unwrap().read(0, |t| t.rounds[0].boards[0].result).unwrap();
         fs::remove_file(path).unwrap();
         assert_eq!(result, Some(GameResult::BlackWins));
+    }
+
+    #[test]
+    fn s01_t35_a_check_is_on_disk_and_undo_passes_it_by() {
+        let path = scratch("checks");
+        let store = Store::open(path.clone()).unwrap();
+        add(&store).unwrap();
+        store
+            .edit(0, |t| {
+                t.add_text("Ann\nBen")?;
+                t.pair_next_round()
+            })
+            .unwrap();
+        // The result alone is the step that is taken back.
+        store.edit(0, |t| t.set_result(0, 0, Some(GameResult::Draw))).unwrap();
+        store.mark(0, |t| t.verify_result(0, 0, true)).unwrap();
+        let again = Store::open(path).unwrap();
+        assert_eq!(again.read(0, |t| t.rounds[0].boards[0].verified).unwrap(), Some(true));
+        // One step back is the result itself, not the check.
+        store.step(false).unwrap();
+        assert_eq!(store.read(0, |t| t.rounds[0].boards[0].result).unwrap(), None);
     }
 }

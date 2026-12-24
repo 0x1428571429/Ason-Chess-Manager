@@ -5,6 +5,7 @@ import { preference, type Translate } from '../lib/i18n';
 import { actionOf, chordOf, digitOf, keyOf, loadBindings, type Action } from '../lib/shortcuts';
 import { Ask } from '../components/Ask';
 import { Btn } from '../components/ui';
+import { beep } from '../lib/beep';
 
 const ROW = 40;
 const BYES: Record<ByeType, 'bye' | 'byeFull' | 'byeHalf' | 'byeZero'> = { pairing: 'bye', full: 'byeFull', half: 'byeHalf', zero: 'byeZero' };
@@ -50,6 +51,11 @@ export function Entry({ t, index, tournament, start, onData, onClose }: Props) {
   const [bindings] = useState(loadBindings);
   const [undone, setUndone] = useState<(Write & { was: GameResult | null }) | null>(null);
   const [scroll, setScroll] = useState({ top: 0, height: 600 });
+  /** The blind check against the score sheets: what is entered stays hidden. */
+  const [checking, setChecking] = useState(false);
+  const [clash, setClash] = useState<{ board: number; value: GameResult } | null>(null);
+  /** Checks made here and not yet read back, by "round:board". */
+  const [marks, setMarks] = useState<Record<string, boolean>>({});
   const confirmed = useRef(new Set<number>());
   const queue = useRef(Promise.resolve());
   const refresh = useRef(0);
@@ -86,6 +92,12 @@ export function Entry({ t, index, tournament, start, onData, onClose }: Props) {
     [keyOf(bindings, 'missing'), t('viewMissing')],
     [keyOf(bindings, 'find'), t('jumpButton')],
   ] as const).filter(([key]) => key).map(([key, what]) => `${key} = ${what}`).join(' · ');
+  const verifiedOf = (i: number): boolean | undefined => marks[`${round}:${i}`] ?? current?.boards[i]?.verified;
+  // A game still being played has no result to check.
+  const toCheck = results.map((r, i) => (r && r !== 'adjourned' ? i : -1)).filter((i) => i >= 0);
+  const canCheck = results.length > 0 && results.every(Boolean) && toCheck.length > 0;
+  const matched = toCheck.filter((i) => verifiedOf(i) === true).length;
+  const held = toCheck.filter((i) => verifiedOf(i) === false).length;
   const unratedOf = (result: GameResult) => UNRATED.has(result) || (!tournament.rateSpecial && SPECIAL.includes(result));
 
   useEffect(() => { if (!current) onClose(); }, [current, onClose]);
@@ -94,6 +106,10 @@ export function Entry({ t, index, tournament, start, onData, onClose }: Props) {
     const all = await call(command);
     latest.current = all[index];
     onData(all);
+    setMarks((m) => Object.fromEntries(Object.entries(m).filter(([key, value]) => {
+      const [r, board] = key.split(':').map(Number);
+      return all[index]?.rounds[r]?.boards[board] && all[index].rounds[r].boards[board].verified !== value;
+    })));
     // What the file now says need not be remembered here.
     setModel((m) => ({
       ...m,
@@ -121,6 +137,52 @@ export function Entry({ t, index, tournament, start, onData, onClose }: Props) {
       refresh.current = window.setTimeout(() => void then(fetchAll), 300);
     });
   };
+  /** After one change more, the tables are worked out again. */
+  const refreshSoon = () => {
+    clearTimeout(refresh.current);
+    refresh.current = window.setTimeout(() => void then(fetchAll), 300);
+  };
+  const mark = (board: number, ok: boolean) => {
+    setMarks((m) => ({ ...m, [`${round}:${board}`]: ok }));
+    clearTimeout(refresh.current);
+    void then(async () => {
+      await invoke('verify_result', { index, round, board, matched: ok });
+      refreshSoon();
+    });
+  };
+  const nextRow = (board: number) => setModel((m) => ({ ...m, focus: rows[rows.indexOf(board) + 1] ?? board }));
+  /** A result typed from the score sheet, against the one already entered. */
+  const check = (board: number, value: GameResult) => {
+    if (!toCheck.includes(board)) return;
+    if (results[board] !== value) { beep(); setClash({ board, value }); return; }
+    mark(board, true);
+    nextRow(board);
+  };
+  /** The sheet is right: one change, and so one step back. */
+  const correct = (board: number, value: GameResult) => {
+    const apply = () => {
+      clearTimeout(refresh.current);
+      void then(async () => {
+        // What was typed is read back first, or it would go on hiding the new result.
+        await fetchAll();
+        await invoke('correct_result', { index, round, board, result: value });
+        await fetchAll();
+      });
+      nextRow(board);
+    };
+    if (!last && !confirmed.current.has(round)) {
+      setAsk({ round, run: () => { confirmed.current.add(round); apply(); } });
+    } else apply();
+  };
+  const toggleCheck = () => {
+    if (checking) { setChecking(false); return; }
+    if (!canCheck) return;
+    setChecking(true);
+    setMenu(-1);
+    setSpecial(false);
+    setModel((m) => ({ ...m, missing: false, focus: 0 }));
+  };
+
   /** Closes once the tables are up to date; `next` is what to do afterwards. */
   const leave = (next?: 'standings' | 'pair') => {
     // A result that is not on disk would be lost with the window.
@@ -131,6 +193,7 @@ export function Entry({ t, index, tournament, start, onData, onClose }: Props) {
 
   /** Writes a result and moves on; asks first about a round already left behind. */
   const enter = (board: number, value: GameResult | null, move: boolean) => {
+    if (checking) { if (value) check(board, value); return; }
     const apply = () => {
       const after = results.slice();
       after[board] = value;
@@ -159,6 +222,7 @@ export function Entry({ t, index, tournament, start, onData, onClose }: Props) {
   const showRound = (to: number) => {
     const next = Math.max(0, Math.min(tournament.rounds.length - 1, to));
     if (next === round) return;
+    setChecking(false);
     setModel((m) => ({ ...m, round: next, focus: opening(tournament, next, m.missing, m.pending) }));
     setMenu(-1);
     setSpecial(false);
@@ -166,6 +230,7 @@ export function Entry({ t, index, tournament, start, onData, onClose }: Props) {
 
   const flip = () => {
     setSpecial(false);
+    setChecking(false);
     const missing = !model.missing;
     const keep = model.focus >= 0 && (!missing || !results[model.focus]);
     const focus = keep ? model.focus : missing ? nextMissing(results, model.focus) : opening(tournament, round, false, model.pending);
@@ -195,14 +260,10 @@ export function Entry({ t, index, tournament, start, onData, onClose }: Props) {
   const flipColors = (board: number) => {
     clearTimeout(refresh.current);
     void then(async () => {
+      // What was typed is read back first, or it would go on hiding the new result.
+      await fetchAll();
       await invoke('flip_colors', { index, round, board });
       await fetchAll();
-      // What was typed for this board now stands the other way round in the file.
-      setModel((m) => {
-        const pending = { ...m.pending };
-        delete pending[`${round}:${board}`];
-        return { ...m, pending };
-      });
     });
   };
 
@@ -237,7 +298,8 @@ export function Entry({ t, index, tournament, start, onData, onClose }: Props) {
     settings: () => {},
     undo: () => step(false),
     redo: () => step(true),
-    swapColors: () => { if (model.focus >= 0) flipColors(model.focus); },
+    swapColors: () => { if (model.focus >= 0 && !checking) flipColors(model.focus); },
+    verify: toggleCheck,
   };
   const retry = () => {
     for (const [key, value] of Object.entries(model.pending)) {
@@ -247,7 +309,7 @@ export function Entry({ t, index, tournament, start, onData, onClose }: Props) {
   };
 
   const onKey = useEffectEvent((event: KeyboardEvent) => {
-    if (ask || !current) return;
+    if (ask || clash || !current) return;
     const action = actionOf(bindings, chordOf(event));
     if (special) {
       const n = digitOf(event);
@@ -320,6 +382,7 @@ export function Entry({ t, index, tournament, start, onData, onClose }: Props) {
         <span className="spacer" />
         <Btn selected={!model.missing} onClick={() => model.missing && flip()}>{t('viewAll')}</Btn>
         <span ref={toggle}><Btn selected={model.missing} onClick={() => !model.missing && flip()}>{t('viewMissing')}</Btn></span>
+        <Btn selected={checking} disabled={!checking && !canCheck} onClick={toggleCheck}>{t('verifyButton')}</Btn>
         <Btn onClick={open}>{t('jumpButton')}{keyOf(bindings, 'find') && ` (${keyOf(bindings, 'find')})`}</Btn>
         <span title={t('publishLater')}><Btn disabled>{t('publishRound')}</Btn></span>
         <Btn onClick={() => leave()}>{t('close')}</Btn>
@@ -334,6 +397,9 @@ export function Entry({ t, index, tournament, start, onData, onClose }: Props) {
             <Btn onClick={() => leave('pair')}>{t('nextPairing', round + 2)} ({keyOf(bindings, 'pair')})</Btn>
           )}
         </div>
+      )}
+      {checking && toCheck.length > 0 && matched + held === toCheck.length && (
+        <p className="banner" role="status"><b>{t('verifyDone', matched, held)}</b></p>
       )}
       {!complete && adjourned > 0 && <p className="banner hint">{t('adjournedPending', adjourned)}</p>}
       {find && (
@@ -364,22 +430,28 @@ export function Entry({ t, index, tournament, start, onData, onClose }: Props) {
         {rows.slice(first, end).map((i) => {
           const board = current.boards[i];
           const result = results[i];
+          const checked = verifiedOf(i);
+          const hidden = checking && result !== 'adjourned' && checked !== true;
           return (
-            <div key={i} className={i === model.focus ? 'game current' : 'game'} aria-current={i === model.focus} onClick={() => { focusRow(i); setFind(null); }}
+            <div key={i} className={`game${i === model.focus ? ' current' : ''}${checked === false ? ' held' : ''}${checking && checked === true ? ' matched' : ''}`} aria-current={i === model.focus} onClick={() => { focusRow(i); setFind(null); }}
               onContextMenu={(e) => { e.preventDefault(); focusRow(i); setMenu(i); }}>
               <span>{i + 1}</span><span>{board.white}</span><span className="clip">{name(board.white)}</span><span>{before(board.white)}</span>
               <span className="result">
-                <button type="button" tabIndex={-1} aria-label={t('result')} title={result && unratedOf(result) ? t('unratedHint') : undefined}
+                <button type="button" tabIndex={-1} aria-label={t('result')} title={!hidden && result && unratedOf(result) ? t('unratedHint') : undefined}
                   onClick={(e) => { e.stopPropagation(); focusRow(i); setMenu(menu === i ? -1 : i); }}>
-                  {shown(result) || '–'}
+                  {hidden ? '?' : `${checking && checked ? '✓ ' : ''}${shown(result) || '–'}`}
                 </button>
                 {menu === i && (
                   <ul>
                     {RESULTS.map((value) => (
                       <li key={value}><button type="button" onClick={(e) => { e.stopPropagation(); setMenu(-1); enter(i, value, true); }}>{shown(value)}</button></li>
                     ))}
-                    <li><button type="button" onClick={(e) => { e.stopPropagation(); setMenu(-1); enter(i, null, false); }}>{t('clearResult')}</button></li>
-                    <li><button type="button" onClick={(e) => { e.stopPropagation(); setMenu(-1); flipColors(i); }}>{t('playedOtherColors')}</button></li>
+                    {!checking && (
+                      <>
+                        <li><button type="button" onClick={(e) => { e.stopPropagation(); setMenu(-1); enter(i, null, false); }}>{t('clearResult')}</button></li>
+                        <li><button type="button" onClick={(e) => { e.stopPropagation(); setMenu(-1); flipColors(i); }}>{t('playedOtherColors')}</button></li>
+                      </>
+                    )}
                   </ul>
                 )}
               </span>
@@ -409,6 +481,14 @@ export function Entry({ t, index, tournament, start, onData, onClose }: Props) {
         </div>
       )}
       <footer className="hint">{undone && <b>↶ {t('round', undone.round + 1)} · {t('board')} {undone.board + 1}: {shown(undone.was) || '–'} → {shown(undone.value) || '–'} </b>}{hint}</footer>
+      {clash && (
+        <Ask title={t('verifyTitle')} body={t('verifyClash', clash.board + 1, shown(results[clash.board]), shown(clash.value))}
+          choices={[
+            { label: t('keepOriginal'), run: () => { setClash(null); mark(clash.board, true); nextRow(clash.board); } },
+            { label: t('takeChecked'), run: () => { setClash(null); correct(clash.board, clash.value); } },
+            { label: t('decideLater'), run: () => { setClash(null); mark(clash.board, false); nextRow(clash.board); } },
+          ]} />
+      )}
       {ask && (
         <Ask title={t('changePast', ask.round + 1)} body={(() => {
           const which = pastCase(tournament.rounds, ask.round);

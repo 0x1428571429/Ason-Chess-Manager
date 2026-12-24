@@ -46,6 +46,8 @@ enum Call {
     RecordResult { index: usize, round: usize, board: usize, result: Option<GameResult> },
     SwapColors { index: usize, round: usize, board: usize },
     FlipColors { index: usize, round: usize, board: usize },
+    VerifyResult { index: usize, round: usize, board: usize, matched: bool },
+    CorrectResult { index: usize, round: usize, board: usize, result: GameResult },
     SwapPlayers { index: usize, a: u32, b: u32 },
     DecideRegistration { index: usize, place: usize, accept: bool },
     Checklist { index: usize },
@@ -107,6 +109,8 @@ fn run(call: Call, all: &mut Vec<Tournament>) -> Result<Value, Error> {
         }
         Call::SwapColors { index, round, board } => at(all, index)?.swap_colors(round, board)?,
         Call::FlipColors { index, round, board } => at(all, index)?.flip_colors(round, board)?,
+        Call::VerifyResult { index, round, board, matched } => at(all, index)?.verify_result(round, board, matched)?,
+        Call::CorrectResult { index, round, board, result } => at(all, index)?.correct_result(round, board, result)?,
         Call::SwapPlayers { index, a, b } => at(all, index)?.swap_players(a, b)?,
         Call::DecideRegistration { index, place, accept } => at(all, index)?.decide_registration(place, accept)?,
         Call::Checklist { index } => return Ok(json!(at(all, index)?.checklist())),
@@ -133,13 +137,14 @@ fn reply(input: &[u8]) -> Value {
         Call::Load { .. } => history.clear(),
         _ => {}
     }
-    let loading = matches!(call, Call::Load { .. } | Call::Undo {} | Call::Redo {});
+    // A check of a result is not something undo takes back.
+    let unrecorded = matches!(call, Call::Load { .. } | Call::Undo {} | Call::Redo {} | Call::VerifyResult { .. });
     // Kept only if the change succeeds, as on the desktop.
     let mut next = all.clone();
     match run(call, &mut next) {
         Ok(value) => {
             let before = std::mem::replace(&mut *all, next);
-            if !loading {
+            if !unrecorded {
                 history.record(before, &all);
             }
             json!({ "ok": value })

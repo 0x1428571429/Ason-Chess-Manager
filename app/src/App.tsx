@@ -5,7 +5,7 @@ import { useCallback, useEffect, useEffectEvent, useState } from 'react';
 import { call, invoke, type Tournament } from './lib/api';
 import { NewTournament } from './views/NewTournament';
 import { fromTournament, savedTemplates, storeTemplates } from './lib/templates';
-import { LANGUAGES, initialLanguage, translator, type Key, type Language } from './lib/i18n';
+import { LANGUAGES, initialLanguage, preference, translator, type Key, type Language } from './lib/i18n';
 import { Prefs } from './views/Prefs';
 import { actionOf, chordOf, keyOf, loadBindings } from './lib/shortcuts';
 import { GearIcon, PlusIcon, RedoIcon, SidebarIcon, UndoIcon } from './components/icons';
@@ -21,7 +21,7 @@ import { Entry } from './views/Entry';
 import { firstAdjourned, pairingBlock } from './lib/entry';
 
 /** Why F6 is held back: what `pairingBlock` found, or a ranking not yet put out. */
-type Gate = NonNullable<ReturnType<typeof pairingBlock>> | { print: true };
+type Gate = NonNullable<ReturnType<typeof pairingBlock>> | { print: true } | { unchecked: number };
 const outputKey = (name: string) => `standingsOutput:${name}`;
 
 type Tab = 'players' | 'pairings' | 'standings' | 'invite' | 'settings' | 'screen';
@@ -102,10 +102,15 @@ export function App() {
     if (tournament) localStorage.setItem(outputKey(tournament.name), String(tournament.rounds.length));
   }, [tournament]);
 
-  const pair = useCallback(async () => {
+  /** `anyway`: the organizer has been told of the unchecked games and goes on. */
+  const pair = useCallback(async (anyway = false) => {
     if (!tournament || tournament.cancelled) return;
     const held = pairingBlock(tournament.rounds);
+    const unchecked = !anyway && preference('requireCheck') === '1'
+      ? (tournament.rounds.at(-1)?.boards.filter((b) => b.result !== 'adjourned' && b.verified !== true).length ?? 0)
+      : 0;
     if (held) setGate(held);
+    else if (unchecked) setGate({ unchecked });
     else if (tournament.rounds.length && localStorage.getItem(outputKey(tournament.name)) !== String(tournament.rounds.length)) setGate({ print: true });
     else await pairNow();
   }, [tournament, pairNow]);
@@ -288,6 +293,13 @@ export function App() {
         const n = tournament.rounds.length;
         const then = (run?: () => void) => () => { setGate(undefined); run?.(); };
         const close: Choice = { label: t('close'), run: then() };
+        if ('unchecked' in gate) {
+          return <Ask title={t('nextPairing', n + 1)} body={t('unchecked', n, gate.unchecked)} choices={[
+            { label: t('goVerify'), run: then(() => enterResults({ round: n - 1, missing: false })) },
+            { label: t('pairAnyway'), run: then(() => void pair(true)) },
+            { label: t('cancel'), run: then() },
+          ]} />;
+        }
         if ('print' in gate) {
           return <Ask title={t('nextPairing', n + 1)} body={t('printFirst', n + 1, n)} choices={[
             { label: t('printBefore'), run: then(() => { setTab('standings'); setPrinting(true); }) },

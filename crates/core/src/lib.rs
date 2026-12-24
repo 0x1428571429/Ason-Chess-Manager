@@ -154,6 +154,10 @@ pub struct Board {
     /// Set or changed by the arbiter rather than the pairing engine.
     #[serde(default)]
     pub manual: bool,
+    /// The blind check against the score sheets: matched or settled, or put
+    /// aside for later. Not there until the game has been checked.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub verified: Option<bool>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -483,7 +487,7 @@ impl Tournament {
                 _ => return Err(Error::BadRound),
             }
         }
-        round.boards = boards.iter().map(|&(white, black)| Board { white, black, result: None, manual: true }).collect();
+        round.boards = boards.iter().map(|&(white, black)| Board { white, black, result: None, manual: true, verified: None }).collect();
         round.byes.extend(byes.iter().map(|&(player, kind)| Bye { player, kind }));
         self.rounds.push(round);
         Ok(())
@@ -523,7 +527,7 @@ impl Tournament {
                 (true, false) => Some(GameResult::BlackForfeitWin),
                 (true, true) => Some(GameResult::DoubleForfeit),
             };
-            round.boards.push(Board { white, black, result, manual: false });
+            round.boards.push(Board { white, black, result, manual: false, verified: None });
         }
         round
     }
@@ -577,7 +581,7 @@ impl Tournament {
         let mut round = Round::default();
         for pair in pairs {
             match pair.black {
-                Some(black) => round.boards.push(Board { white: pair.white, black, result: None, manual: false }),
+                Some(black) => round.boards.push(Board { white: pair.white, black, result: None, manual: false, verified: None }),
                 None => round.byes.push(Bye { player: pair.white, kind: ByeType::Pairing }),
             }
         }
@@ -678,7 +682,11 @@ impl Tournament {
     }
 
     pub fn set_result(&mut self, round: usize, board: usize, result: Option<GameResult>) -> Result<(), Error> {
-        self.board_mut(round, board)?.result = result;
+        let board = self.board_mut(round, board)?;
+        if board.result != result {
+            board.verified = None;
+        }
+        board.result = result;
         Ok(())
     }
 
@@ -689,6 +697,21 @@ impl Tournament {
         }
         std::mem::swap(&mut board.white, &mut board.black);
         board.manual = true;
+        Ok(())
+    }
+
+    /// Notes how the blind check of one game came out.
+    pub fn verify_result(&mut self, round: usize, board: usize, matched: bool) -> Result<(), Error> {
+        self.board_mut(round, board)?.verified = Some(matched);
+        Ok(())
+    }
+
+    /// The score sheet was right: its result replaces the one entered, and the
+    /// game is checked. One change, so one step back.
+    pub fn correct_result(&mut self, round: usize, board: usize, result: GameResult) -> Result<(), Error> {
+        let board = self.board_mut(round, board)?;
+        board.result = Some(result);
+        board.verified = Some(true);
         Ok(())
     }
 
@@ -710,6 +733,7 @@ impl Tournament {
             same @ (Draw | DrawUnrated | DoubleForfeit | ZeroZero | Adjourned) => same,
         });
         board.manual = true;
+        board.verified = None;
         Ok(())
     }
 

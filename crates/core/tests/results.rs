@@ -1,7 +1,7 @@
 //! Entering results: unrated and adjourned games (result entry spec, cases
 //! T17, T18, T19, T21, T24, T26; T20 moved to the scoring spec).
 
-use op_core::{Error, GameResult, Player, System, Tournament};
+use op_core::{Error, GameResult, Player, System, Tournament, History};
 
 fn ten() -> Tournament {
     let mut t = Tournament::new("T", System::Swiss, 5);
@@ -185,4 +185,45 @@ fn s01_tf1_flipped_colors_keep_each_players_score() {
     t.flip_colors(0, 0).unwrap();
     let back = &t.rounds[0].boards[0];
     assert_eq!((back.white, back.black, back.result), (was.white, was.black, was.result));
+}
+
+/// S01 T34: a check of a result is no step of its own; taking the sheet's
+/// result is one, and going back over it keeps the checks made since.
+#[test]
+fn s01_t34_a_correction_is_one_step_and_checks_are_none() {
+    let mut t = ten();
+    for board in 0..5 {
+        t.set_result(0, board, Some(GameResult::WhiteWins)).unwrap();
+    }
+    let mut history = History::new();
+    let mut all = vec![t];
+    let before = all.clone();
+    all[0].correct_result(0, 0, GameResult::Draw).unwrap();
+    history.record(before, &all);
+    all[0].verify_result(0, 1, true).unwrap();
+    all[0].verify_result(0, 2, false).unwrap();
+    assert!(history.undo(&mut all));
+    let boards = &all[0].rounds[0].boards;
+    assert_eq!((boards[0].result, boards[0].verified), (Some(GameResult::WhiteWins), None));
+    assert_eq!((boards[1].verified, boards[2].verified), (Some(true), Some(false)));
+    assert!(!history.undo(&mut all));
+    assert!(history.redo(&mut all));
+    let boards = &all[0].rounds[0].boards;
+    assert_eq!((boards[0].result, boards[0].verified, boards[2].verified), (Some(GameResult::Draw), Some(true), Some(false)));
+}
+
+/// S01 T35: the checks are written in the file, and a result entered again is
+/// unchecked again.
+#[test]
+fn s01_t35_checks_stay_in_the_file_until_the_result_changes() {
+    let mut t = ten();
+    t.set_result(0, 0, Some(GameResult::WhiteWins)).unwrap();
+    t.verify_result(0, 0, true).unwrap();
+    let mut read: Tournament = serde_json::from_str(&serde_json::to_string(&t).unwrap()).unwrap();
+    assert_eq!(read.rounds[0].boards[0].verified, Some(true));
+    assert_eq!(read.rounds[0].boards[1].verified, None);
+    read.set_result(0, 0, Some(GameResult::WhiteWins)).unwrap();
+    assert_eq!(read.rounds[0].boards[0].verified, Some(true));
+    read.set_result(0, 0, Some(GameResult::Draw)).unwrap();
+    assert_eq!(read.rounds[0].boards[0].verified, None);
 }

@@ -251,3 +251,67 @@ test('T-F1: C trades the colors of a game already entered, and undo brings them 
   await page.getByRole('button', { name: '实际执色相反' }).click();
   await expect(result(page, 1)).toHaveText('0 - 1');
 });
+
+const verify = (page: Page) => page.keyboard.press('Control+Shift+V');
+const shownRows = (page: Page, count: number) => Promise.all(Array.from({ length: count }, (_, i) => result(page, i + 1).innerText()));
+
+test('T33: the check starts only with every game in, and hides what was entered', async ({ page }) => {
+  await open(page, await event());
+  await f7(page);
+  await page.keyboard.press('1');
+  await verify(page);
+  await expect(result(page, 1)).toHaveText('1 - 0');
+  for (const key of ['2', '3', '1', '2']) await page.keyboard.press(key);
+  await verify(page);
+  expect(await shownRows(page, 5)).toEqual(['?', '?', '?', '?', '?']);
+  await expect(row(page, 1)).toHaveAttribute('aria-current', 'true');
+});
+
+test('T34, T35: match, mismatch, one step back, and the checks stay', async ({ page }) => {
+  await open(page, await event());
+  await f7(page);
+  for (const key of ['1', '1', '1', '1', '1']) await page.keyboard.press(key);
+  await verify(page);
+  const ask = page.getByRole('alertdialog');
+  await page.keyboard.press('1');
+  await now(page, 1, '✓ 1 - 0', 2);
+  await page.keyboard.press('2');
+  await expect(ask.locator('p')).toHaveText('第 2 台：原录 1 - 0，复核 ½ - ½。以哪个为准？');
+  // The keyboard is the question's: a result typed now goes nowhere.
+  await page.keyboard.press('3');
+  await ask.getByRole('button', { name: '改为复核值' }).click();
+  await now(page, 2, '✓ ½ - ½', 3);
+  await page.keyboard.press('Control+z');
+  await expect(result(page, 2)).toHaveText('?');
+  await expect(result(page, 1)).toHaveText('✓ 1 - 0');
+  await page.keyboard.press('1');
+  await now(page, 2, '✓ 1 - 0', 3);
+  await page.keyboard.press('3');
+  await ask.getByRole('button', { name: '稍后处理' }).click();
+  await expect(row(page, 3)).toHaveClass(/held/);
+  await page.keyboard.press('1');
+  await page.keyboard.press('2');
+  await ask.getByRole('button', { name: '保留原录' }).click();
+  await expect(entry(page).getByRole('status').filter({ hasText: '复核完成' })).toHaveText('复核完成：4 台一致，1 台待处理。');
+  await page.keyboard.press('Escape');
+  await expect(entry(page)).toBeHidden();
+  await f7(page);
+  await expect(row(page, 3)).toHaveClass(/held/);
+  await verify(page);
+  expect(await shownRows(page, 5)).toEqual(['✓ 1 - 0', '✓ 1 - 0', '?', '✓ 1 - 0', '✓ 1 - 0']);
+});
+
+test('T35: asked for, a missing check is pointed out before pairing, and can be passed', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('requireCheck', '1'));
+  await open(page, await event());
+  await f7(page);
+  for (const key of ['1', '1', '1', '1', '1']) await page.keyboard.press(key);
+  await page.keyboard.press('Escape');
+  await expect(entry(page)).toBeHidden();
+  await page.keyboard.press('F6');
+  const ask = page.getByRole('alertdialog');
+  await expect(ask.locator('p')).toHaveText('第 1 轮还有 5 台未复核。');
+  await ask.getByRole('button', { name: '直接编排' }).click();
+  // The next question is the usual one, about printing.
+  await expect(ask.locator('p')).not.toHaveText('第 1 轮还有 5 台未复核。');
+});

@@ -193,6 +193,16 @@ fn flip_colors(store: State<Store>, index: usize, round: usize, board: usize) ->
 }
 
 #[tauri::command(async)]
+fn verify_result(store: State<Store>, index: usize, round: usize, board: usize, matched: bool) -> Result<(), String> {
+    store.mark(index, |t| t.verify_result(round, board, matched))
+}
+
+#[tauri::command(async)]
+fn correct_result(store: State<Store>, index: usize, round: usize, board: usize, result: GameResult) -> Reply {
+    store.edit(index, |t| t.correct_result(round, board, result))
+}
+
+#[tauri::command(async)]
 fn swap_players(store: State<Store>, index: usize, a: u32, b: u32) -> Reply {
     store.edit(index, |t| t.swap_players(a, b))
 }
@@ -329,6 +339,8 @@ fn main() {
             record_result,
             swap_colors,
             flip_colors,
+            verify_result,
+            correct_result,
             swap_players,
             export,
             checklist,

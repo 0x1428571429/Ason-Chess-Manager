@@ -88,6 +88,8 @@ tr.out { opacity: .45; }
 .games .empty { padding: 16px; }
 .game { display: grid; grid-template-columns: 56px 56px minmax(0, 1fr) 56px 110px 56px minmax(0, 1fr) 56px; align-items: center; gap: 8px; height: 40px; padding: 0 16px; box-sizing: border-box; border-bottom: 1px solid var(--separator); font-variant-numeric: tabular-nums; }
 .game.head { position: sticky; top: 0; z-index: 2; background: var(--surface); font-size: 14px; font-weight: 600; color: var(--muted); }
+.game.held { background: color-mix(in srgb, #d70015 16%, transparent); }
+.game.matched .result > button { color: #248a3d; } .dark .game.matched .result > button { color: #30d158; }
 .game.current { background: color-mix(in srgb, var(--accent) 18%, transparent); box-shadow: inset 3px 0 var(--accent); }
 .game .result { position: relative; text-align: center; font-weight: 700; }
 .game .result > button { width: 100%; height: 30px; border-radius: 6px; }

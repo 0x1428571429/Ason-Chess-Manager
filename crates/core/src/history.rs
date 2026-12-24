@@ -16,8 +16,30 @@ impl Step {
     /// Puts the list back and returns the step that would undo that.
     fn apply(self, all: &mut Vec<Tournament>) -> Step {
         match self {
-            Step::One(index, old) => Step::One(index, Box::new(std::mem::replace(&mut all[index], *old))),
-            Step::All(old) => Step::All(std::mem::replace(all, old)),
+            Step::One(index, mut old) => {
+                keep_checks(&mut old, &all[index]);
+                Step::One(index, Box::new(std::mem::replace(&mut all[index], *old)))
+            }
+            Step::All(mut old) => {
+                for t in &mut old {
+                    if let Some(now) = all.iter().find(|now| now.name == t.name) {
+                        keep_checks(t, now);
+                    }
+                }
+                Step::All(std::mem::replace(all, old))
+            }
+        }
+    }
+}
+
+/// Checks against the score sheets are not steps, so a step does not take them
+/// back from a game it leaves as it was.
+fn keep_checks(old: &mut Tournament, now: &Tournament) {
+    for (old, now) in old.rounds.iter_mut().zip(&now.rounds) {
+        for (old, now) in old.boards.iter_mut().zip(&now.boards) {
+            if (old.white, old.black, old.result) == (now.white, now.black, now.result) {
+                old.verified = now.verified;
+            }
         }
     }
 }

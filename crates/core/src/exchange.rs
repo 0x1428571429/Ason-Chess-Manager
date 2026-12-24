@@ -389,7 +389,7 @@ impl Tournament {
                 };
                 // A rated letter on such a game means the event rates them.
                 t.rate_special |= matches!((code, other.2), ('=', '0') | ('0', '=') | ('0', '0'));
-                round.boards.push(Board { white: number as u32, black: opponent as u32, result, manual: false });
+                round.boards.push(Board { white: number as u32, black: opponent as u32, result, manual: false, verified: None });
             }
             round.boards.sort_by_key(|b| b.white.min(b.black));
             t.rounds.push(round);
