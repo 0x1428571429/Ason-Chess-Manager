@@ -4,13 +4,23 @@ import type { GameResult, Player, Tournament } from '../src/lib/api';
 import type { Prize, PrizeTable } from '../src/lib/prizes';
 import { loadCore } from '../src/lib/core';
 import { open } from './event';
+import { at, fx } from './fx';
 
 // Prize money and prizes (spec S12): the cases seen on screen. Invented players only.
 
 const wasm = readFileSync(new URL('../src/demo/op_web.wasm', import.meta.url));
 type Saved = Tournament & Record<string, unknown>;
 
-/** FX-02 with every result of its rounds in, drawn from a seed. */
+/** The shared FX-02@R9, ranked by Buchholz and dated, so that ages can be told. */
+async function fx02() {
+  const event = at(9) as Saved;
+  event.tieBreaks = [{ code: 'BH', modifier: 'NONE' }];
+  event.info.startDate = '2027-03-01';
+  const { set, send } = await fx(event);
+  return { set, saved: () => [event] as object[], event, standings: () => send<Tournament[]>('load', { all: [event] })[0].standings };
+}
+
+/** S12-N02's own event: FX-02's players, every result drawn from a seed. */
 async function played(rounds: number, seed: number) {
   const core = await loadCore(new Uint8Array(wasm).buffer);
   const send = <T = Tournament[]>(name: string, args: object = {}) => core<T>({ [name]: args });
@@ -47,7 +57,7 @@ async function prizePage(page: Page) {
 }
 
 test('S12-N01 with no prizes set the page says so and offers to set them', async ({ page }) => {
-  await open(page, await played(9, 1));
+  await open(page, await fx02());
   await prizePage(page);
   await expect(page.getByText('还没有设置奖金。')).toBeVisible();
   await page.getByRole('button', { name: '去设置' }).click();
@@ -71,7 +81,7 @@ test('S12-N02 the level player without a prize is listed with the deciding Buchh
 });
 
 test('S12-E01 players without a year of birth are counted out of the U12 prize, and the page says how many', async ({ page }) => {
-  const made = await played(9, 1);
+  const made = await fx02();
   const rows = made.standings();
   const players = made.event.players;
   // The first three have no year of birth; the next two are under twelve.
@@ -89,7 +99,7 @@ test('S12-E01 players without a year of birth are counted out of the U12 prize, 
 });
 
 test('S12 the places filled at once are saved and show on the prize list, with their working', async ({ page }) => {
-  await open(page, await played(9, 1));
+  await open(page, await fx02());
   await tab(page, '设置');
   const group = page.getByRole('group', { name: '奖金' });
   await group.getByRole('radio', { name: '霍特制' }).check();
@@ -103,17 +113,18 @@ test('S12 the places filled at once are saved and show on the prize list, with t
   await prizePage(page);
   await expect(page.getByText('第 9 轮后（最终） · 分配方式：霍特制 50%')).toBeVisible();
   const list = page.locator('section table');
-  await expect(list.getByRole('cell', { name: '总排名第 1', exact: true })).toBeVisible();
-  await expect(list.getByRole('cell', { name: '8000', exact: true })).toBeVisible();
+  // Three share first to third on 7 points: half of 8000, and a third of half of 16000.
+  await expect(list.getByRole('cell', { name: '总排名第 1–3', exact: true })).toHaveCount(3);
+  await expect(list.getByRole('cell', { name: '6666', exact: true })).toBeVisible();
   // A click on the note opens the whole reckoning.
   await list.locator('button.value').first().click();
-  await expect(page.locator('.derivation')).toContainText('按名次：总排名第 1，8000');
+  await expect(page.locator('.derivation')).toContainText('总排名第 1–3，名次奖金 8000 + 5000 + 3000 = 16000，3 人同分');
   const [file] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: '导出 Excel' }).click()]);
-  expect(file.suggestedFilename()).toBe('T 奖金表.xlsx');
+  expect(file.suggestedFilename()).toBe('FX-02 奖金表.xlsx');
 });
 
 test('S12 T-C-81 a player set aside is marked, and the prize goes to the next', async ({ page }) => {
-  const made = await played(9, 1);
+  const made = await fx02();
   const rows = made.standings();
   const name = (i: number) => made.event.players[rows[i].number - 1].name;
   made.event.prizeTable = table([prize(1, 1, 300), prize(2, 2, 200)]);
@@ -132,7 +143,7 @@ test('S12 T-C-81 a player set aside is marked, and the prize goes to the next', 
 });
 
 test('S12 in the prize rows Enter goes to the next row and Esc takes typing back', async ({ page }) => {
-  const made = await played(9, 1);
+  const made = await fx02();
   made.event.prizeTable = table([prize(1, 1, 300), prize(2, 2, 200)]);
   await open(page, made);
   await tab(page, '设置');
@@ -155,7 +166,7 @@ test('S12 in the prize rows Enter goes to the next row and Esc takes typing back
 });
 
 test('S12 the prize table and the prize audit are lists of the print window', async ({ page }) => {
-  const made = await played(9, 1);
+  const made = await fx02();
   made.event.prizeTable = table([prize(1, 1, 300)]);
   await open(page, made);
   await prizePage(page);

@@ -1,5 +1,7 @@
 //! Prize money and prizes (spec S12): the [R] cases. Invented players only.
 
+mod fx;
+
 use std::collections::BTreeMap;
 
 use op_core::prizes::{allocate, eligible, Allocation, ConflictRule, Prize, PrizeTable, SplitMode};
@@ -193,23 +195,10 @@ fn words() -> BTreeMap<String, String> {
     ].iter().map(|(k, v)| (k.to_string(), v.to_string())).collect()
 }
 
-/// FX-02 after nine rounds: the higher rated wins, every third table draws.
+/// FX-02@R9, ranked by points and Buchholz.
 fn fx02() -> Tournament {
-    let mut t = Tournament::new("Harbour Open", System::Swiss, 9);
+    let mut t = fx::fx02_at(9);
     t.info.start_date = "2027-03-01".into();
-    t.add_players(players(40)).unwrap();
-    for round in 0..9 {
-        t.pair_next_round().unwrap();
-        for board in 0..t.rounds[round].boards.len() {
-            let game = &t.rounds[round].boards[board];
-            let result = match (board % 3, game.white < game.black) {
-                (2, _) => GameResult::Draw,
-                (_, true) => GameResult::WhiteWins,
-                (_, false) => GameResult::BlackWins,
-            };
-            t.set_result(round, board, Some(result)).unwrap();
-        }
-    }
     t.set_tie_breaks(vec![TieBreakSpec::new(Code::BH)]);
     t
 }
