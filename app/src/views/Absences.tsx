@@ -5,7 +5,7 @@ import { Btn } from '../components/ui';
 import { call, points, shownResult, type ByeType, type Tournament } from '../lib/api';
 import { entryOf, findPlayers, gamesPlayed } from '../lib/byes';
 import { cells } from '../lib/cells';
-import type { Key, Translate } from '../lib/i18n';
+import { LANGUAGES, type Key, type Translate } from '../lib/i18n';
 
 type Choose = ByeType | null;
 const CHOICES: Choose[] = [null, 'half', 'zero', 'full'];
@@ -77,7 +77,8 @@ function Sheet({ t, index, tournament, number, onData, onClose }: Props & { numb
   const [at, setAt] = useState(first || 1);
   const [menu, setMenu] = useState(0);
   const [from, setFrom] = useState(first);
-  const [counts, setCounts] = useState(player.rrWithdrawalCounts ?? false);
+  // The suggestion for a round robin: count the games once half are played.
+  const [counts, setCounts] = useState(() => { const games = gamesPlayed(tournament, number); return games.played * 2 >= games.scheduled; });
   const [question, setQuestion] = useState<Asked | null>(null);
   const [error, setError] = useState('');
   const row = useRef<HTMLDivElement>(null);
@@ -133,7 +134,7 @@ function Sheet({ t, index, tournament, number, onData, onClose }: Props & { numb
           title: code === 'halfLimit'
             ? ['halfLimit', rounds.filter((r) => value(r) === 'half').length, player.name, rules.halfMax]
             : ['halfClosed', paired, rules.halfClosed],
-          choices: [{ label: 'saveAnyway', run: () => void apply(repair, true) }, { label: 'back', run: () => setQuestion(null) }],
+          choices: [{ label: 'saveAnyway', run: () => void apply(repair, true) }, { label: 'backToChange', run: () => setQuestion(null) }],
         });
       }
     };
@@ -173,7 +174,7 @@ function Sheet({ t, index, tournament, number, onData, onClose }: Props & { numb
       const closed = list.find(([r, kind]) => kind === 'half' && r + rules.halfClosed > tournament.roundsPlanned)?.[0] ?? 0;
       setQuestion({
         title: code === 'halfLimit' ? ['halfLimit', halves, player.name, rules.halfMax] : ['halfClosed', closed, rules.halfClosed],
-        choices: [{ label: 'saveAnyway', run: () => void save(true, confirmed) }, { label: 'back', run: () => setQuestion(null) }],
+        choices: [{ label: 'saveAnyway', run: () => void save(true, confirmed) }, { label: 'backToChange', run: () => setQuestion(null) }],
       });
     }
   };
@@ -182,12 +183,19 @@ function Sheet({ t, index, tournament, number, onData, onClose }: Props & { numb
     choices: [{ label: 'ok', run: () => void run().then(done, (reason) => { setQuestion(null); setError(String(reason)); }) }, { label: 'back', run: () => setQuestion(null) }],
   });
   const gone = player.withdrawnFromRound !== undefined;
+  /** Says which rounds stay missed, if any have gone by. */
+  const reinstate = () => {
+    const out = player.withdrawnFromRound!;
+    const kept = out < first - 1 ? `${out}–${first - 1}` : String(out);
+    ask(out < first ? ['reinstateKept', first, player.name, kept] : ['reinstateConfirm', first, player.name], () => call('reinstate', { index, number }));
+  };
   const { played, scheduled } = gamesPlayed(tournament, number);
 
   const onKey = useEffectEvent((event: KeyboardEvent) => {
     if (question) return;
     const inRow = row.current?.contains(event.target as Node);
     if (event.key === 'Escape') { if (menu) setMenu(0); else onClose(); }
+    else if ((event.ctrlKey || event.metaKey) && event.code === 'KeyS') { event.preventDefault(); void save(false); }
     else if (event.key === 'Enter' && !(event.target instanceof HTMLButtonElement && !inRow) && !event.isComposing) void save(false);
     else if (!inRow) return;
     else if (event.key === 'ArrowLeft') setAt(Math.max(1, at - 1));
@@ -209,7 +217,7 @@ function Sheet({ t, index, tournament, number, onData, onClose }: Props & { numb
     <>
       <div className="ask">
         <div className="absences" role="dialog" aria-modal="true" aria-label={t('absences')}>
-          <h2>{t('absences')} · {number}. {player.name}{player.rating ? ` (${player.rating})` : ''}</h2>
+          <h2>{player.rating ? t('absencesTitle', number, player.name, player.rating) : t('absencesTitleUnrated', number, player.name)}</h2>
           {!first && <p className="hint">{t('noOpenRound')}</p>}
           <div className="rounds" ref={row} role="group">
             {rounds.map((round) => (
@@ -246,25 +254,33 @@ function Sheet({ t, index, tournament, number, onData, onClose }: Props & { numb
             </label>
           )}
           <label>{t('note')}<input maxLength={200} value={note} onChange={(e) => setNote(e.target.value)} /></label>
-          {error && <p className="error" role="alert">{t(error as Key)}</p>}
+          {/* A refusal of the rules names a key; anything else is the file failing. */}
+          {error && <p className="error" role="alert">{error in LANGUAGES.en.text ? t(error as Key) : t('notSaved', error)}</p>}
           {first > 0 && tournament.system === 'roundRobin' && !gone && (
-            <label className="check"><input type="checkbox" checked={counts} onChange={(e) => setCounts(e.target.checked)} />
-              {t('countGames')} <span className="hint">{t('asRegulations')}</span></label>
+            <fieldset className="counting">
+              <legend>{t('countGames')}</legend>
+              {([true, false] as const).map((value) => (
+                <label key={String(value)} className="check">
+                  <input type="radio" name="counts" checked={counts === value} onChange={() => setCounts(value)} />
+                  {t(value ? 'countIn' : 'countOut')}
+                </label>
+              ))}
+            </fieldset>
           )}
           {first > 0 && tournament.system === 'roundRobin' && !gone && (
             <p className="hint">{t(played * 2 < scheduled ? 'rrFewPlayed' : 'rrMostPlayed', played, scheduled)}</p>
           )}
           <div className="row">
-            {first > 0 && (gone
-              ? <Btn onClick={() => ask(['reinstateConfirm', first, player.name], () => call('reinstate', { index, number }))}>{t('reinstate')}</Btn>
+            {gone
+              ? first > 0 && <Btn onClick={reinstate}>{t('reinstate')}</Btn>
               : <>
-                  <select aria-label={t('withdrawOut')} value={from} onChange={(e) => setFrom(Number(e.target.value))}>
+                  <select aria-label={t('withdrawOut')} value={from} disabled={!first} onChange={(e) => setFrom(Number(e.target.value))}>
                     {rounds.filter((r) => r >= first).map((r) => <option key={r} value={r}>{t('round', r)}</option>)}
                   </select>
-                  <Btn onClick={() => ask(['withdrawConfirm', from, player.name, rounds.length], () => call('withdraw', { index, number, from, counts }))}>
-                    {t('withdrawFrom', from)}
+                  <Btn disabled={!first} onClick={() => ask(['withdrawConfirm', from, player.name, rounds.length], () => call('withdraw', { index, number, from, counts }))}>
+                    {t('withdrawFrom', first ? from : rounds.length)}
                   </Btn>
-                </>)}
+                </>}
             <span className="spacer" />
             <Btn onClick={onClose}>{t('cancel')}</Btn>
             <Btn variant="primary" onClick={() => void save(false)}>{t('ok')}</Btn>

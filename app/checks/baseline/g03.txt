@@ -73,13 +73,7 @@ pgnConfirm
 pgnConfirmAll
 adjourned
 confirmOverwrite
-noMatch
-fullConfirm
-halfClosed
-noOpenRound
 reinstateConfirm
-withdrawConfirm
-halfNotAllowed
 byeScoreLocked
 deleteRoundLoses
 deleteRoundKeeps

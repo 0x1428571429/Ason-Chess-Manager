@@ -363,7 +363,7 @@ fn games(t: &Tournament) -> Vec<(u32, u32)> {
 
 /// S02 T-F2, the board left empty alone; then round 4 against bbpPairings.
 #[test]
-fn s02_tf2_only_the_board_left_empty_changes() {
+fn t_f2_only_the_board_left_empty_changes() {
     let mut t = published();
     let mut boards = games(&t);
     let at = boards.iter().position(|&(w, b)| w == 5 || b == 5).expect("5 plays round 3");
@@ -386,7 +386,7 @@ fn s02_tf2_only_the_board_left_empty_changes() {
 }
 
 #[test]
-fn s02_tf2_the_one_left_over_can_take_the_empty_chair() {
+fn t_f2_the_one_left_over_can_take_the_empty_chair() {
     let mut t = published();
     let mut boards = games(&t);
     let at = boards.iter().position(|&(w, b)| w == 5 || b == 5).unwrap();
@@ -405,7 +405,7 @@ fn s02_tf2_the_one_left_over_can_take_the_empty_chair() {
 
 /// The opponent's bye is the allocated one: it is worth what the event says.
 #[test]
-fn s02_tf2_the_bye_is_worth_what_the_event_gives() {
+fn t_f2_the_bye_is_worth_what_the_event_gives() {
     let mut t = eleven();
     let mut rules = t.bye_rules.clone();
     rules.pab_points = Score::Draw;
@@ -419,7 +419,7 @@ fn s02_tf2_the_bye_is_worth_what_the_event_gives() {
 }
 
 #[test]
-fn s02_tf3_pairing_again_is_pairing_after_the_withdrawal() {
+fn t_f3_pairing_again_is_pairing_after_the_withdrawal() {
     let mut late = published();
     late.leave_paired_round(5, ByeType::Zero, true, Repair::Round, false).unwrap();
     let mut early = eleven();
@@ -459,7 +459,7 @@ fn entered_late() -> Tournament {
 
 /// S02 T-C-63 (the locked boards of the case come with S04).
 #[test]
-fn s02_tc63_deleting_a_round_keeps_what_was_entered() {
+fn t_c_63_deleting_a_round_keeps_what_was_entered() {
     let mut t = entered_late();
     let entered = kinds(&t, 3);
     t.delete_last_round();
@@ -475,7 +475,7 @@ fn s02_tc63_deleting_a_round_keeps_what_was_entered() {
 
 /// S02 T-C-64.
 #[test]
-fn s02_tc64_pairing_the_round_again_keeps_what_was_entered() {
+fn t_c_64_pairing_the_round_again_keeps_what_was_entered() {
     let mut deleted = entered_late();
     deleted.delete_last_round();
     deleted.pair_next_round().unwrap();
@@ -489,7 +489,7 @@ fn s02_tc64_pairing_the_round_again_keeps_what_was_entered() {
 
 /// S02 T-C-65: the game stays, the player is out from the next round.
 #[test]
-fn s02_tc65_a_player_with_games_is_withdrawn_not_removed() {
+fn t_c_65_a_player_with_games_is_withdrawn_not_removed() {
     let mut t = eleven();
     play(&mut t, 1);
     let before = points(&t, 5);
@@ -502,7 +502,7 @@ fn s02_tc65_a_player_with_games_is_withdrawn_not_removed() {
 
 /// S02 T-C-67: three reasons, scored as set and unplayed for the tie-breaks.
 #[test]
-fn s02_tc67_an_absence_reason_sets_what_the_round_is_worth() {
+fn t_c_67_an_absence_reason_sets_what_the_round_is_worth() {
     let reason = |name: &str, kind| op_core::Reason { name: name.into(), kind };
     let mut t = eleven();
     let mut rules = t.bye_rules.clone();
