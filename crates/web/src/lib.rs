@@ -113,6 +113,10 @@ enum Call {
     VerifyRound { index: usize, round: u32 },
     SetPairingDesk { index: usize, casual: bool, forbidden: Vec<[u32; 2]>, avoid_tags: bool, tag_rules: Vec<TagRule>, club_rounds: u32 },
     PublishRound { index: usize, round: u32 },
+    ReviewRound { index: usize, round: u32 },
+    MarkPrinted { index: usize, rounds: Vec<u32> },
+    #[serde(rename_all = "camelCase")]
+    SetRoundOptions { index: usize, review_before_publish: bool, public_explanations: bool },
     PgnPreview { index: usize, text: String, options: pgn::Options },
     PgnImport { index: usize, text: String, options: pgn::Options },
     PgnView { index: usize, round: usize, board: usize },
@@ -236,6 +240,9 @@ fn run(call: Call, all: &mut Vec<Tournament>) -> Result<Value, Error> {
             at(all, index)?.set_pairing_desk(casual, forbidden, avoid_tags, tag_rules, club_rounds)?
         }
         Call::PublishRound { index, round } => at(all, index)?.publish_round(round)?,
+        Call::ReviewRound { index, round } => at(all, index)?.review_round(round)?,
+        Call::MarkPrinted { index, rounds } => at(all, index)?.mark_printed(&rounds),
+        Call::SetRoundOptions { index, review_before_publish, public_explanations } => at(all, index)?.set_round_options(review_before_publish, public_explanations),
         Call::PgnPreview { index, text, options } => return Ok(json!(at(all, index)?.pgn_preview(&text, &options)?)),
         Call::PgnImport { index, text, options } => at(all, index)?.pgn_import(&text, &options)?,
         Call::PgnView { index, round, board } => return Ok(json!(at(all, index)?.pgn_replay(round, board))),
@@ -329,7 +336,9 @@ fn reply(input: &[u8]) -> Value {
     match done {
         Ok(mut value) => {
             // The events just answered with had no numbers yet.
-            if shelf.number(&mut next) && value.is_array() {
+            let at = shelf.history.stamp.at;
+            let stamped = next.iter_mut().fold(false, |any, t| t.stamp_publications(at) || any);
+            if (shelf.number(&mut next) || stamped) && value.is_array() {
                 value = json!(views(&next));
             }
             let before = std::mem::replace(&mut *all, next);

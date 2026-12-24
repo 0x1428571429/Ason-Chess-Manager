@@ -18,6 +18,7 @@ pub mod numbers;
 mod pairing;
 mod results;
 mod roster;
+mod round_state;
 mod form;
 mod history;
 mod pinyin;
@@ -30,6 +31,7 @@ pub mod reports;
 pub mod standings;
 pub mod trf;
 mod view;
+pub use round_state::{Publication, PublishedBy, RoundState};
 pub use byes::{ByeRules, Reason, Entry, Exception, Repair, Score, Source};
 pub use publish::{file_name, RESULTS_PAGE};
 pub use pinyin::latin_name;
@@ -425,6 +427,8 @@ pub enum Error {
     TooManyRounds,
     /// Such a change needs a reason.
     NeedReason,
+    /// Publishing waits for the review that the event asks for.
+    NeedReview,
     /// No such table number.
     BadTable,
     /// Only one allocated bye a round.

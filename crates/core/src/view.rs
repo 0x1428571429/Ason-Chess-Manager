@@ -17,6 +17,8 @@ pub struct View {
     dropped_tie_breaks: Vec<TieBreakSpec>,
     standings: Vec<Standing>,
     arrangement: Arrangement,
+    #[serde(rename = "roundStates")]
+    round_states: Vec<crate::RoundState>,
     #[serde(rename = "roundPoints")]
     round_points: Vec<Vec<f64>>,
     /// Virtual points of accelerated pairings, in half points, by player and round.
@@ -26,7 +28,7 @@ pub struct View {
 
 pub fn views(all: &[Tournament]) -> Vec<View> {
     all.iter()
-        .map(|t| View { tournament: without_scores(t), tie_break_list: t.tie_break_list(), dropped_tie_breaks: t.dropped_tie_breaks(), standings: t.standings(), arrangement: t.arrangement(), round_points: t.round_points(), acceleration_points: if t.accelerated { t.acceleration(t.rounds.len() as u32) } else { Vec::new() } })
+        .map(|t| View { tournament: without_scores(t), tie_break_list: t.tie_break_list(), dropped_tie_breaks: t.dropped_tie_breaks(), standings: t.standings(), arrangement: t.arrangement(), round_states: t.round_states(), round_points: t.round_points(), acceleration_points: if t.accelerated { t.acceleration(t.rounds.len() as u32) } else { Vec::new() } })
         .collect()
 }
 

@@ -94,14 +94,6 @@ impl Tournament {
         Ok(())
     }
 
-    pub fn publish_round(&mut self, round: u32) -> Result<(), Error> {
-        if round == 0 || round > self.rounds.len() as u32 {
-            return Err(Error::NoSuchEntry);
-        }
-        self.desk.published.insert(round);
-        Ok(())
-    }
-
     /// Pairs the next round around what was set by hand: the engine gets the
     /// others, and the tables are put in order.
     pub(crate) fn pair_around_presets(&mut self) -> Result<Round, Error> {

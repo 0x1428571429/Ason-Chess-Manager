@@ -183,6 +183,27 @@ pub fn set_pairing_desk(store: State<Store>, index: usize, casual: bool, forbidd
 pub fn publish_round(store: State<Store>, index: usize, round: u32) -> Reply {
     store.edit(index, |t| t.publish_round(round))
 }
+
+#[tauri::command(async)]
+pub fn review_round(store: State<Store>, index: usize, round: u32) -> Reply {
+    store.edit(index, |t| t.review_round(round))
+}
+
+#[tauri::command(async)]
+pub fn mark_printed(store: State<Store>, index: usize, rounds: Vec<u32>) -> Reply {
+    store.edit(index, |t| {
+        t.mark_printed(&rounds);
+        Ok(())
+    })
+}
+
+#[tauri::command(async)]
+pub fn set_round_options(store: State<Store>, index: usize, review_before_publish: bool, public_explanations: bool) -> Reply {
+    store.edit(index, |t| {
+        t.set_round_options(review_before_publish, public_explanations);
+        Ok(())
+    })
+}
 #[tauri::command(async)]
 pub fn bench_absent(store: State<Store>, index: usize) -> Reply {
     store.edit(index, |t| t.bench_absent())

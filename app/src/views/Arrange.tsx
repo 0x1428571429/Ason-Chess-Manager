@@ -1,4 +1,5 @@
 /** The pairing table and what an arbiter does to it by hand (S04). */
+import { PublishButtons, RoundStateLabel } from './RoundStateLabel';
 import { type DragEvent, type KeyboardEvent, type ReactNode, useEffect, useRef, useState } from 'react';
 import { invoke, type Difference, type Mark, type Op, type Verdict } from '../lib/api';
 import { ACTIONS, markSign, markText, nameOf, REASONS, stamp } from '../lib/adjust';
@@ -45,7 +46,6 @@ export function Arrange({ t, index, tournament, run, round, setRound, shown, res
   const byes = preset ? (set?.byes ?? []).map((player) => ({ player, kind: 'pairing' as const })) : current.byes;
   const waiting = preset ? arrangement.nextWaiting : last ? arrangement.waiting : [];
   const open = (preset || last) && tournament.system === 'swiss';
-  const published = desk.published.includes(number);
 
   const [ask, setAsk] = useState<Ask | null>(null);
   const [picked, setPicked] = useState<number | null>(null);
@@ -217,7 +217,7 @@ export function Arrange({ t, index, tournament, run, round, setRound, shown, res
   return (
     <div ref={root} className="arrange" onKeyDown={(e) => { if (open && plain(e) && !e.altKey && e.key.toLowerCase() === 'r' && !e.defaultPrevented) resort(); }}>
       <div className="toolbar">
-        {!preset && <span className="round-state">{t(published ? 'published' : 'draft')}</span>}
+        {!preset && <RoundStateLabel {...{ t, tournament }} round={number} />}
         {byHand && <span className="round-state warn">{t('manualMode')}</span>}
         <span className="spacer" />
         {preset && <Btn variant="primary" onClick={onPair}>{t('pairRoundN', number)}</Btn>}
@@ -227,7 +227,7 @@ export function Arrange({ t, index, tournament, run, round, setRound, shown, res
           <Btn selected={compare} onClick={() => setCompare(!compare)}>{t('compareEngine')}</Btn>
           <Btn onClick={verify}>{t('verifyRound')}</Btn>
         </>}
-        {!preset && <Btn disabled={published} onClick={() => void run('publish_round', { index, round: number })}>{t('publish')}</Btn>}
+        {!preset && <PublishButtons {...{ t, index, tournament, run }} round={number} />}
         {rounds.length > 1 && !preset && <Btn onClick={() => show({ kind: 'swapRounds' })}>{t('swapRounds')}</Btn>}
         {tournament.system === 'swiss' && <Btn onClick={onForbid}>{t('forbidMenu')}</Btn>}
       </div>

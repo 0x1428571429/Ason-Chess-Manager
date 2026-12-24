@@ -26,15 +26,24 @@ import { de as sheet_de } from '../locales/sheet/de';
 import { fr as sheet_fr } from '../locales/sheet/fr';
 import { ar as sheet_ar } from '../locales/sheet/ar';
 import { hi as sheet_hi } from '../locales/sheet/hi';
+import { en as cycle_en } from '../locales/cycle/en';
+import { zh as cycle_zh } from '../locales/cycle/zh';
+import { zhHant as cycle_zhHant } from '../locales/cycle/zh-Hant';
+import { es as cycle_es } from '../locales/cycle/es';
+import { ru as cycle_ru } from '../locales/cycle/ru';
+import { de as cycle_de } from '../locales/cycle/de';
+import { fr as cycle_fr } from '../locales/cycle/fr';
+import { ar as cycle_ar } from '../locales/cycle/ar';
+import { hi as cycle_hi } from '../locales/cycle/hi';
 import { NAMES, isRtl, resolveLanguage, type Language } from './languages';
 
-export type Key = Base | keyof typeof shelf_en | keyof typeof sheet_en;
+export type Key = Base | keyof typeof shelf_en | keyof typeof sheet_en | keyof typeof cycle_en;
 export type { Language };
 export { resolveLanguage };
 
 const TEXT: Record<Language, Record<Key, string>> = {
-  en: { ...en, ...shelf_en, ...sheet_en }, zh: { ...zh, ...shelf_zh, ...sheet_zh }, 'zh-Hant': { ...zhHant, ...shelf_zhHant, ...sheet_zhHant }, es: { ...es, ...shelf_es, ...sheet_es },
-  ru: { ...ru, ...shelf_ru, ...sheet_ru }, de: { ...de, ...shelf_de, ...sheet_de }, fr: { ...fr, ...shelf_fr, ...sheet_fr }, ar: { ...ar, ...shelf_ar, ...sheet_ar }, hi: { ...hi, ...shelf_hi, ...sheet_hi },
+  en: { ...en, ...shelf_en, ...sheet_en, ...cycle_en }, zh: { ...zh, ...shelf_zh, ...sheet_zh, ...cycle_zh }, 'zh-Hant': { ...zhHant, ...shelf_zhHant, ...sheet_zhHant, ...cycle_zhHant }, es: { ...es, ...shelf_es, ...sheet_es, ...cycle_es },
+  ru: { ...ru, ...shelf_ru, ...sheet_ru, ...cycle_ru }, de: { ...de, ...shelf_de, ...sheet_de, ...cycle_de }, fr: { ...fr, ...shelf_fr, ...sheet_fr, ...cycle_fr }, ar: { ...ar, ...shelf_ar, ...sheet_ar, ...cycle_ar }, hi: { ...hi, ...shelf_hi, ...sheet_hi, ...cycle_hi },
 };
 
 export const LANGUAGES = Object.fromEntries(

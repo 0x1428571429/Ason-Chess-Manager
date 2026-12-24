@@ -19,6 +19,8 @@ import { Absences } from './views/Absences';
 import { GearIcon, PlusIcon, RedoIcon, SidebarIcon, UndoIcon } from './components/icons';
 import { Players } from './views/Players';
 import { Rounds } from './views/Rounds';
+import { StatusBar } from './views/StatusBar';
+import { markPrinted, pairingsKey } from './lib/cycle';
 import { keepPairingTime } from './lib/timing';
 import { Standings, type RankingView } from './views/Standings';
 import { PlayerCard } from './views/PlayerCard';
@@ -41,7 +43,6 @@ import { change } from './lib/shelf';
 import { firstLive, publishing, recentEvents } from './lib/shelfState';
 
 const outputKey = (name: string) => `standingsOutput:${name}`;
-const pairingsKey = (name: string) => `pairingsOutput:${name}`;
 
 type Tab = 'players' | 'pairings' | 'standings' | 'invite' | 'settings' | 'screen';
 
@@ -253,11 +254,9 @@ export function App() {
 
   /** The ranking on paper or in a file counts as put out. */
   const printed = useCallback((lists: List[], rounds: (number | undefined)[]) => {
-    if (tournament && (lists.includes('pairings') || lists.includes('alphaPairings')) && rounds.some((r) => (r ?? tournament.rounds.length) === tournament.rounds.length)) {
-      localStorage.setItem(pairingsKey(tournament.name), String(tournament.rounds.length));
-    }
     if (lists.includes('standings') || lists.includes('crossTable')) putOut();
-  }, [putOut, tournament]);
+    if (tournament) void markPrinted(index, tournament, lists, rounds).then((next) => { if (next) setAll(next); });
+  }, [index, putOut, tournament]);
 
   // The shortcuts arbiters know: F5 ranking, F6 pair, F7 results.
   useEffect(() => {
@@ -440,7 +439,7 @@ export function App() {
                   .then((made) => saveMade(`${tournament.name}-${t('standings')}`, made))
                   .then((path) => { putOut(); setNotice({ key: 'saved', path }); setError(''); }, (e) => setError(String(e)));
                 if (tab === 'players') return <Players key={index} {...props} only={only} onAll={() => setOnly(undefined)} onAbsences={(number) => setAbsent({ number })} />;
-                if (tab === 'pairings') return <Rounds key={`${index}-${tournament.rounds.length}-${byHand}`} byHand={byHand > 0} {...props} onPair={ask} onForbid={() => setTab('settings')} onEnter={(round) => enterResults({ round, missing: false })} onPrint={openCenter} />;
+                if (tab === 'pairings') return <Rounds key={`${index}-${tournament.rounds.length}-${byHand}`} byHand={byHand > 0} {...props} onPair={ask} onForbid={() => setTab('settings')} onCheckIn={() => setTab('players')} onAbsences={() => setAbsent({})} onEnter={(round) => enterResults({ round, missing: false })} onPrint={openCenter} />;
                 if (tab === 'standings') return <Standings key={index} {...props} language={language} onSettings={() => setTab('settings')} onPrint={openCenter} onCsv={csv} view={ranking} onView={setRanking} onCard={openCard} onGame={(round, board) => enterResults({ round: round - 1, missing: false, board })} />;
                 if (tab === 'invite') return <Invite key={index} {...props} {...{ language }} />;
                 if (tab === 'settings') return <Settings key={`${index}-${tournament.name}`} {...props} onDelete={() => void remove()} onImport={openFile} onKeepTemplate={() => setOrganizing('saveTemplate')} />;
@@ -449,6 +448,7 @@ export function App() {
             </>
           )}
         </div></div>
+        {tournament && <StatusBar {...{ t, tournament }} go={{ pair: ask, results: () => enterResults(), print: () => openCenter(), standings: () => setTab('standings'), players: () => setTab('players') }} />}
       </main>
       {ratings && tournament && <RatingWindow {...{ t, index, tournament }} open={ratings} onData={() => run('list')} onClose={() => setRatings(null)} />}
       {listing && tournament && <UndoList {...{ t, index, tournament }} onClose={() => setListing(false)} />}

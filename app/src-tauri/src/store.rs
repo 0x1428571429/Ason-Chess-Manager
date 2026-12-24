@@ -208,6 +208,9 @@ impl Store {
         let mut state = self.writing()?;
         let mut next = state.all.clone();
         apply(&mut next).map_err(Error::code)?;
+        next.iter_mut().for_each(|t| {
+            t.stamp_publications(now());
+        });
         Shelf::guard(&state.all, &next).map_err(Error::code)?;
         state.shelf.number(&mut next);
         let before = std::mem::replace(&mut state.all, next);

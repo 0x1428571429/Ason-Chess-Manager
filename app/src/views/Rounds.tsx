@@ -1,4 +1,5 @@
 import { Arrange } from './Arrange';
+import { StepBar } from './StepBar';
 import { isFide } from '../lib/ties';
 import { useState } from 'react';
 import { RESULTS, shownResult, type ByeType, type GameResult } from '../lib/api';
@@ -29,7 +30,7 @@ function readHandPairing(text: string) {
   return { boards, byes };
 }
 
-export function Rounds({ t, index, tournament, run, exportFile, onEnter, byHand, onPrint, onPair, onForbid }: ViewProps & { onEnter: (round: number) => void; byHand?: boolean; onPrint: (list: List, round?: number) => void; onPair: () => void; onForbid: () => void }) {
+export function Rounds({ t, index, tournament, run, exportFile, onEnter, byHand, onPrint, onPair, onForbid, onCheckIn, onAbsences }: ViewProps & { onCheckIn: () => void; onAbsences: () => void; onEnter: (round: number) => void; byHand?: boolean; onPrint: (list: List, round?: number) => void; onPair: () => void; onForbid: () => void }) {
   const [round, setRound] = useState(tournament.rounds.length - 1);
   const [hand, setHand] = useState<string | null>(byHand ? '' : null);
   const [checking, setChecking] = useState(false);
@@ -86,10 +87,17 @@ export function Rounds({ t, index, tournament, run, exportFile, onEnter, byHand,
     if (!bye) return t(BYES.pairing);
     return `${t(BYES[bye.kind])}${bye.source === 'arbiter' && tournament.players[player - 1].requested[String(round + 1)] === bye.kind ? ` · ${t('preEntered')}` : ''}`;
   };
+  const stepBar = (r: number) => <StepBar {...{ t, tournament }} round={r + 1} go={{
+    checkIn: onCheckIn, absences: onAbsences,
+    pair: () => (tournament.rounds[r] ? setRound(r) : onPair()),
+    review: () => setChecking(true), publish: () => onPrint('pairings', r + 1),
+    results: () => { if (tournament.rounds[r]) onEnter(r); },
+  }} />;
   const arrange = { t, index, tournament, run, round, setRound, byeNote, onPair, onForbid, fail: () => {} };
   if (round === next && next >= 0) {
     return (
       <section>
+        {stepBar(round)}
         {summary}
         <div className="toolbar">{roundButtons}</div>
         <Arrange {...arrange} shown={[]} />
@@ -97,7 +105,7 @@ export function Rounds({ t, index, tournament, run, exportFile, onEnter, byHand,
       </section>
     );
   }
-  if (!current) return <section>{summary}<p className="hint">{t('noRounds')}</p><div className="toolbar">{presetButton}</div>{handPanel}</section>;
+  if (!current) return <section>{tournament.players.length > 0 && stepBar(0)}{summary}<p className="hint">{t('noRounds')}</p><div className="toolbar">{presetButton}</div>{handPanel}</section>;
   const last = round === tournament.rounds.length - 1;
   const recorded = boards.filter((b) => b.result).length;
   // What was entered for players stays for the next pairing of this round.
@@ -113,6 +121,7 @@ export function Rounds({ t, index, tournament, run, exportFile, onEnter, byHand,
   });
   return (
     <section>
+      {stepBar(round)}
       {summary}
       {!isFide(tournament.scoring) && <p className="hint">{t('notFideScoring')}</p>}
       {round === 0 && tournament.colourDrawn && <p className="hint">{t(tournament.blackFirst ? 'drawnBlack' : 'drawnWhite')}</p>}
