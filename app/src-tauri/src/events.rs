@@ -155,8 +155,14 @@ fn listed(store: &Store, index: usize) -> Result<Vec<Listed>, String> {
     })
 }
 
-fn hide(store: &Store, index: usize, place: usize, hidden: bool) -> Result<(), String> {
-    store.publish(index, |all| Ok(((), record::hide(&all[index], place, hidden).map_err(|e| format!("{e:?}"))?)))
+/// `name` is who the arbiter saw at that place: the list may have changed since.
+fn hide(store: &Store, index: usize, place: usize, name: &str, hidden: bool) -> Result<(), String> {
+    store.publish(index, |all| {
+        if all[index].players.get(place).is_none_or(|p| p.name != name) {
+            return Err("hideNamesChanged".to_owned());
+        }
+        Ok(((), record::hide(&all[index], place, hidden).map_err(|e| format!("{e:?}"))?))
+    })
 }
 
 #[tauri::command(async)]
@@ -168,11 +174,11 @@ pub fn hidden_players(app: tauri::AppHandle, store: State<Store>, index: usize) 
 }
 
 #[tauri::command(async)]
-pub fn set_hidden(app: tauri::AppHandle, store: State<Store>, index: usize, place: usize, hidden: bool) -> Result<Vec<Listed>, String> {
+pub fn set_hidden(app: tauri::AppHandle, store: State<Store>, index: usize, place: usize, name: String, hidden: bool) -> Result<Vec<Listed>, String> {
     if app_keys(&app)?.is_none() {
         return Ok(Vec::new());
     }
-    hide(&store, index, place, hidden)?;
+    hide(&store, index, place, &name, hidden)?;
     listed(&store, index)
 }
 
@@ -363,8 +369,10 @@ mod tests {
         let dir = folder("hidden");
         let first = store(&dir);
         let names: Vec<String> = listed(&first, 0).unwrap().into_iter().map(|l| l.name).collect();
-        hide(&first, 0, 0, true).unwrap();
-        hide(&first, 0, 99, true).unwrap();
+        assert_eq!(hide(&first, 0, 0, &names[1], true), Err("hideNamesChanged".into()));
+        assert_eq!(hide(&first, 0, 99, &names[0], true), Err("hideNamesChanged".into()));
+        assert!(listed(&first, 0).unwrap().iter().all(|l| !l.hidden));
+        hide(&first, 0, 0, &names[0], true).unwrap();
         drop(first);
 
         let again = Store::open(dir.join("tournaments.json")).unwrap();

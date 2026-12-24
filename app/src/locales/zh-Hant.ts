@@ -706,5 +706,6 @@ export const zhHant: Record<Key, string> = {
   onlineScan: "用手機 App 掃碼查看",
   badUploadSettings: "無法讀取這台電腦上的 publish-upload.json。",
   hideNames: "隱藏棋手姓名",
-  hideNamesHint: "勾選的棋手在發給手機 App 的資料裡不帶姓名、等級分和 FIDE 編號，對陣和積分照常。本軟體裡和列印出來的內容不變。已經儲存或發出去的收不回來。",
+  hideNamesHint: "勾選的棋手在發給手機 App 的資料裡不帶姓名、等級分和 FIDE 編號，對陣和積分照常。本軟體裡和列印出來的內容不變。已經儲存或發出去的收不回來。區域網路裡用瀏覽器開啟的成績網頁仍然顯示所有姓名。",
+  hideNamesChanged: "棋手名單剛才變了，請看清楚再勾選。",
 };

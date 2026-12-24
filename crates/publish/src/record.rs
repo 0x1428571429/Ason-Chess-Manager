@@ -408,6 +408,9 @@ mod tests {
             (part("revision").as_u64().unwrap(), part("rounds"), part("standings"))
         };
         let (before, after) = (read(&open), read(&closed));
+        let event = prepare(&all, 0, NOW + 1).unwrap().event;
+        let entry = serde_json::to_string(&crate::list::Entry::new(&event).unwrap()).unwrap();
+        assert!(!entry.contains("987654321"), "{entry}");
         assert!(after.0 > before.0);
         assert_eq!((after.1, after.2), (before.1, before.2));
     }

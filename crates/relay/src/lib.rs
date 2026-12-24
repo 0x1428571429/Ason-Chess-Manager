@@ -41,7 +41,9 @@ pub fn fetch(address: SocketAddr, id: &str) -> io::Result<Vec<u8>> {
     let mut stream = TcpStream::connect_timeout(&address, PATIENCE)?;
     stream.set_read_timeout(Some(PATIENCE))?;
     stream.set_write_timeout(Some(PATIENCE))?;
-    write!(stream, "GET /v1/events/{id} HTTP/1.1\r\nHost: {address}\r\nConnection: close\r\n\r\n")?;
+    // In one piece: some servers answer whatever arrived first.
+    let request = format!("GET /v1/events/{id} HTTP/1.1\r\nHost: {address}\r\nConnection: close\r\n\r\n");
+    stream.write_all(request.as_bytes())?;
     let mut reply = Vec::new();
     let mut chunk = [0; 16 * 1024];
     loop {
@@ -75,9 +77,12 @@ fn keep(path: &Path, file: &[u8]) -> io::Result<()> {
     fs::rename(temporary, path)
 }
 
-/// The letters an event's id is made of: see `docs/event-format.md`.
+/// The same rule as the Manager's (`op_publish::event::valid_id`), which its
+/// tests hold this to: a letter, then 15 to 63 letters or digits.
 fn valid_id(id: &str) -> bool {
-    id.len() == 16 && id.bytes().all(|b| b"0123456789abcdefghjkmnpqrstvwxyz".contains(&b))
+    (16..=64).contains(&id.len())
+        && id.starts_with(|c: char| c.is_ascii_lowercase())
+        && id.bytes().all(|b| b.is_ascii_lowercase() || b.is_ascii_digit())
 }
 
 /// An event followed from another computer, and the latest copy of its file.
@@ -229,5 +234,18 @@ mod tests {
         assert!(fetch(here, "abcdefghjkmnpqrt").is_err());
         assert_eq!(fs::read(dir.join(format!("{ID}.asonevent"))).unwrap(), b"ASEV one");
         assert!(Follow::start("abcdefghjkmnpqrt", from, &dir).unwrap().is_none());
+    }
+
+    /// A plain file server can stand in for the first computer.
+    #[test]
+    fn an_answer_in_the_older_form_is_taken() {
+        let listener = TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).unwrap();
+        let address = listener.local_addr().unwrap();
+        thread::spawn(move || {
+            let (mut stream, _) = listener.accept().unwrap();
+            let _ = stream.read(&mut [0; 1024]);
+            let _ = stream.write_all(b"HTTP/1.0 200 OK\r\nContent-Length: 8\r\n\r\nASEV one");
+        });
+        assert_eq!(fetch(address, ID).unwrap(), b"ASEV one");
     }
 }

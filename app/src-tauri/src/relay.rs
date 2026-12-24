@@ -152,6 +152,15 @@ mod tests {
         assert!(fetch(address, ID).is_err());
     }
 
+    /// `op-relay` checks ids by itself, so that it needs nothing else.
+    #[test]
+    fn every_id_the_manager_makes_is_one_the_small_program_takes() {
+        for _ in 0..200 {
+            let id = op_publish::event::new_id().unwrap();
+            assert!(parse(&events::code(&id, "http://10.0.0.7:8737/")).is_some(), "{id}");
+        }
+    }
+
     #[test]
     fn a_code_names_an_event_on_the_local_network() {
         let code = |address: &str| format!("chess://event/{ID}?lan={address}");
