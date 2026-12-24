@@ -3,7 +3,7 @@ import { FIELDS, type Form, type Tournament } from './api';
 export type Described = Pick<Tournament, 'name' | 'info'> & { cancelled?: boolean };
 
 /** The public page, which carries the form in the link's fragment. */
-export const FORM_PAGE = 'https://0x1428571429.github.io/ason-chess-manager/register.html';
+export const FORM_PAGE = 'https://0x1428571429.github.io/Ason-Chess-Manager/register.html';
 
 /** The `open-pairing.form` a page or an app fills in. Only what differs from the
  *  usual goes in, to keep the QR code easy to scan. */

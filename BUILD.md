@@ -10,7 +10,7 @@ The pairing engine is a separate library,
 No C++ compiler is needed.
 
 ```bash
-git clone https://github.com/0x1428571429/ason-chess-manager
+git clone https://github.com/0x1428571429/Ason-Chess-Manager
 ```
 
 ## Per platform
