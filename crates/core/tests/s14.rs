@@ -243,7 +243,7 @@ fn t_c_41_a_big_event_stays_quick() {
     assert!(desk.all[0].rounds.is_empty());
     let clock = Instant::now();
     let mut again = Shelf::new();
-    again.load(&out.lines, &desk.all);
+    again.load(&out.lines, &out.copies, &desk.all);
     timed("reading the journal at start", 200, clock);
 }
 

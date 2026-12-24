@@ -43,13 +43,29 @@ const started = owner.then((mine) => {
   worker.postMessage({ start: { wasm: new URL(url, location.href).href, readOnly: !mine } } satisfies ToApp);
 });
 
+// The tab that writes tells the others, and comes forward when one asks.
+const others = new BroadcastChannel('ason-chess-manager');
+others.onmessage = ({ data }: MessageEvent<'saved' | 'focus'>) => {
+  if (data === 'saved') window.dispatchEvent(new Event('other-saved'));
+  else void owner.then((mine) => { if (mine) window.focus(); });
+};
+
 let asks = 0;
 async function ask<T>(command: string, args: Record<string, unknown>): Promise<T> {
   await started;
-  if (!screen && !(await owner)) throw 'alreadyOpen';
+  if (command === 'focus_other') return others.postMessage('focus') as T;
+  // Only the page may ask for a folder; 'pick' stands for asking.
+  if (command === 'set_backup' && args.folder === 'pick') {
+    args = { folder: await (window as unknown as { showDirectoryPicker: (o: object) => Promise<unknown> }).showDirectoryPicker({ mode: 'readwrite' }) };
+  }
   const id = ++asks;
   return new Promise((done, failed) => {
-    waiting.set(id, (reply) => (reply.error !== undefined ? failed(reply.error) : done(reply.value as T)));
+    waiting.set(id, (reply) => {
+      // A read by the writing tab changes nothing the others would have to read.
+      if (!screen && !/^(list|save_status|shelf_read)$/.test(command)) void owner.then((mine) => { if (mine) others.postMessage('saved'); });
+      if (reply.error !== undefined) return failed(reply.error);
+      done(reply.value as T);
+    });
     worker.postMessage({ id, command, args } satisfies ToApp);
   });
 }

@@ -34,8 +34,11 @@ enum Line {
 /// What is waiting to be written.
 #[derive(Debug, Default, Serialize)]
 pub struct Out {
-    /// To be appended to the journal.
+    /// To be appended to the journal of steps.
     pub lines: Vec<String>,
+    /// To be appended to the list of snapshots, kept apart so that the
+    /// snapshots outlast a journal that cannot be read.
+    pub copies: Vec<String>,
     /// Snapshots to put away, and those no longer kept.
     pub blobs: Vec<(String, String)>,
     pub dropped: Vec<String>,
@@ -55,13 +58,15 @@ impl Shelf {
         Shelf::default()
     }
 
-    /// Replays a journal against the events it belongs to.
-    pub fn load(&mut self, lines: &[String], all: &[Tournament]) {
+    /// Replays the journal and the list of snapshots against their events.
+    pub fn load(&mut self, journal: &[String], copies: &[String], all: &[Tournament]) {
         let stamp = std::mem::take(&mut self.history.stamp);
         *self = Shelf::default();
         self.history.stamp = stamp;
-        for line in lines.iter().filter(|l| !l.trim().is_empty()) {
+        for (step, line) in journal.iter().map(|l| (true, l)).chain(copies.iter().map(|l| (false, l))).filter(|(_, l)| !l.trim().is_empty()) {
             match serde_json::from_str::<Line>(line) {
+                // A line written twice, after a write that failed, counts once.
+                Ok(Line::Step(step)) if self.history.step(step.seq).is_some() => {}
                 Ok(Line::Step(step)) => self.history.push(step),
                 Ok(Line::Head { head, redo }) => (self.history.head, self.history.redo) = (head, redo),
                 Ok(Line::Snapshot(meta)) => self.snapshots.push(meta),
@@ -73,7 +78,7 @@ impl Shelf {
                         self.history.labels.insert(seq, name);
                     }
                 }
-                Err(_) => self.damaged = true,
+                Err(_) => self.damaged |= step,
             }
         }
         self.reconcile(all);
@@ -101,7 +106,8 @@ impl Shelf {
 
     fn note(&mut self, line: &Line) {
         if let Ok(text) = serde_json::to_string(line) {
-            self.out.lines.push(text);
+            let to = if matches!(line, Line::Snapshot(_) | Line::Drop { .. }) { &mut self.out.copies } else { &mut self.out.lines };
+            to.push(text);
         }
     }
 
@@ -112,6 +118,7 @@ impl Shelf {
     /// Puts back what could not be written, ahead of anything newer.
     pub fn put_back(&mut self, mut out: Out) {
         out.lines.append(&mut self.out.lines);
+        out.copies.append(&mut self.out.copies);
         out.blobs.append(&mut self.out.blobs);
         out.dropped.append(&mut self.out.dropped);
         self.out = out;
@@ -134,13 +141,29 @@ impl Shelf {
         true
     }
 
+    /// The newest snapshot of each event, and when the newest of all was
+    /// taken: what a damaged file is put back from.
+    pub fn newest(&self) -> (Vec<String>, u64) {
+        let mut seen: Vec<(&str, &str)> = Vec::new();
+        for meta in self.snapshots.iter().rev() {
+            if !seen.iter().any(|(event, _)| *event == meta.event) {
+                seen.push((&meta.event, &meta.id));
+            }
+        }
+        let at = self.snapshots.iter().map(|m| m.at).max().unwrap_or(0);
+        (seen.into_iter().rev().map(|(_, id)| id.to_owned()).collect(), at)
+    }
+
     /// Gives a number to every event that has none, or that shares one.
-    pub fn number(&self, all: &mut [Tournament]) {
+    pub fn number(&self, all: &mut [Tournament]) -> bool {
+        let mut any = false;
         for i in 0..all.len() {
             if all[i].id.is_empty() || all[..i].iter().any(|t| t.id == all[i].id) {
                 all[i].id = fresh(&format!("{}-{i}-{}-{}", self.history.stamp.at, self.history.next_seq(), all[i].name));
+                any = true;
             }
         }
+        any
     }
 
     /// Whether a change may be made: archived events and files of a later

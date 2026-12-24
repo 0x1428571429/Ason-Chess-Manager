@@ -23,6 +23,8 @@ pub enum Call {
     Export { index: usize, contacts: bool },
     ImportPeek { bytes: Vec<u8> },
     Compare { index: usize, bytes: Vec<u8> },
+    /// Who the steps to come are noted as.
+    Operator { who: String, device: String },
     // Changing.
     Undo,
     Redo,
@@ -46,7 +48,7 @@ pub enum Call {
 impl Call {
     pub fn is_read(&self) -> bool {
         use Call::*;
-        matches!(self, History { .. } | Preview { .. } | Warnings { .. } | PreviewSnapshot { .. } | Export { .. } | ImportPeek { .. } | Compare { .. })
+        matches!(self, History { .. } | Preview { .. } | Warnings { .. } | PreviewSnapshot { .. } | Export { .. } | ImportPeek { .. } | Compare { .. } | Operator { .. })
     }
 }
 
@@ -114,6 +116,10 @@ impl Shelf {
             Compare { index, bytes } => {
                 let ours = get(all, index)?;
                 return Ok(json!(compare::compare(ours, &osm::open(&bytes)?.event)));
+            }
+            Operator { who, device } => {
+                (self.history.stamp.who, self.history.stamp.device) = (who.trim().to_owned(), device.trim().to_owned());
+                return Ok(Value::Null);
             }
             Undo => {
                 self.undo(all);

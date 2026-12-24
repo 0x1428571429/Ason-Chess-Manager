@@ -161,7 +161,8 @@ impl History {
             match before.iter().find(|t| key(t) == key(new)) {
                 Some(old) if old == new => {}
                 Some(old) => {
-                    let changes = diff(&value(old), &value(new));
+                    let (a, b) = differing(old, new);
+                    let changes = diff(&value(&a), &value(&b));
                     if changes.is_empty() {
                         continue;
                     }
@@ -245,6 +246,24 @@ impl History {
         let stamp = std::mem::take(&mut self.stamp);
         *self = History { stamp, ..History::default() };
     }
+}
+
+/// The two without the big lists they share, which would only be written out
+/// to be found equal.
+fn differing(old: &Tournament, new: &Tournament) -> (Tournament, Tournament) {
+    let (mut a, mut b) = (old.clone(), new.clone());
+    if a.players == b.players {
+        a.players = Vec::new();
+        b.players = Vec::new();
+    }
+    if a.rounds.len() == b.rounds.len() {
+        for (a, b) in a.rounds.iter_mut().zip(&mut b.rounds) {
+            if a == b {
+                (*a, *b) = Default::default();
+            }
+        }
+    }
+    (a, b)
 }
 
 /// Does a step's changes to the events, or takes them back.
