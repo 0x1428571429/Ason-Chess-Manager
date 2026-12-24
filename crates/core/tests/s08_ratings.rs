@@ -6,7 +6,7 @@ use std::collections::BTreeMap;
 use std::io::Write;
 use std::time::Instant;
 
-use op_core::ratings::{Candidate, Choice, Edit, Field, Library, Mapping, Origin, RatingKind, Reason, FIDE};
+use op_core::ratings::{Candidate, Choice, Edit, Field, Library, Mapping, Origin, RatingKind, Query, Reason, FIDE};
 use op_core::reports::{Format, List, Request};
 use op_core::{Error, History, Player, System, Tournament};
 
@@ -301,6 +301,19 @@ fn t_c_74_a_near_name_is_noticed_without_an_id() {
     assert!(numbered.similar(&[Candidate { name: "Player 2".into(), birth: String::new() }]).is_empty());
     let known = event(vec![person("张三", "2012", Some(1))]);
     assert!(known.similar(&[Candidate { name: "张三".into(), birth: "2012".into() }]).is_empty());
+}
+
+#[test]
+fn t_c_74_one_of_a_pasted_list_can_be_left_out() {
+    let mut t = event(vec![person("张三", "2012", None)]);
+    let library = Library::default();
+    let text = "name,birth\nLi Lei,2011\nZhang San,2012\n";
+    let asked = |query| library.query(Some(&t), query).unwrap();
+    let found = asked(Query::Similar { candidates: Vec::new(), text: text.into() });
+    assert_eq!(found[0]["place"], 1);
+    let rest = asked(Query::Without { text: text.into(), places: vec![1] });
+    t.add_text_late(rest.as_str().unwrap(), Default::default(), "").unwrap();
+    assert_eq!(t.players.len(), 2);
 }
 
 #[test]

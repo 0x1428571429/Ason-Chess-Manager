@@ -25,7 +25,10 @@ pub enum Query {
     Filtered { filter: Filter, #[serde(default)] rating: RatingKind },
     ByIds { text: String },
     Refresh,
-    Similar { candidates: Vec<Candidate> },
+    /// Given `text`, the players of that pasted list are the candidates.
+    Similar { #[serde(default)] candidates: Vec<Candidate>, #[serde(default)] text: String },
+    /// The pasted list without the players at these places.
+    Without { text: String, places: Vec<usize> },
 }
 
 /// Changes which lists are kept and which are used.
@@ -85,7 +88,11 @@ impl Library {
                 json!({ "found": found, "unknown": unknown })
             }
             Query::Refresh => json!(event()?.preview_refresh(self)),
-            Query::Similar { candidates } => json!(event()?.similar(&candidates)),
+            Query::Similar { mut candidates, text } => {
+                candidates.extend(crate::exchange::parse_players(&text).into_iter().map(|p| Candidate { name: p.name, birth: p.birth }));
+                json!(event()?.similar(&candidates))
+            }
+            Query::Without { text, places } => json!(crate::exchange::without_players(&text, &places)),
         })
     }
 

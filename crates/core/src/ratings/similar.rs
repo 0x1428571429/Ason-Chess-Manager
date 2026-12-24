@@ -53,7 +53,9 @@ fn distance(a: &[char], b: &[char]) -> usize {
 fn alike(a: &[char], b: &[char]) -> bool {
     // Numbers in a name tell people apart: "Board 1" is not "Board 2".
     let digits = |n: &[char]| n.iter().filter(|c| c.is_ascii_digit()).collect::<String>();
-    !a.is_empty() && a.len().abs_diff(b.len()) <= 2 && digits(a) == digits(b) && distance(a, b) <= 2
+    // Two letters apart is a different person when the whole name is short.
+    let allowed = if a.len().min(b.len()) <= 4 { 0 } else { 2 };
+    !a.is_empty() && a.len().abs_diff(b.len()) <= allowed && digits(a) == digits(b) && distance(a, b) <= allowed
 }
 
 impl Tournament {

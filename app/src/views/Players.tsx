@@ -1,4 +1,4 @@
-import { useDeferredValue, useState, type KeyboardEvent } from 'react';
+import { useDeferredValue, useRef, useState, type KeyboardEvent } from 'react';
 import { readText } from '../lib/text';
 import { Cell } from '../components/Cell';
 import { move, numberOf, typed, type At, type Field } from '../lib/edit';
@@ -8,7 +8,11 @@ import { LockIcon } from '../components/icons';
 import { canNumber, LateEntry, MoveNumber, numbering, numbersLocked, SortNumbers } from './Numbers';
 import { entryOf, stateOf } from '../lib/byes';
 import { PlayerForm } from './PlayerForm';
-import { RatingList } from './RatingList';
+import { Search } from './rating/Search';
+import { Notices } from './rating/Notices';
+import { useSimilar } from './rating/Similar';
+import { RatingWindow, type Window } from './rating/Panel';
+import { similar, without, type Entry } from '../lib/ratings';
 import type { Key, Translate } from '../lib/i18n';
 import { usePage } from '../components/Pager';
 import { Btn } from '../components/ui';
@@ -37,7 +41,13 @@ export function Players({ t, index, tournament, run, exportFile, fail, onAbsence
   const [at, setAt] = useState<At | null>(null);
   // Typing stays quick while a long list is filtered behind it.
   const listed = arrange(tournament.players, useDeferredValue(find), sort, document.documentElement.lang || 'en').filter((row) => !only || only.includes(row.number));
-  const { shown, pager } = usePage(listed);
+  const { shown, pager, reveal } = usePage(listed);
+  const box = useRef<HTMLInputElement>(null);
+  // The player just added from the search box: closing their club goes back there.
+  const [fromSearch, setFromSearch] = useState<number | null>(null);
+  const [refused, setRefused] = useState('');
+  const [window_, setWindow] = useState<Window | null>(null);
+  const asking = useSimilar(t);
   const [sorting, setSorting] = useState(false);
   const [moving, setMoving] = useState<{ number: number; to: number } | null>(null);
   const [entering, setEntering] = useState<{ text: string; names: string[] } | null>(null);
@@ -72,6 +82,13 @@ export function Players({ t, index, tournament, run, exportFile, fail, onAbsence
       open={at?.number === number && at.field === field} onOpen={() => setAt({ number, field })}
       onDone={(text, to) => {
         const changed = text === null ? null : typed(player, field, text);
+        if (field === 'club' && fromSearch === number && to !== 'left' && to !== 'right') {
+          setFromSearch(null);
+          setAt(null);
+          box.current?.focus();
+          if (changed) void run('update_player', { index, number, player: changed });
+          return;
+        }
         const target = to ? move(shown.map((row) => row.number), { number, field }, to) : null;
         if (!changed) { setAt(target); return; }
         setAt(null);
@@ -98,9 +115,32 @@ export function Players({ t, index, tournament, run, exportFile, fail, onAbsence
   };
   const [statement, setStatement] = useState('');
   const [split, setSplit] = useState<{ by: 'rating' | 'birth'; size: number } | null>(null);
-  const add = async (value: string) => {
+  const addRated = async (entry: Entry) => {
+    const skip = await asking.confirm(await similar(index, [{ name: entry.name, birth: entry.birth }]));
+    if (!skip || skip.length) { box.current?.focus(); return false; }
+    const all = await run('rating_edit', { index, edit: { kind: 'add', entry } });
+    if (!all) return false;
+    const players = all[index].players;
+    const number = players.findIndex((p) => (entry.fideId != null ? p.fideId === entry.fideId : p.nationalId === entry.nationalId)) + 1;
+    setFind('');
+    reveal(arrange(players, '', sort, document.documentElement.lang || 'en').findIndex((row) => row.number === number));
+    setFromSearch(number);
+    setAt({ number, field: 'club' });
+    return true;
+  };
+  const add = async (given: string) => {
+    let value = given;
     if (!value.trim()) return;
     setNote(null);
+    // Someone who looks like a player already entered is asked about first.
+    const alike = await similar(index, [], value).catch(() => []);
+    if (alike.length) {
+      const skip = await asking.confirm(alike);
+      if (!skip) return;
+      if (skip.length) value = await without(value, skip);
+      // Nothing but headings left: there is nobody to add.
+      if (!value.split('\n').some((line) => line.trim() && !/(^|,)\s*(name|姓名)\s*(,|$)/i.test(line))) { setText(''); return; }
+    }
     const names = started ? await invoke<string[]>('entered_names', { text: value }).catch(() => []) : [];
     const { lastEntry } = numbering(tournament);
     // Once entries have closed the core says so.
@@ -130,6 +170,20 @@ export function Players({ t, index, tournament, run, exportFile, fail, onAbsence
   return (
     <section>
       {canAdd && (
+        <>
+          <div className="toolbar">
+            <Search {...{ t, index, tournament, box }} onPick={addRated} onTyped={add} onRefused={setRefused} />
+            <Btn onClick={() => setWindow('batch')}>{t('ratingBatch')}</Btn>
+            <Btn disabled={!tournament.players.length} onClick={() => setWindow('update')}>{t('ratingUpdate')}</Btn>
+            <Btn onClick={() => setWindow('library')}>{t('ratingLibrary')}</Btn>
+          </div>
+          {refused && <p className="note" role="status">{refused}</p>}
+          <Notices t={t} />
+        </>
+      )}
+      {window_ && <RatingWindow {...{ t, index, tournament }} open={window_} onData={() => run('list')} onClose={() => setWindow(null)} />}
+      {asking.window}
+      {canAdd && (
         <div className="paste">
           <textarea rows={4} value={text} placeholder={t('pasteHint')} onChange={(e) => setText(e.target.value)} />
           <div className="actions">
@@ -153,7 +207,6 @@ export function Players({ t, index, tournament, run, exportFile, fail, onAbsence
           <Btn onClick={() => void run('mark_paid', { index, text: statement }).then((ok) => { if (ok) setStatement(''); })}>{t('matchPayments')}</Btn>
         </details>
       )}
-      {canAdd && <RatingList {...{ t, index, tournament, run, fail }} />}
       <div className="toolbar">
         <strong>{t('playerCount', tournament.players.length)}</strong>
         {numbering(tournament).checkIn && <span>{t('checkedIn', tournament.players.filter((p) => p.present).length, tournament.players.length)}</span>}
@@ -206,7 +259,9 @@ export function Players({ t, index, tournament, run, exportFile, fail, onAbsence
                 onContextMenu={(e) => { e.preventDefault(); setMenu({ number, x: e.clientX, y: e.clientY }); }}>
                 <td>{startingNumber(player, number)}</td>
                 <td><b className="title">{player.title}</b>{cell(player, number, 'name', t('name'))}{state === 'withdrawn' && <span className="mark">{t('outMark')}</span>}</td>
-                <td>{cell(player, number, 'rating', t('rating'))}</td>
+                <td>{cell(player, number, 'rating', t('rating'))}
+                  {player.rating == null && tournament.ratingRules?.standardFallback && !!player.standardRating
+                    && <span className="mark">{player.standardRating} {t('ratingStandardMark')}</span>}</td>
                 {fide && <td>{player.fideId ?? '—'}</td>}
                 {federation && <td>{player.federation}</td>}
                 <td>{cell(player, number, 'club', t('club'))}</td>

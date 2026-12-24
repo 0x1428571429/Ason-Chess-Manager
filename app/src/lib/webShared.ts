@@ -1,5 +1,7 @@
 // What both web builds answer themselves, in the page: files, printer, big screen.
 
+import { cancelDownload, checkServer, download as downloadList, progress } from './webDownload';
+
 const query = new URLSearchParams(location.search);
 const screen = query.get('screen');
 if (screen !== null) Object.assign(window, { __SCREEN__: Number(screen) });
@@ -18,6 +20,10 @@ export type Ask = <T>(command: string, args: Record<string, unknown>) => Promise
 export async function answer<T>(command: string, args: Record<string, unknown>, ask: Ask): Promise<T> {
   switch (command) {
     case 'sharing': return null as T;
+    case 'rating_check': return checkServer(args.url as string) as Promise<T>;
+    case 'rating_progress': return progress() as T;
+    case 'rating_cancel': return cancelDownload() as T;
+    case 'rating_download': return downloadList(args.url as string, args.today as string, ask) as Promise<T>;
     case 'save_card':
       return download(new Blob([new Uint8Array(args.bytes as Uint8Array)]), `${args.name}.${args.extension === 'json' ? 'template' : 'card'}.${args.extension}`) as T;
     case 'set_sharing':

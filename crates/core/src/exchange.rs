@@ -132,6 +132,30 @@ pub fn parse_players(text: &str) -> Vec<Player> {
         .collect()
 }
 
+/// A pasted list without the players at these places of `parse_players`.
+pub(crate) fn without_players(text: &str, places: &[usize]) -> String {
+    let mut all = rows(text);
+    all.retain(|row| !row.first().is_some_and(|field| field.starts_with("# ")));
+    let head = all.first().filter(|first| first.iter().any(|h| column(h) == Some("name"))).cloned();
+    let name = head.as_ref().and_then(|h| h.iter().position(|h| column(h) == Some("name")));
+    let mut place = 0;
+    let mut out = String::new();
+    for row in all {
+        let player = head.as_ref() != Some(&row) && match name {
+            Some(at) => row.get(at).is_some_and(|n| !n.is_empty()),
+            None => row.iter().any(|field| !field.is_empty()),
+        };
+        if player {
+            place += 1;
+            if places.contains(&(place - 1)) {
+                continue;
+            }
+        }
+        csv_line(&mut out, &row);
+    }
+    out
+}
+
 pub(crate) fn csv_line(out: &mut String, fields: &[String]) {
     let quoted: Vec<String> = fields
         .iter()

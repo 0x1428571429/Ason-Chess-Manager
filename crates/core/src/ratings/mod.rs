@@ -12,6 +12,7 @@ mod refresh;
 mod search;
 mod similar;
 mod table;
+mod unzip;
 
 pub use commands::{Edit, Manage, Query, Upload};
 pub use entering::Filter;

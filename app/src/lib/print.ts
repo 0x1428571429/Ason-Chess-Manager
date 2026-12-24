@@ -184,7 +184,7 @@ export function words(t: Translate): Record<string, string> {
     'footer.arbiter': 'signArbiter', 'footer.organizer': 'signOrganizer', 'footer.date': 'signDate', 'footer.made': 'footerMade',
     'info.sheet': 'infoSheet', 'info.name': 'infoName', 'info.place': 'infoPlace', 'info.dates': 'infoDates', 'info.organizer': 'infoOrganizer',
     'info.arbiter': 'infoArbiter', 'info.rounds': 'infoRounds', 'info.scoring': 'infoScoring', 'info.tieBreaks': 'infoTieBreaks',
-    'info.software': 'infoSoftware', 'info.time': 'infoTime', 'card.signature': 'signature',
+    'info.software': 'infoSoftware', 'info.time': 'infoTime', 'info.ratings': 'infoRatings', 'card.signature': 'signature',
     'cert.title': 'certificateTitle', 'cert.body': 'certificateBody',
   };
   for (const [name, key] of Object.entries(plain)) out[name] = t(key);

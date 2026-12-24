@@ -2,6 +2,7 @@
 // desktop app does with its file.
 import { read, write } from './browserStore';
 import { loadCore, type Core } from './core';
+import { rating } from './ratingWorker';
 
 export type ToApp = { start: { wasm: string; readOnly: boolean } } | { id: number; command: string; args: object };
 export type FromApp = { id: number; value?: unknown; error?: string };
@@ -9,7 +10,7 @@ export type FromApp = { id: number; value?: unknown; error?: string };
 /** Commands that leave the data as it was. */
 const READS = new Set(['list', 'changes', 'qr_code', 'preview_trf', 'trf_check', 'engine_says', 'check_adjust',
   'verify_round', 'checks', 'checklist', 'pgn_preview', 'pgn_view', 'standings_after', 'explain', 'player_card',
-  'statistics', 'report', 'export', 'entered_names', 'number_changes']);
+  'statistics', 'report', 'export', 'entered_names', 'number_changes', 'rating_query']);
 
 let core: Promise<Core>;
 /** The big screen never writes; it reads what the other tab stored. */
@@ -45,8 +46,10 @@ self.onmessage = async ({ data }: MessageEvent<ToApp>) => {
       if (!READS.has(command)) throw 'alreadyOpen';
       call({ load: { all: await read() } });
     }
-    const value = call<unknown>({ [command]: args });
-    if (!READS.has(command)) {
+    const lists = command.startsWith('rating_');
+    const value = lists ? await rating(call, command, args as Record<string, unknown>, 'ratings') : call<unknown>({ [command]: args });
+    // The lists are stored apart from the events.
+    if (!READS.has(command) && command !== 'rating_manage' && command !== 'rating_import') {
       await store(call).catch(() => { throw 'notStored'; });
     }
     self.postMessage({ id, value } satisfies FromApp);

@@ -1,0 +1,17 @@
+.rating-search { position: relative; flex: 1 1 18rem; max-width: 32rem; }
+.rating-search > input { width: 100%; }
+.rating-search ul[role="listbox"] {
+  position: absolute; z-index: 30; inset-inline-start: 0; top: 100%; min-width: 100%; max-height: 20rem; overflow: auto;
+  margin: 2px 0 0; padding: 0; list-style: none; white-space: nowrap;
+  background: var(--surface, Canvas); color: var(--surface-foreground, CanvasText); border: 1px solid var(--border, GrayText); border-radius: 8px;
+}
+.rating-search li { display: flex; gap: 0.75rem; padding: 0.3rem 0.6rem; cursor: pointer; }
+.rating-search li[aria-selected="true"] { background: var(--default, Highlight); }
+.rating-search li.entered { opacity: 0.5; }
+.rating-notices .note, .rating-notices .error { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
+.rating-window { max-width: min(60rem, 95vw); max-height: 90vh; overflow: auto; }
+.rating-window .scroll { max-height: 40vh; overflow: auto; }
+.rating-window .fields { display: flex; flex-wrap: wrap; gap: 0.25rem 1rem; }
+.rating-window label { display: block; }
+.rating-window .fields label { display: inline-block; }
+.rating-window textarea { width: 100%; }

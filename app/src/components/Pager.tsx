@@ -33,5 +33,7 @@ export function usePage<T>(rows: T[]) {
       )}
     </div>
   );
-  return { start, shown: all ? rows : rows.slice(start, start + SIZE), pager, print };
+  /** Turns to the page that holds this row. */
+  const reveal = (row: number) => setPage(Math.floor(Math.max(row, 0) / SIZE));
+  return { start, shown: all ? rows : rows.slice(start, start + SIZE), pager, print, reveal };
 }

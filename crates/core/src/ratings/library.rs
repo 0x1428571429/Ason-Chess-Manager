@@ -2,7 +2,7 @@
 //! is never changed (S08 R77).
 
 use std::collections::{BTreeMap, HashMap};
-use std::io::{self, BufReader, Cursor, Read};
+use std::io::{self, BufReader};
 
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
@@ -59,11 +59,7 @@ fn unpack(bytes: Vec<u8>) -> Result<Vec<u8>, &'static str> {
     if !bytes.starts_with(b"PK") {
         return Ok(bytes);
     }
-    let mut zip = zip::ZipArchive::new(Cursor::new(bytes)).map_err(|_| "badFile")?;
-    let name = zip.file_names().filter_map(Result::ok).find(|n| n.to_lowercase().ends_with(".txt")).map(|n| n.into_owned()).ok_or("badFile")?;
-    let mut out = Vec::new();
-    zip.by_name(&name).map_err(|_| "badFile")?.read_to_end(&mut out).map_err(|_| "badFile")?;
-    Ok(out)
+    super::unzip::text_file(&bytes).ok_or("badFile")
 }
 
 /// What is known about a file besides its bytes.
