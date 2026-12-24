@@ -11,10 +11,13 @@ macOS, Windows and Linux. No account, no server, no fee.
 
 ## What it does
 
-- FIDE Dutch Swiss pairing in Rust, with Baku acceleration; round robin
+- FIDE Dutch Swiss pairing in Rust, with Baku acceleration; single or multiple round robin
 - Results, byes, forfeits, absences, manual pairing, pairing checklist
-- Tie-breaks, cross table, printing
-- TRF import and export, CSV, FIDE rating list
+- Tie-breaks after FIDE C.07, cross table
+- Print and export: pairings, standings, result slips, table cards, certificates
+  and more, to paper, PDF, Excel, CSV or HTML, with print templates
+- PGN import matched to the boards, game viewer, PGN export
+- TRF16 import and export with a check first, TRF26 (draft), CSV, FIDE rating list
 - Big screen for the hall, with a QR code
 - Read-only sharing on the local network, so phones can follow
   ([data format](docs/share-format.md))
