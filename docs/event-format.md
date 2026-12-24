@@ -10,7 +10,8 @@ The same bytes are
   needed.
 
 A reader treats all three alike. The code is in `crates/publish`, sample files
-are in `crates/publish/samples`, and `app/tests/event-file.ts` is a small reader.
+are in `crates/publish/samples`, and `app/pages/reader` is a reader that
+needs nothing else.
 
 `/data.json` and the results page ([share-format.md](share-format.md)) stay as
 they are; they are for browsers.
@@ -135,6 +136,26 @@ asks the next computer. Its own code works for phones and for a further
 computer. All of this is within one local network: computers behind a home or
 venue router cannot be reached from the internet.
 
+## Without the app
+
+Should the app be gone, these still receive events, each without the others:
+
+- `crates/publish/reader.html`: one file to pass on. A browser opens it from the
+  disk, with no internet and no server, and it shows an `.asonevent` file. It asks
+  for a file of reading keys; a copy to hand out can carry them in the element
+  `keys`. Whoever has a copy with keys can read every event, but cannot make one.
+- `app/pages/reader/event.ts`: opens, checks and fetches events, for use in other
+  programs. It needs `@noble/ciphers`, `@noble/curves` and `fflate`.
+- `crates/publish`: the same in Rust, and the side that writes.
+
+Reading keys, with the public halves of the signing keys:
+
+```json
+{ "encryption": { "1": "64 hexadecimal digits" }, "signing": { "1": "64 hexadecimal digits" } }
+```
+
+A page opened from the disk may not ask other computers, so it reads files only.
+
 ## The public list
 
 `/v1/events` is one sealed file of the same kind, with `format`
@@ -172,6 +193,8 @@ Tested on every change, without internet (`crates/publish/src/samples.rs`,
   one, each with a higher revision (`app/src-tauri/src/events.rs`)
 - a second and a third computer pass on every change, and go on with the first
   one switched off, also after a restart (`app/src-tauri/src/relay.rs`)
+- `reader.html` opens an event from the disk with the network off, and refuses a
+  changed one (`app/e2e/reader.spec.ts`)
 - the id never moves to another event (`crates/publish/src/record.rs`)
 
 Can only be tested once the parts are built, before each release, on real

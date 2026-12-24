@@ -5,7 +5,7 @@ import { ed25519 } from '@noble/curves/ed25519';
 import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { type Copy, fetchBest, newer, open } from './event-file';
+import { type Copy, fetchBest, newer, open } from '../pages/reader/event';
 
 const folder = new URL('../../crates/publish/samples/frozen-v3/', import.meta.url);
 const file = (name: string) => new Uint8Array(readFileSync(new URL(`${name}.asonevent`, folder)));

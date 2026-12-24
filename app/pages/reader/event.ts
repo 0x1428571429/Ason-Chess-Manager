@@ -1,6 +1,6 @@
-// A small reader for published events (docs/event-format.md), with the
-// libraries the phone app uses. It is here to test the files, not used by the
-// manager itself.
+// Reads published events (docs/event-format.md). It stands on its own: this
+// file and its three small libraries are all a program needs to receive events,
+// in a browser, Bun, Node or React Native.
 import { gcm } from '@noble/ciphers/aes';
 import { ed25519 } from '@noble/curves/ed25519';
 import { inflateSync } from 'fflate';

@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test';
 import { ed25519 } from '@noble/curves/ed25519';
 import { readFileSync } from 'node:fs';
-import { type Copy, newer, open, unseal } from './event-file';
+import { type Copy, newer, open, unseal } from '../pages/reader/event';
 
 const folder = new URL('../../crates/publish/samples/', import.meta.url);
 const sealed = (name: string) => new Uint8Array(readFileSync(new URL(`${name}.asonevent`, folder)));

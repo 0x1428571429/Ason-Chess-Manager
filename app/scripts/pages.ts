@@ -1,4 +1,4 @@
-// Builds the pages in ../pages. The registration and results pages become one
+// Builds the pages in ../pages. The registration, results and reader pages become one
 // self-contained file each, because the Rust programs compile them in and the
 // results page is saved and sent around; they are committed. The website is
 // built into ../docs by the Pages workflow and is not.
@@ -33,6 +33,7 @@ async function single(page: string, target: string) {
 
 await single('results', 'crates/core/src/results.html');
 await single('register', 'docs/register.html');
+await single('reader', 'crates/publish/reader.html');
 rmSync(join(repo, 'docs/assets'), { recursive: true, force: true });
 await build(config('site', join(repo, 'docs')));
 console.log('docs/index.html');
