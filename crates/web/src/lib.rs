@@ -10,6 +10,8 @@ use op_core::{split, SplitBy, views, ByeRules, ByeType, Repair, Card, Form, Erro
 use serde::Deserialize;
 use serde_json::{json, Value};
 
+use op_core::reports::{Format, Request};
+
 static ALL: Mutex<Vec<Tournament>> = Mutex::new(Vec::new());
 static HISTORY: Mutex<History> = Mutex::new(History::new());
 
@@ -57,6 +59,7 @@ enum Call {
     DecideRegistration { index: usize, place: usize, accept: bool },
     Checklist { index: usize },
     Export { index: usize, kind: String },
+    Report { index: usize, request: Request, format: Format },
     SetRanking { index: usize, scoring: Scoring, ranking: Ranking },
     DrawLots { index: usize, at: u64, seed: u64 },
     UndoLots { index: usize },
@@ -139,6 +142,7 @@ fn run(call: Call, all: &mut Vec<Tournament>) -> Result<Value, Error> {
         Call::UndoLots { index } => at(all, index)?.undo_lots(),
         Call::StandingsAfter { index, rounds } => return Ok(json!(at(all, index)?.standings_after(rounds))),
         Call::Explain { index, number, tie, rounds } => return Ok(json!(at(all, index)?.explain(number, tie, rounds))),
+        Call::Report { index, request, format } => return Ok(json!(at(all, index)?.report(&request, format))),
         Call::Export { index, kind } => {
             let t = at(all, index)?;
             let (text, extension) = t.export(&kind)?;

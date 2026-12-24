@@ -1,8 +1,9 @@
-import { useEffect, useEffectEvent, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { invoke, points, type Detail, type Standing, type TieBreak, type Tournament } from '../lib/api';
 import type { Translate } from '../lib/i18n';
 import { label, nameKey, params } from '../lib/ties';
 import { CrossTable } from './CrossTable';
+import type { List } from '../lib/print';
 import { usePage } from '../components/Pager';
 import type { ViewProps } from './Players';
 import { Btn } from '../components/ui';
@@ -46,7 +47,7 @@ function Explain({ t, tournament, index, number, tie, rounds, onClose }: {
   );
 }
 
-export function Standings({ t, index, tournament, run, exportFile, onPrinted, printNow, onPrintNow }: ViewProps & { onPrinted: () => void; printNow: boolean; onPrintNow: () => void }) {
+export function Standings({ t, index, tournament, run, exportFile, onPrint, onCsv }: ViewProps & { onPrint: (list: List, round?: number) => void; onCsv: () => void }) {
   const finished = tournament.rounds.filter((r) => r.boards.every((b) => b.result !== null)).length;
   const entered = tournament.rounds.at(-1)?.boards.filter((b) => b.result !== null).length ?? 0;
   const provisional = tournament.rounds.length > finished && entered > 0;
@@ -63,16 +64,12 @@ export function Standings({ t, index, tournament, run, exportFile, onPrinted, pr
   const waiting = after < tournament.rounds.length && earlier?.after !== after;
   const rows = after >= tournament.rounds.length || waiting ? tournament.standings : earlier!.rows;
 
-  const { shown, pager, print } = usePage(rows);
+  const { shown, pager } = usePage(rows);
   const [crossed, setCrossed] = useState(false);
   const [explained, setExplained] = useState<{ number: number; tie: number }>();
   const adjourned = tournament.rounds.reduce((sum, r) => sum + r.boards.filter((b) => b.result === 'adjourned').length, 0);
-  const printRanking = () => { onPrinted(); print(); };
-  // Asked for from the pairing question: print as soon as the table is there.
-  const start = useEffectEvent(() => { onPrintNow(); printRanking(); });
-  useEffect(() => { if (printNow) start(); }, [printNow]);
   const toggle = <Btn selected={crossed} onClick={() => setCrossed(!crossed)}>{t('crossTable')}</Btn>;
-  if (crossed) return <section><CrossTable t={t} tournament={tournament} toggle={toggle} /></section>;
+  if (crossed) return <section><CrossTable t={t} tournament={tournament} toggle={toggle} onPrint={() => onPrint('crossTable')} /></section>;
 
   const tied = rows === tournament.standings && !waiting ? rows.filter((r) => r.tied) : [];
   const groups = new Set(tied.map((r) => [r.points, ...r.values].join('/'))).size;
@@ -81,7 +78,6 @@ export function Standings({ t, index, tournament, run, exportFile, onPrinted, pr
   const draw = () => void run('draw_lots', { index, at: Date.now(), seed: crypto.getRandomValues(new Uint32Array(1))[0] });
   return (
     <section>
-      <h2 className="print-only">{tournament.name} · {t('standings')} · {t('round', after)}</h2>
       <div className="toolbar">
         {toggle}
         {finished + Number(provisional) > 0 ? (
@@ -97,8 +93,8 @@ export function Standings({ t, index, tournament, run, exportFile, onPrinted, pr
         <span className="spacer" />
         {tournament.lots && <Btn onClick={() => void run('undo_lots', { index })}>{t('undoLots')}</Btn>}
         <Btn variant="primary" onClick={() => exportFile('page')}>{t('publishPage')}</Btn>
-        <Btn onClick={() => exportFile('standings')}>{t('exportCsv')}</Btn>
-        <Btn onClick={printRanking}>{t('print')}</Btn>
+        <Btn onClick={onCsv}>{t('exportCsv')}</Btn>
+        <Btn onClick={() => onPrint('standings', after)}>{t('print')}</Btn>
       </div>
       {toDraw && (
         <div className="toolbar banner" role="status">

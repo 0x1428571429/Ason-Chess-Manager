@@ -9,7 +9,7 @@ export type Press = { code: string; key: string; shiftKey: boolean; ctrlKey?: bo
 export const ENTRY_ACTIONS = ['whiteWins', 'draw', 'blackWins', 'whiteForfeitWin', 'blackForfeitWin', 'doubleForfeit',
   'adjourned', 'special', 'skip', 'clear', 'swapColors'] as const;
 export const OTHER_ACTIONS = ['find', 'missing', 'showAll', 'showMissing', 'prevRound', 'nextRound', 'retry',
-  'results', 'standings', 'pair', 'absences', 'undo', 'redo', 'settings', 'verify'] as const;
+  'results', 'standings', 'pair', 'absences', 'undo', 'redo', 'settings', 'verify', 'print'] as const;
 export type Action = (typeof ENTRY_ACTIONS)[number] | (typeof OTHER_ACTIONS)[number];
 export type Bindings = Record<Action, string[]>;
 
@@ -18,7 +18,7 @@ export const DEFAULTS: Bindings = {
   adjourned: ['7'], special: ['8'], skip: ['0'], clear: ['Delete', 'Backspace'], swapColors: ['c'],
   find: ['/', 'Mod+f', 'Alt+q'], missing: ['m'], showAll: ['Alt+a'], showMissing: ['Alt+e'],
   prevRound: ['PageUp'], nextRound: ['PageDown'], retry: ['Mod+s'],
-  results: ['F7'], standings: ['F5'], pair: ['F6'], absences: ['Mod+Shift+e'], undo: ['Mod+z'], redo: ['Mod+y', 'Mod+Shift+z'], settings: ['Mod+,'], verify: ['Mod+Shift+v'],
+  results: ['F7'], standings: ['F5'], pair: ['F6'], absences: ['Mod+Shift+e'], undo: ['Mod+z'], redo: ['Mod+y', 'Mod+Shift+z'], settings: ['Mod+,'], verify: ['Mod+Shift+v'], print: ['Mod+p'],
 };
 
 /** The result keys other programs' users have in their fingers. */

@@ -58,6 +58,9 @@ export async function invoke<T>(command: string, args: Record<string, unknown> =
     case 'set_sharing':
       if (args.index === null) return null as T;
       throw 'webDemo';
+    case 'save_file':
+      return download(new Blob([new Uint8Array(args.bytes as number[])]), `${args.name}.${args.extension === 'json' ? 'print.json' : args.extension}`) as T;
+    case 'has_printer': return !('__NO_PRINTER__' in window) as T;
     case 'open_screen':
       window.open(`?screen=${args.index}`);
       return undefined as T;
@@ -68,5 +71,5 @@ export async function invoke<T>(command: string, args: Record<string, unknown> =
     return download(new Blob([text]), name) as T;
   }
   // A recorded result is stored with the `list` that follows it shortly.
-  return ask<T>({ [command]: args }, command !== 'record_result');
+  return ask<T>({ [command]: args }, command !== 'record_result' && command !== 'report');
 }

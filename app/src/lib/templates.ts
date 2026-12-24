@@ -1,5 +1,6 @@
 import { invoke, type CardStyle, type Form, type Info, type System, type TieBreak, type Tournament } from './api';
 import { drawCard } from './card';
+import { applyPrintPrefs, printPrefs, type PrintPrefs } from './print';
 import { PRESETS } from './ties';
 import { LANGUAGES, translator, type Key, type Language } from './i18n';
 
@@ -18,6 +19,8 @@ export interface Template {
   info: Partial<Info>;
   form: Form;
   card: CardStyle;
+  /** How lists are printed: templates, columns and paper. */
+  print?: PrintPrefs;
 }
 
 export const emptyForm: Form = { fields: {}, questions: [], cap: 0, fee: '', deadline: '', payLink: '', payNote: '', venue: '', mapLink: '' };
@@ -42,7 +45,7 @@ export function fromTournament(t: Tournament, name = t.name): Template {
     format: 'open-pairing.template', version: 1, name, system: t.system, rounds: t.roundsPlanned, cycles: t.cycles,
     protectClub: t.protectClub, accelerated: t.accelerated, tieBreaks: t.tieBreaks,
     info: { organizer, arbiter, city, federation, timeControl, prizes },
-    form: { ...t.form, deadline: '' }, card: { ...t.card, svg: '' },
+    form: { ...t.form, deadline: '' }, card: { ...t.card, svg: '' }, print: printPrefs(),
   };
 }
 
@@ -79,6 +82,7 @@ export const described = (template: Template, name: string) => ({ name, info: { 
 
 /** Creates the tournament a template describes and returns every tournament. */
 export async function createFrom(template: Template, name: string, language: Language) {
+  if (template.print) applyPrintPrefs(template.print);
   const all = await invoke<Tournament[]>('create', { name, system: template.system, rounds: template.rounds });
   const index = all.length - 1;
   const { info } = described(template, name);

@@ -4,6 +4,9 @@ import { Working } from './components/Working';
 import { Tabs } from '@heroui/react';
 import { useCallback, useEffect, useEffectEvent, useState } from 'react';
 import { call, invoke, type Tournament } from './lib/api';
+import { PrintCenter, type Ask as CenterAsk } from './views/PrintCenter';
+import { PrintTemplates } from './views/PrintTemplates';
+import { LIST_NAMES, LISTS, make, PACKS, save, TAB_LISTS, type List } from './lib/print';
 import { NewTournament } from './views/NewTournament';
 import { fromTournament, savedTemplates, storeTemplates } from './lib/templates';
 import { LANGUAGES, initialLanguage, preference, translator, type Key, type Language } from './lib/i18n';
@@ -49,7 +52,9 @@ export function App() {
   const [gate, setGate] = useState<Gate>();
   // The absences window; without a number it first asks for the player.
   const [absent, setAbsent] = useState<{ number?: number }>();
-  const [printing, setPrinting] = useState(false);
+  // The print window: what it was opened for, or the template library.
+  const [center, setCenter] = useState<CenterAsk | 'templates'>();
+  const [printMenu, setPrintMenu] = useState(false);
   // The adjourned game that stops a report from being written.
   const [unreported, setUnreported] = useState<{ round: number; board: number } | null>(null);
   const t = translator(language);
@@ -146,11 +151,24 @@ export function App() {
     );
   };
 
+  /** The lists of the tab on screen, or every list there is. */
+  const openCenter = useCallback((list?: List, round?: number) => {
+    const here = tab === 'players' || tab === 'pairings' || tab === 'standings' ? TAB_LISTS[tab] : undefined;
+    const lists: readonly List[] = here && (!list || (here as List[]).includes(list)) ? here : LISTS;
+    setPrintMenu(false);
+    setCenter({ lists, list: list ?? lists[0], round });
+  }, [tab]);
+
+  /** The ranking on paper or in a file counts as put out. */
+  const printed = useCallback((lists: List[]) => {
+    if (lists.includes('standings') || lists.includes('crossTable')) putOut();
+  }, [putOut]);
+
   // The shortcuts arbiters know: F5 ranking, F6 pair, F7 results.
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       // The result window and the questions have their own keys.
-      if (entering || gate || absent) return;
+      if (entering || gate || absent || center) return;
       // The desktop's own shortcut for settings.
       const chord = chordOf(event);
       const action = actionOf(loadBindings(), chord);
@@ -166,7 +184,8 @@ export function App() {
         return;
       }
       if (!tournament) return;
-      if (action === 'standings') setTab('standings');
+      if (action === 'print') openCenter();
+      else if (action === 'standings') setTab('standings');
       else if (action === 'pair') void pair();
       else if (action === 'results') enterResults();
       else if (action === 'absences') { if (tournament.players.length) setAbsent({}); }
@@ -175,7 +194,7 @@ export function App() {
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [tournament, pair, step, entering, gate, absent, enterResults]);
+  }, [tournament, pair, step, entering, gate, absent, center, enterResults, openCenter]);
 
   const openFile = (file: File) => void file.text().then((text) => run('import_tournament', { text })).then(opened);
   const opened = (next?: Tournament[]) => {
@@ -210,7 +229,7 @@ export function App() {
 
   return (
     <div className={collapsed ? 'layout collapsed' : 'layout'}>
-      <aside inert={!!(entering || gate)}>
+      <aside inert={!!(entering || gate || center)}>
         <div className="side-top" data-tauri-drag-region>{toggle}</div>
         <Btn variant="ghost" className={adding && !configuring ? 'row current' : 'row'} onClick={() => { setAdding(true); setConfiguring(false); }}>
           <PlusIcon />{t('newTournament')}
@@ -228,7 +247,7 @@ export function App() {
           <GearIcon />{t('appSettings')}
         </Btn>
       </aside>
-      <main inert={!!(entering || gate)}>
+      <main inert={!!(entering || gate || center)}>
         <header className="topbar" data-tauri-drag-region>
           {collapsed && toggle}
           <h1 data-tauri-drag-region>{shown?.name ?? 'Open Pairing'}</h1>
@@ -238,6 +257,7 @@ export function App() {
               <Btn variant="ghost" className="icon" label={t('undo')} onClick={() => void step('undo')}><UndoIcon /></Btn>
               <Btn variant="ghost" className="icon" label={t('redo')} onClick={() => void step('redo')}><RedoIcon /></Btn>
               <Btn variant="ghost" onClick={keepTemplate}>{t('saveAsTemplate')}</Btn>
+              <Btn variant="ghost" onClick={() => setCenter({ lists: LISTS, list: 'startingList' })}>{t('allLists')}</Btn>
               {!over(shown) && !next(shown).pair && (
                 <Btn disabled={busy || shown.cancelled} onClick={() => void pair()}>{t('pairNext', shown.rounds.length + 1)}</Btn>
               )}
@@ -253,6 +273,23 @@ export function App() {
             </>
           ) : tournament && (
             <>
+              <div className="print-bar">
+                <Btn onClick={() => setPrintMenu(!printMenu)}>{t('print')} ▾</Btn>
+                {printMenu && (
+                  <ul role="menu" onKeyDown={(e) => { if (e.key === 'Escape') setPrintMenu(false); }}>
+                    {(tab === 'players' || tab === 'pairings' || tab === 'standings' ? TAB_LISTS[tab] : LISTS).map((list) => (
+                      <li key={list} role="none"><button type="button" role="menuitem" onClick={() => openCenter(list)}>{t(LIST_NAMES[list])}</button></li>
+                    ))}
+                    {(tab === 'pairings' || tab === 'standings') && (
+                      <li role="none"><button type="button" role="menuitem" onClick={() => {
+                        setPrintMenu(false);
+                        setCenter({ lists: PACKS[tab].offered, list: PACKS[tab].offered[0], pack: tab });
+                      }}>{t(tab === 'pairings' ? 'printRoundSet' : 'printRankingSet')}</button></li>
+                    )}
+                    <li role="none"><button type="button" role="menuitem" onClick={() => { setPrintMenu(false); setCenter('templates'); }}>{t('templateLibrary')}</button></li>
+                  </ul>
+                )}
+              </div>
               <Tabs selectedKey={tab} onSelectionChange={(key) => setTab(key as Tab)}>
                 <Tabs.ListContainer>
                   <Tabs.List aria-label={tournament.name}>
@@ -280,9 +317,12 @@ export function App() {
               {notice && <p className="hint" role="status">{t(notice.key)} {notice.path}</p>}
               {(() => {
                 const props = { t, index, tournament, run, exportFile, fail: setError };
+                const csv = () => void make(index, tournament, t, language, [{ list: 'standings' }], 'csv')
+                  .then((made) => save(`${tournament.name}-${t('standings')}`, made))
+                  .then((path) => { putOut(); setNotice({ key: 'saved', path }); setError(''); }, (e) => setError(String(e)));
                 if (tab === 'players') return <Players key={index} {...props} onAbsences={(number) => setAbsent({ number })} />;
-                if (tab === 'pairings') return <Rounds key={`${index}-${tournament.rounds.length}`} {...props} onEnter={(round) => enterResults({ round, missing: false })} />;
-                if (tab === 'standings') return <Standings key={index} {...props} onPrinted={putOut} printNow={printing} onPrintNow={() => setPrinting(false)} />;
+                if (tab === 'pairings') return <Rounds key={`${index}-${tournament.rounds.length}`} {...props} onEnter={(round) => enterResults({ round, missing: false })} onPrint={openCenter} />;
+                if (tab === 'standings') return <Standings key={index} {...props} onPrint={openCenter} onCsv={csv} />;
                 if (tab === 'invite') return <Invite key={index} {...props} {...{ language }} />;
                 if (tab === 'settings') return <Settings key={`${index}-${tournament.name}`} {...props} onDelete={() => void remove()} />;
                 return <ScreenSettings {...props} {...{ registering, setRegistering }} />;
@@ -297,6 +337,12 @@ export function App() {
       {absent && tournament && (
         <Absences {...{ t, index, tournament }} number={absent.number} onData={setAll} onClose={() => setAbsent(undefined)} />
       )}
+      {center && center !== 'templates' && tournament && (
+        <PrintCenter {...{ t, language, index, tournament }} ask={center} onClose={() => setCenter(undefined)} onOutput={printed} />
+      )}
+      {center === 'templates' && tournament && (
+        <PrintTemplates {...{ t, language, index, tournament }} onClose={() => setCenter(undefined)} onOutput={printed} />
+      )}
       {gate && tournament && (() => {
         const n = tournament.rounds.length;
         const then = (run?: () => void) => () => { setGate(undefined); run?.(); };
@@ -310,7 +356,7 @@ export function App() {
         }
         if ('print' in gate) {
           return <Ask title={t('nextPairing', n + 1)} body={t('printFirst', n + 1, n)} choices={[
-            { label: t('printBefore'), run: then(() => { setTab('standings'); setPrinting(true); }) },
+            { label: t('printBefore'), run: then(() => { setTab('standings'); setCenter({ lists: TAB_LISTS.standings, list: 'standings' }); }) },
             { label: t('pairAnyway'), run: then(() => { putOut(); void pairNow(); }) },
             { label: t('cancel'), run: then() },
           ]} />;

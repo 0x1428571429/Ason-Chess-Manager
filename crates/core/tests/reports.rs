@@ -282,3 +282,14 @@ fn templates_change_the_paper() {
     assert_eq!(t.report(&pack, Format::Html).pages, 3);
     assert_eq!(unzip(&t.report(&pack, Format::Xlsx).bytes).keys().filter(|k| k.contains("sheets/sheet")).count(), 3);
 }
+
+#[test]
+fn alphabetical_lists_keep_the_order_the_interface_collates() {
+    let t = event(System::Swiss);
+    let mut ask = request(List::Alphabetical);
+    ask.order = (1..=12).rev().collect();
+    let table = t.report_table(&ask, &ask.items[0]);
+    let at = table.columns.iter().position(|c| c.key == "name").unwrap();
+    let names: Vec<String> = table.rows.iter().map(|r| r[at].show()).collect();
+    assert_eq!(names, t.players.iter().rev().map(|p| p.name.clone()).collect::<Vec<_>>());
+}
