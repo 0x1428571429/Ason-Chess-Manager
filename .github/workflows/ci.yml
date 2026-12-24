@@ -41,13 +41,23 @@ jobs:
       - name: Window tests (Chrome)
         run: bunx playwright test --project=window
         working-directory: app
+      - name: Cases without a test
+        if: ${{ !cancelled() }}
+        run: bun run cases
+        working-directory: app
+      # Last, so that a red check does not hide what the tests say.
+      - name: Global checks G-01 to G-07
+        if: ${{ !cancelled() }}
+        run: bun run checks
+        working-directory: app
   desktop:
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v7
       - uses: Swatinem/rust-cache@v2
       - uses: oven-sh/setup-bun@v2
-      - run: bun install --frozen-lockfile && bun run build
+      # Not `bun run build`: the app job runs the global checks, and they must not hide the tests here.
+      - run: bun install --frozen-lockfile && bunx tsc --noEmit && bunx vite build
         working-directory: app
       - name: Storage tests
         run: cargo test --release -p open-pairing

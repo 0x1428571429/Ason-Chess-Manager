@@ -1,0 +1,112 @@
+# Backlog of G-03, one item a line. It only shrinks: `bun run checks:prune`.
+pasteHint
+noneFound
+noList
+duplicate
+fullByeNote
+trfMismatch
+trfNoArbiterId
+trfNoFederation
+trfWhich
+trfWarnings
+trfNotUtf8
+trfTeams
+trfForbidden
+trfPoints
+trfOpponent
+trfNoOpponent
+trfNumber
+trfColour
+trfResult
+notLatin
+reportMismatch
+pairFailedBody
+screenHint
+empty
+noRounds
+pendingRegistrations
+cannotSplit
+splitNote
+nextRestore
+nextReview
+nextDetails
+nextInvite
+nextCheckIn
+nextFirstRound
+nextResults
+nextPair
+nextPublish
+tooManyPlayers
+pdfHint
+templateLocked
+notATemplate
+cancelled
+confirmCancel
+confirmDelete
+tooFewPlayers
+alreadyStarted
+missingResults
+allRoundsPaired
+noValidPairing
+engine
+noSuchEntry
+emptyName
+hasResult
+badFile
+badRound
+shareHint
+templateHint
+badTemplate
+codeHint
+missingField
+full
+webDemo
+templateSaved
+payHint
+matchHint
+qrTooLong
+pgnBroken
+pgnBadFen
+pgnVariant
+pgnDuplicate
+pgnConfirm
+pgnConfirmAll
+notSaved
+noRoundsYet
+cannotPairMissing
+cannotPairAdjourned
+printFirst
+adjournedNote
+adjourned
+confirmOverwrite
+noMatch
+fullConfirm
+halfClosed
+noOpenRound
+reinstateConfirm
+withdrawConfirm
+halfNotAllowed
+byeScoreLocked
+deleteRoundLoses
+deleteRoundKeeps
+removeBlocked
+rrFewPlayed
+rrMostPlayed
+badReason
+roundPaired
+lateChange
+presetReplace
+noTieBreaks
+tieChangeWarning
+scoringChangeWarning
+noBreakdown
+pages/results: cancelled
+pages/register: cancelled
+pages/register: privacy
+pages/register: sent
+pages/register: failed
+pages/register: manual
+pages/register: missingField
+pages/register: duplicate
+pages/register: full
+pages/register: closed
