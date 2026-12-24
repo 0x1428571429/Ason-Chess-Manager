@@ -6,3 +6,5 @@ crates/core/tests/golden/** -text
 tests/golden/** -text
 *.pgn -text
 *.trf -text
+# The shared fixtures (spec 14.3).
+fixtures/** -text
