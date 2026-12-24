@@ -230,6 +230,8 @@ pub fn read(text: &str, told: Option<Points>) -> Result<Report, TrfError> {
             return Err(bad(r.at));
         }
     }
+    // Rounds that come from elsewhere were paired in the table's own order.
+    t.swap_last = false;
     t.read_trf_teams(&teams);
     t.rounds_planned = t.rounds_planned.max(t.rounds.len() as u32);
     if records.is_empty() && t.rounds_planned == 0 && !t.info.round_dates.is_empty() {

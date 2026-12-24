@@ -1,3 +1,4 @@
+import { RoundRobinSettings } from './RoundRobin';
 import { RoundsField } from './RoundsField';
 import { RoundSettings } from './RoundSettings';
 import { PgnImport } from './PgnImport';
@@ -189,7 +190,7 @@ export function Settings({ t, index, tournament, run, exportFile, onDelete, onIm
             <label className="check"><input name="accelerated" type="checkbox" defaultChecked={tournament.accelerated} disabled={tournament.rounds.length > 0} />{t('accelerated')}</label>
           </>
         ) : (
-          <label>{t('cycles')}<input name="cycles" type="number" min={1} max={4} defaultValue={tournament.cycles} disabled={tournament.rounds.length > 0} /></label>
+          <RoundRobinSettings {...{ t, index, tournament, run }} />
         )}
         {tournament.system === 'swiss' && (
           <fieldset>

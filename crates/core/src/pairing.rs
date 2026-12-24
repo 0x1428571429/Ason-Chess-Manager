@@ -6,11 +6,6 @@ use op_pairing::{ByeKind, Color, Constraints, Float, Strength};
 use crate::{engine, Board, Bye, ByeType, Check, Error, GameResult, Round, Source, System, Tournament, PAIRING_RULES};
 
 impl Tournament {
-    pub fn round_robin_length(&self) -> u32 {
-        let players = self.players.len() as u32;
-        (players.saturating_sub(1) + players % 2) * self.cycles.max(1)
-    }
-
     fn unfinished(&self) -> bool {
         self.rounds.iter().flat_map(|r| &r.boards).any(|b| b.result.is_none())
     }
@@ -150,31 +145,6 @@ impl Tournament {
         next.pair_next_round()?;
         *self = next;
         Ok(())
-    }
-
-    fn round_robin_round(&self) -> Round {
-        let players = self.players.len() as u32;
-        let cycle_length = players - 1 + players % 2;
-        let index = self.rounds.len() as u32;
-        let (cycle, step) = (index / cycle_length, index % cycle_length);
-        let mut round = Round::default();
-        for (white, black) in berger_round(players, step) {
-            let Some(black) = black else {
-                round.byes.push(Bye { player: white, kind: ByeType::Pairing, source: Source::Pairing, note: String::new() });
-                continue;
-            };
-            // Every second cycle swaps the colours.
-            let (white, black) = if cycle % 2 == 0 { (white, black) } else { (black, white) };
-            let gone = |n: u32| self.absence(n).is_some();
-            let result = match (gone(white), gone(black)) {
-                (false, false) => None,
-                (false, true) => Some(GameResult::WhiteForfeitWin),
-                (true, false) => Some(GameResult::BlackForfeitWin),
-                (true, true) => Some(GameResult::DoubleForfeit),
-            };
-            round.boards.push(Board { white, black, result, manual: false, verified: None });
-        }
-        round
     }
 
     /// Virtual points in halves for rounds 1 to `through` (C.04.7): the first

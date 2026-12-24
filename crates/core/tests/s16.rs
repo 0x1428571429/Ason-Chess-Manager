@@ -1,0 +1,200 @@
+//! S16: other formats. Round robins here; see also s16_*.rs.
+
+use op_core::reports::{Format, List, Request};
+use op_core::team::TeamChange;
+use op_core::{ByeType, GameResult, Player, System, Tournament};
+
+pub fn event(players: u32, cycles: u32, swap: bool) -> Tournament {
+    let mut t = Tournament::new("Round Robin".into(), System::Swiss, 9);
+    t.add_players((1..=players).map(|n| Player { name: format!("Player{n:02}"), rating: Some(2400 - 10 * n), ..Player::default() }).collect()).unwrap();
+    t.set_system(System::RoundRobin).unwrap();
+    t.cycles = cycles;
+    t.set_swap_last(swap).unwrap();
+    t
+}
+
+fn play_all(t: &mut Tournament) {
+    for r in 0..t.round_robin_length() as usize {
+        t.pair_next_round().unwrap();
+        for board in 0..t.rounds[r].boards.len() {
+            let result = [GameResult::WhiteWins, GameResult::Draw, GameResult::BlackWins][(r + board) % 3];
+            t.set_result(r, board, Some(result)).unwrap();
+        }
+    }
+}
+
+fn games(t: &Tournament, round: usize) -> Vec<(u32, u32)> {
+    t.rounds[round].boards.iter().map(|b| (b.white, b.black)).collect()
+}
+
+/// The longest run of black games anyone has, byes not breaking it up.
+fn longest_black(t: &Tournament) -> u32 {
+    (1..=t.players.len() as u32).map(|n| {
+        let (mut run, mut most) = (0, 0);
+        for round in &t.rounds {
+            for b in &round.boards {
+                if b.black == n { run += 1; most = most.max(run); }
+                if b.white == n { run = 0; }
+            }
+        }
+        most
+    }).max().unwrap()
+}
+
+/// C.05 Berger table for ten players: white-black, board by board.
+const BERGER_10: [&str; 9] = [
+    "1-10 2-9 3-8 4-7 5-6",
+    "10-6 7-5 8-4 9-3 1-2",
+    "2-10 3-1 4-9 5-8 6-7",
+    "10-7 8-6 9-5 1-4 2-3",
+    "3-10 4-2 5-1 6-9 7-8",
+    "10-8 9-7 1-6 2-5 3-4",
+    "4-10 5-3 6-2 7-1 8-9",
+    "10-9 1-8 2-7 3-6 4-5",
+    "5-10 6-4 7-3 8-2 9-1",
+];
+
+#[test]
+fn t01_ten_players_follow_the_berger_table() {
+    let mut t = event(10, 1, true);
+    play_all(&mut t);
+    for (r, row) in BERGER_10.iter().enumerate() {
+        let written: Vec<String> = games(&t, r).iter().map(|(w, b)| format!("{w}-{b}")).collect();
+        let mut written_sorted = written.clone();
+        let mut expected: Vec<&str> = row.split(' ').collect();
+        written_sorted.sort();
+        expected.sort();
+        assert_eq!(written_sorted, expected, "round {}", r + 1);
+    }
+}
+
+#[test]
+fn t02_and_s16_b02_nine_players_each_sit_out_once() {
+    let mut t = event(9, 1, true);
+    play_all(&mut t);
+    assert_eq!(t.rounds.len(), 9);
+    let mut out: Vec<u32> = t.rounds.iter().map(|r| {
+        assert_eq!((r.byes.len(), r.boards.len()), (1, 4));
+        assert_eq!(r.byes[0].kind, ByeType::Pairing);
+        r.byes[0].player
+    }).collect();
+    out.sort();
+    assert_eq!(out, (1..=9).collect::<Vec<_>>());
+}
+
+#[test]
+fn t03_the_second_cycle_swaps_colours() {
+    let mut t = event(6, 2, false);
+    play_all(&mut t);
+    for r in 0..5 {
+        let back: Vec<(u32, u32)> = games(&t, r).iter().map(|&(w, b)| (b, w)).collect();
+        assert_eq!(games(&t, r + 5), back);
+    }
+}
+
+#[test]
+fn t_f17_no_one_has_black_three_times_running() {
+    // A double round robin, as C.05 and Swiss-Manager mean it: only the first
+    // cycle changes, so the joins of a third and fourth cycle are not covered.
+    let mut without = 0;
+    for players in 3..=20 {
+        let mut plain = event(players, 2, false);
+        play_all(&mut plain);
+        without += u32::from(longest_black(&plain) > 2);
+        let mut swapped = event(players, 2, true);
+        play_all(&mut swapped);
+        assert!(longest_black(&swapped) <= 2, "{players} players: {}", longest_black(&swapped));
+    }
+    assert!(without > 0);
+    let t = event(6, 2, true);
+    assert_eq!(t.swapped_rounds(), Some((4, 5)));
+    assert_eq!(event(6, 1, true).swapped_rounds(), None);
+}
+
+#[test]
+fn t_f17_events_saved_before_keep_the_table_order() {
+    let mut t = event(6, 2, false);
+    let saved = serde_json::to_string(&t).unwrap();
+    assert!(!saved.contains("swapLast"));
+    let read: Tournament = serde_json::from_str(&saved).unwrap();
+    assert_eq!(read.swapped_rounds(), None);
+    t.pair_next_round().unwrap();
+}
+
+#[test]
+fn t_c_162_four_cycles_and_the_cross_table() {
+    let mut t = event(6, 4, true);
+    play_all(&mut t);
+    assert_eq!(t.rounds.len(), 20);
+    let colours = |from: usize| {
+        let mut all: Vec<(u32, u32)> = (from..from + 5).flat_map(|r| games(&t, r)).collect();
+        all.sort();
+        all
+    };
+    let back: Vec<(u32, u32)> = colours(0).iter().map(|&(w, b)| (b, w)).collect::<std::collections::BTreeSet<_>>().into_iter().collect();
+    assert_eq!(colours(5), back);
+    assert_eq!(colours(10), colours(0));
+    assert_eq!(colours(15), back);
+    for n in 1..=6 {
+        let count = |white: bool| t.rounds.iter().flat_map(|r| &r.boards).filter(|b| if white { b.white == n } else { b.black == n }).count();
+        assert_eq!((count(true), count(false)), (10, 10));
+    }
+}
+
+#[test]
+fn s16_b01_thirty_cycles_within_a_second() {
+    let mut t = event(6, 30, true);
+    let start = std::time::Instant::now();
+    play_all(&mut t);
+    let took = start.elapsed();
+    assert_eq!(t.rounds.len(), 150);
+    assert!(cfg!(debug_assertions) || took.as_secs_f64() < 1.0, "{took:?}");
+}
+
+#[test]
+fn t_c_162_drawn_numbers_and_lots() {
+    let mut t = event(4, 1, true);
+    t.draw_numbers(&[3, 1, 4, 2], 0).unwrap();
+    assert_eq!(t.players.iter().map(|p| p.name.as_str()).collect::<Vec<_>>(), ["Player02", "Player04", "Player01", "Player03"]);
+    assert!(t.draw_numbers(&[1, 1, 2, 3], 0).is_err());
+    let mut a = event(8, 1, true);
+    let mut b = event(8, 1, true);
+    a.draw_numbers(&[], 77).unwrap();
+    b.draw_numbers(&[], 77).unwrap();
+    assert_eq!(a.players, b.players);
+    assert_eq!(a.numbering.seed, 77);
+}
+
+#[test]
+fn t_f17_a_team_round_robin_swaps_too() {
+    let team = |swap: bool| {
+        let mut t = Tournament::new("Team Robin".into(), System::RoundRobin, 9);
+        t.change_teams(TeamChange::Enable { boards: 2 }).unwrap();
+        for n in 1..=4 {
+            let players = (1..=2).map(|b| Player::named(&format!("棋手{n}-{b}"), Some(2000 - n * 10 - b))).collect();
+            t.change_teams(TeamChange::AddTeam { name: format!("Team{n}"), players }).unwrap();
+        }
+        t.cycles = 2;
+        t.set_swap_last(swap).unwrap();
+        for r in 0..6 {
+            t.pair_next_round().unwrap();
+            for board in 0..t.rounds[r].boards.len() {
+                t.set_result(r, board, Some(GameResult::Draw)).unwrap();
+            }
+        }
+        t
+    };
+    let (swapped, plain) = (team(true), team(false));
+    assert_eq!(games(&swapped, 1), games(&plain, 2));
+    assert_eq!(games(&swapped, 2), games(&plain, 1));
+}
+
+#[test]
+fn t_c_162_each_cell_of_the_cross_table_shows_every_cycle() {
+    let mut t = event(4, 3, true);
+    play_all(&mut t);
+    let html = t.report(&Request::of(List::CrossTable), Format::Html).text;
+    let three = |cell: &str| cell.split(' ').count() == 3 && cell.split(' ').all(|s| ["1", "½", "0"].contains(&s));
+    let cells = html.split("</td>").filter_map(|c| c.rsplit('>').next()).filter(|c| three(c)).count();
+    assert_eq!(cells, 12);
+}

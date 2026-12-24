@@ -128,6 +128,8 @@ enum Call {
     SetRanking { index: usize, scoring: Scoring, ranking: Ranking },
     DrawLots { index: usize, at: u64, seed: u64 },
     UndoLots { index: usize },
+    SetSwapLast { index: usize, on: bool },
+    DrawNumbers { index: usize, numbers: Vec<u32>, seed: u32 },
     StandingsAfter { index: usize, rounds: u32 },
     Explain { index: usize, number: u32, tie: usize, rounds: u32 },
     PairingExplain { index: usize, round: u32, board: usize, recompute: bool },
@@ -260,6 +262,8 @@ fn run(call: Call, all: &mut Vec<Tournament>) -> Result<Value, Error> {
         }
         Call::DrawLots { index, at: time, seed } => at(all, index)?.draw_lots(time, seed),
         Call::UndoLots { index } => at(all, index)?.undo_lots(),
+        Call::SetSwapLast { index, on } => at(all, index)?.set_swap_last(on)?,
+        Call::DrawNumbers { index, numbers, seed } => at(all, index)?.draw_numbers(&numbers, seed)?,
         Call::Checks { index, known } => return Ok(json!(at(all, index)?.checks(&known))),
         Call::StandingsAfter { index, rounds } => return Ok(json!(at(all, index)?.standings_after(rounds))),
         Call::Explain { index, number, tie, rounds } => return Ok(json!(at(all, index)?.explain(number, tie, rounds))),

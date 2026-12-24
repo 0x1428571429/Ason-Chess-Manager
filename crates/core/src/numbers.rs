@@ -80,7 +80,7 @@ pub struct Late {
 }
 
 /// The same number for the same seed and player, wherever the player stands.
-fn lot(seed: u32, player: &Player) -> u64 {
+pub(crate) fn lot(seed: u32, player: &Player) -> u64 {
     let text = format!("{seed}|{}|{}|{}", player.name, player.birth, player.fide_id.unwrap_or(0));
     let mut hash = text.bytes().fold(0xcbf2_9ce4_8422_2325u64, |h, b| (h ^ u64::from(b)).wrapping_mul(0x0100_0000_01b3));
     hash = (hash ^ (hash >> 30)).wrapping_mul(0xbf58_476d_1ce4_e5b9);
@@ -147,7 +147,7 @@ impl Tournament {
 
     /// Puts the players in this order of their present numbers. Everything that
     /// names a number follows its player.
-    fn reorder(&mut self, order: &[u32]) -> Vec<(u32, u32)> {
+    pub(crate) fn reorder(&mut self, order: &[u32]) -> Vec<(u32, u32)> {
         let mut to = vec![0; order.len()];
         for (new, &old) in (1..).zip(order) {
             to[old as usize - 1] = new;

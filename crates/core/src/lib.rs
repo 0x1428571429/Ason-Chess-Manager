@@ -17,6 +17,7 @@ pub mod stats;
 pub mod numbers;
 mod pairing;
 mod results;
+mod robin;
 mod roster;
 mod round_state;
 mod pairing_trace;
@@ -356,6 +357,11 @@ pub struct Tournament {
     /// Which rating the event is played on, and the lists it was taken from.
     #[serde(skip_serializing_if = "ratings::RatingRules::is_default")]
     pub rating_rules: ratings::RatingRules,
+    /// The last two rounds of a round robin's first cycle change places, so
+    /// that nobody has black three times running. Events saved before it keep
+    /// the table's own order.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub swap_last: bool,
     /// Teams, lineups and matches of a team event (S15).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub teams: Option<Box<team::TeamEvent>>,
@@ -463,6 +469,8 @@ pub enum Error {
     /// The board order is fixed once round 1 is paired.
     OrderLocked,
     TooFewTeams,
+    /// Drawn numbers that are not one each, from 1 up.
+    BadDraw,
     /// Boards of a team event are changed through the lineups.
     TeamEvent,
 }
@@ -474,6 +482,7 @@ impl Tournament {
             system,
             rounds_planned,
             cycles: 1,
+            swap_last: system == System::RoundRobin,
             ..Tournament::default()
         }
     }

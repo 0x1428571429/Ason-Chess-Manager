@@ -1,4 +1,5 @@
 // The matches of each round, board under board.
+import { SwapHint } from '../RoundRobin';
 import { useState, type ComponentProps } from 'react';
 import { RESULTS, shownResult, type GameResult } from '../../lib/api';
 import { halves, useTeamView, type Absent, type Match } from '../../lib/team';
@@ -82,6 +83,7 @@ export function TeamMatches(props: ComponentProps<typeof Rounds>) {
   return (
     <section>
       {toolbar}
+      <SwapHint t={t} tournament={tournament} />
       {refusal && <p className="error" role="alert">{said(t, refusal)}</p>}
       {view.rounds[round]?.map((match) => {
         if (match.black === null) return <p key={match.table} className="hint">{t('tmByeTeam', team(match.white))}</p>;

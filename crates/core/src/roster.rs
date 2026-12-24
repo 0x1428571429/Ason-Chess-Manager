@@ -38,7 +38,7 @@ impl Tournament {
         self.info = info;
         self.rounds_planned = rounds.max(self.rounds.len() as u32);
         if self.rounds.is_empty() {
-            self.cycles = cycles.clamp(1, 4);
+            self.cycles = cycles.clamp(1, 30);
         }
         self.protect_club = protect_club;
         self.accelerated = accelerated;
@@ -58,8 +58,12 @@ impl Tournament {
             return Err(Error::AlreadyStarted);
         }
         self.system = system;
+        self.swap_last = system == System::RoundRobin;
         if system == System::RoundRobin {
-            self.rounds_planned = self.round_robin_length();
+            self.rounds_planned = match &self.teams {
+                Some(_) => self.most_team_rounds() * self.cycles.max(1),
+                None => self.round_robin_length(),
+            };
         }
         Ok(())
     }

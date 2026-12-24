@@ -218,6 +218,16 @@ fn set_ranking(store: State<Store>, index: usize, scoring: Scoring, ranking: Ran
 }
 
 #[tauri::command(async)]
+fn set_swap_last(store: State<Store>, index: usize, on: bool) -> Reply {
+    store.edit(index, |t| t.set_swap_last(on))
+}
+
+#[tauri::command(async)]
+fn draw_numbers(store: State<Store>, index: usize, numbers: Vec<u32>, seed: u32) -> Reply {
+    store.edit(index, |t| t.draw_numbers(&numbers, seed))
+}
+
+#[tauri::command(async)]
 fn draw_lots(store: State<Store>, index: usize, at: u64, seed: u64) -> Reply {
     store.edit(index, |t| {
         t.draw_lots(at, seed);
@@ -345,6 +355,8 @@ fn main() {
             rounds::category_view,
             set_ranking,
             draw_lots,
+            set_swap_last,
+            draw_numbers,
             undo_lots,
             standings_after,
             rounds::checks,

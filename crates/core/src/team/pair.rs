@@ -105,8 +105,7 @@ impl Tournament {
                 pairs.into_iter().map(|p| Match { white: p.white, black: p.black, ..Match::default() }).collect()
             }
             System::RoundRobin => {
-                let cycle = count - 1 + count % 2;
-                let (turn, step) = ((round - 1) / cycle, (round - 1) % cycle);
+                let (turn, step) = self.berger_step(count, round - 1);
                 berger_round(count, step)
                     .into_iter()
                     .map(|(a, b)| match b {

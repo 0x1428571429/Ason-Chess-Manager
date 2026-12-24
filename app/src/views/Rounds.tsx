@@ -1,3 +1,4 @@
+import { SwapHint } from './RoundRobin';
 import { Arrange } from './Arrange';
 import { StepBar } from './StepBar';
 import { isFide } from '../lib/ties';
@@ -123,6 +124,7 @@ export function Rounds({ t, index, tournament, run, exportFile, onEnter, byHand,
     <section>
       {stepBar(round)}
       {summary}
+      <SwapHint t={t} tournament={tournament} />
       {!isFide(tournament.scoring) && <p className="hint">{t('notFideScoring')}</p>}
       {round === 0 && tournament.colourDrawn && <p className="hint">{t(tournament.blackFirst ? 'drawnBlack' : 'drawnWhite')}</p>}
       <div className="toolbar">
