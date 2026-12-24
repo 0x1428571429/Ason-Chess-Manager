@@ -145,6 +145,7 @@ impl Tournament {
         }
         trade(&mut self.desk.presets, a, b);
         trade(&mut self.desk.engine, a, b);
+        trade(&mut self.desk.traces, a, b);
         let severity = if self.system == System::Swiss && !self.desk.casual { Severity::Deviation } else { Severity::Safe };
         self.desk.log.push(Change { round: b, at: at.to_owned(), action: Action::SwapRounds, players: Vec::new(), board: a, severity, ..Change::default() });
         Ok(())

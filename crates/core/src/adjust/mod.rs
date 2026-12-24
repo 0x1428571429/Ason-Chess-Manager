@@ -75,6 +75,9 @@ pub struct Desk {
     /// Players may read why they were paired as they were (S27 2.3).
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub public_explanations: bool,
+    /// Why each round was paired as it was (S27).
+    #[serde(skip_serializing_if = "BTreeMap::is_empty")]
+    pub traces: BTreeMap<u32, crate::PairingTrace>,
     /// Rounds made public by the change in hand, still waiting for the time.
     #[serde(skip)]
     pub(crate) fresh_publications: Unstamped,
@@ -248,6 +251,7 @@ impl Desk {
 
     pub(crate) fn forget_round(&mut self, round: u32) {
         self.engine.remove(&round);
+        self.traces.remove(&round);
         self.published.remove(&round);
         self.publication.remove(&round);
         self.reviewed.remove(&round);

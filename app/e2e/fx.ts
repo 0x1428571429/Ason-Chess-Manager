@@ -20,7 +20,8 @@ export const fx12 = (month: '2026-11' | '2026-12') => file(`FX-12-${month}.txt`)
 export function at(k: number): Tournament {
   const t = json('FX-02@R9');
   // What the later rounds left in the desk goes with them.
-  const desk = { ...t.desk, published: t.desk.published.filter((r) => r <= k), publication: Object.fromEntries(Object.entries(t.desk.publication ?? {}).filter(([r]) => Number(r) <= k)) };
+  const upTo = <T>(by: Record<string, T> | undefined) => Object.fromEntries(Object.entries(by ?? {}).filter(([r]) => Number(r) <= k));
+  const desk = { ...t.desk, traces: upTo(t.desk.traces), published: t.desk.published.filter((r) => r <= k), publication: upTo(t.desk.publication) };
   return { ...t, desk, rounds: t.rounds.slice(0, k) };
 }
 

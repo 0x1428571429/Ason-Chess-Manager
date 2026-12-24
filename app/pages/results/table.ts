@@ -2,13 +2,15 @@ import type { Score } from '../../src/lib/replay';
 import { boardNumber } from '../../src/lib/seats';
 import type { Strings } from './strings';
 
+type Due = { score: number; due: 'w' | 'b' | '' };
+
 /** What `results_page` and `/data.json` carry; see docs/share-format.md. */
 export type Published = {
   name: string;
   cancelled?: boolean;
   info?: { prizes?: string };
   players: { name: string }[];
-  rounds: { vacated?: number[]; boards: { white: number; black: number; result?: string | null; game?: Score }[]; byes: { player: number; kind: string }[] }[];
+  rounds: { vacated?: number[]; boards: { white: number; black: number; result?: string | null; game?: Score }[]; byes: { player: number; kind: string }[]; why?: ({ white: Due; black: Due } | null)[] }[];
   standings: { rank: number; number: number; points: number | string }[];
 };
 export type Tab = 'p' | 's';
@@ -33,4 +35,11 @@ export function scores(data: Published): { table: number; game: Score; title: st
   const round = data.rounds.at(-1);
   return (round?.boards ?? []).flatMap((b, i) => (b.game
     ? [{ table: boardNumber(round!, i), game: b.game, title: `${data.players[b.white - 1].name} – ${data.players[b.black - 1].name}` }] : []));
+}
+
+/** Why each board of the latest round was paired, when the arbiter shows it. */
+export function reasons(data: Published, T: Strings): string[] {
+  const round = data.rounds.at(-1);
+  const due = (side: Due) => `${side.score} ${T.points}${side.due ? `, ${side.due === 'w' ? T.dueWhite : T.dueBlack}` : ''}`;
+  return (round?.why ?? []).flatMap((w, i) => (w ? [`${T.board} ${boardNumber(round!, i)}: ${T.white} ${due(w.white)} · ${T.black} ${due(w.black)}`] : []));
 }

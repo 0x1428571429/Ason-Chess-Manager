@@ -20,6 +20,7 @@ const en = {
   gone: "Sharing has stopped",
   absent: "Absent",
   adjourned: "adj.",
+  why: "Why these pairings", dueWhite: "due White", dueBlack: "due Black",
 };
 
 export type Strings = typeof en;
@@ -43,6 +44,7 @@ export const STRINGS: Record<Language, Strings> = {
     gone: "分享已关闭",
     absent: "缺席",
     adjourned: "续",
+    why: "配对说明", dueWhite: "应执白", dueBlack: "应执黑",
   },
   "zh-Hant": {
     game: "棋譜", download: "下載 PGN", first: "開頭", previous: "上一步", next: "下一步", last: "結尾",
@@ -61,6 +63,7 @@ export const STRINGS: Record<Language, Strings> = {
     gone: "分享已關閉",
     absent: "缺席",
     adjourned: "續",
+    why: "配對說明", dueWhite: "應執白", dueBlack: "應執黑",
   },
   es: {
     game: "Partida", download: "Descargar PGN", first: "Al principio", previous: "Jugada anterior", next: "Jugada siguiente", last: "Al final",
@@ -79,6 +82,7 @@ export const STRINGS: Record<Language, Strings> = {
     gone: "Se ha dejado de compartir",
     absent: "Ausente",
     adjourned: "apl.",
+    why: "Por qué estos emparejamientos", dueWhite: "le toca blancas", dueBlack: "le toca negras",
   },
   ru: {
     game: "Партия", download: "Скачать PGN", first: "В начало", previous: "Предыдущий ход", next: "Следующий ход", last: "В конец",
@@ -97,6 +101,7 @@ export const STRINGS: Record<Language, Strings> = {
     gone: "Трансляция остановлена",
     absent: "Отсутствует",
     adjourned: "отл.",
+    why: "Почему такие пары", dueWhite: "должен играть белыми", dueBlack: "должен играть чёрными",
   },
   de: {
     game: "Partie", download: "PGN herunterladen", first: "Zum Anfang", previous: "Zug zurück", next: "Zug vor", last: "Zum Ende",
@@ -115,6 +120,7 @@ export const STRINGS: Record<Language, Strings> = {
     gone: "Freigabe beendet",
     absent: "Abwesend",
     adjourned: "vert.",
+    why: "Warum diese Paarungen", dueWhite: "Weiß fällig", dueBlack: "Schwarz fällig",
   },
   fr: {
     game: "Partie", download: "Télécharger le PGN", first: "Au début", previous: "Coup précédent", next: "Coup suivant", last: "À la fin",
@@ -133,6 +139,7 @@ export const STRINGS: Record<Language, Strings> = {
     gone: "Partage arrêté",
     absent: "Absent",
     adjourned: "ajour.",
+    why: "Pourquoi ces appariements", dueWhite: "doit avoir les Blancs", dueBlack: "doit avoir les Noirs",
   },
   ar: {
     game: "المباراة", download: "تنزيل PGN", first: "إلى البداية", previous: "النقلة السابقة", next: "النقلة التالية", last: "إلى النهاية",
@@ -151,6 +158,7 @@ export const STRINGS: Record<Language, Strings> = {
     gone: "توقّفت المشاركة",
     absent: "غائب",
     adjourned: "مؤجلة",
+    why: "سبب هذه المواجهات", dueWhite: "يستحق الأبيض", dueBlack: "يستحق الأسود",
   },
   hi: {
     game: "बाज़ी", download: "PGN डाउनलोड करें", first: "शुरू में", previous: "पिछली चाल", next: "अगली चाल", last: "अंत में",
@@ -169,5 +177,6 @@ export const STRINGS: Record<Language, Strings> = {
     gone: "साझा करना बंद है",
     absent: "अनुपस्थित",
     adjourned: "स्थ.",
+    why: "पेयरिंग का कारण", dueWhite: "सफ़ेद बनता है", dueBlack: "काला बनता है",
   },
 };

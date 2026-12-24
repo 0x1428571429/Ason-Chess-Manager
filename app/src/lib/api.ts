@@ -69,6 +69,7 @@ export interface Desk {
   presets: Record<string, { boards: [number, number][]; byes: number[] }>;
   engine: Record<string, [number, number][]>; published: number[]; log: Change[];
   publication?: Record<string, { at: number; how: 'button' | 'print' | 'results' | 'import' }>;
+  traces?: Record<string, unknown>;
   reviewed?: number[]; reviewBeforePublish?: boolean; publicExplanations?: boolean;
 }
 export type Op =
@@ -127,6 +128,7 @@ export interface Tournament {
   desk: Desk;
   arrangement: Arrangement;
   roundStates?: RoundState[];
+  relaxedByRound?: number[];
   name: string; info: Info; system: System; roundsPlanned: number; colourDrawn?: boolean; blackFirst?: boolean; accelerationPoints?: number[][]; cycles: number; protectClub: boolean; accelerated: boolean; rateSpecial: boolean;
   tieBreaks: TieBreak[]; tieBreakList: TieBreak[]; droppedTieBreaks: TieBreak[];
   scoring: Scoring; ranking: Ranking; lots?: { at: number; groups: number[][] } | null;

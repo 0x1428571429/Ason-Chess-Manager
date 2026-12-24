@@ -13,6 +13,7 @@ export function RoundSettings({ t, index, tournament, run }: Pick<ViewProps, 't'
       <legend>{t('cyRoundOptions')}</legend>
       <label className="check"><input type="checkbox" checked={review} onChange={(e) => set(e.target.checked, explain)} />{t('cyReviewSetting')}</label>
       <label className="check"><input type="checkbox" checked={!hidden} onChange={(e) => { localStorage.setItem(HIDE_STEPS, e.target.checked ? '' : '1'); setHidden(!e.target.checked); }} />{t('cyShowSteps')}</label>
+      <label className="check"><input type="checkbox" checked={explain} onChange={(e) => set(review, e.target.checked)} />{t('xpPublic')}</label>
     </fieldset>
   );
 }

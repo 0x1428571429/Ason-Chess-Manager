@@ -12,7 +12,7 @@ export function RoundStateLabel({ t, tournament, round }: { t: Translate; tourna
   const state = stateOf(tournament, round);
   const publication = tournament.desk.publication?.[String(round)];
   const when = publication?.at ? new Date(publication.at).toLocaleString() : '';
-  const hint = state === 'published' && publication ? (when ? t('cyPublishedHow', when, t(HOW[publication.how])) : t(HOW[publication.how])) : undefined;
+  const hint = state === 'published' && publication ? [when, t(HOW[publication.how])].filter(Boolean).join(' · ') : undefined;
   return <span className={`round-state ${state}`} title={hint}>{t(LABELS[state])}</span>;
 }
 

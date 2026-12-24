@@ -1,7 +1,7 @@
 import { StrictMode, useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { pageLanguage, setDocumentLanguage } from '../shared/document';
-import { rows, scores, type Published, type Tab } from './table';
+import { reasons, rows, scores, type Published, type Tab } from './table';
 import { Replay } from '../../src/components/Replay';
 import { STRINGS } from './strings';
 import './style.css';
@@ -38,6 +38,7 @@ function Results() {
   // The table is the first column of the pairings.
   const games = tab === 'p' && data ? scores(data) : [];
   const viewed = games.find((g) => g.table === open);
+  const why = tab === 'p' && data ? reasons(data, T) : [];
   const download = (text: string, title: string) => {
     const link = document.createElement('a');
     link.href = URL.createObjectURL(new Blob([`${text}\n`], { type: 'application/x-chess-pgn' }));
@@ -68,6 +69,12 @@ function Results() {
           ))}</tr>
         ))}</tbody>
       </table>
+      {why.length > 0 && (
+        <details className="why">
+          <summary>{T.why}</summary>
+          <ul>{why.map((line) => <li key={line}>{line}</li>)}</ul>
+        </details>
+      )}
       {viewed && (
         <section className="score">
           <h2>{viewed.title}</h2>

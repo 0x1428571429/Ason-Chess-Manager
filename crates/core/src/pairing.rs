@@ -40,7 +40,12 @@ impl Tournament {
             return Err(Error::TooFewPlayers);
         }
         if self.system == System::Swiss && self.rounds.last().is_some_and(|r| r.partial) {
-            return self.pair_rest();
+            self.pair_rest()?;
+            // What the first part recorded is replaced by the whole round.
+            let number = self.rounds.len() as u32;
+            self.desk.engine.remove(&number);
+            self.note_trace();
+            return Ok(());
         }
         self.ready_to_pair()?;
         if self.system == System::RoundRobin {
@@ -68,6 +73,7 @@ impl Tournament {
         };
         self.rounds.push(round);
         self.note_forbidding();
+        self.note_trace();
         Ok(())
     }
 

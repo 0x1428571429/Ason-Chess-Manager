@@ -35,15 +35,24 @@ import { de as cycle_de } from '../locales/cycle/de';
 import { fr as cycle_fr } from '../locales/cycle/fr';
 import { ar as cycle_ar } from '../locales/cycle/ar';
 import { hi as cycle_hi } from '../locales/cycle/hi';
+import { en as explain_en } from '../locales/explain/en';
+import { zh as explain_zh } from '../locales/explain/zh';
+import { zhHant as explain_zhHant } from '../locales/explain/zh-Hant';
+import { es as explain_es } from '../locales/explain/es';
+import { ru as explain_ru } from '../locales/explain/ru';
+import { de as explain_de } from '../locales/explain/de';
+import { fr as explain_fr } from '../locales/explain/fr';
+import { ar as explain_ar } from '../locales/explain/ar';
+import { hi as explain_hi } from '../locales/explain/hi';
 import { NAMES, isRtl, resolveLanguage, type Language } from './languages';
 
-export type Key = Base | keyof typeof shelf_en | keyof typeof sheet_en | keyof typeof cycle_en;
+export type Key = Base | keyof typeof shelf_en | keyof typeof sheet_en | keyof typeof cycle_en | keyof typeof explain_en;
 export type { Language };
 export { resolveLanguage };
 
 const TEXT: Record<Language, Record<Key, string>> = {
-  en: { ...en, ...shelf_en, ...sheet_en, ...cycle_en }, zh: { ...zh, ...shelf_zh, ...sheet_zh, ...cycle_zh }, 'zh-Hant': { ...zhHant, ...shelf_zhHant, ...sheet_zhHant, ...cycle_zhHant }, es: { ...es, ...shelf_es, ...sheet_es, ...cycle_es },
-  ru: { ...ru, ...shelf_ru, ...sheet_ru, ...cycle_ru }, de: { ...de, ...shelf_de, ...sheet_de, ...cycle_de }, fr: { ...fr, ...shelf_fr, ...sheet_fr, ...cycle_fr }, ar: { ...ar, ...shelf_ar, ...sheet_ar, ...cycle_ar }, hi: { ...hi, ...shelf_hi, ...sheet_hi, ...cycle_hi },
+  en: { ...en, ...shelf_en, ...sheet_en, ...cycle_en, ...explain_en }, zh: { ...zh, ...shelf_zh, ...sheet_zh, ...cycle_zh, ...explain_zh }, 'zh-Hant': { ...zhHant, ...shelf_zhHant, ...sheet_zhHant, ...cycle_zhHant, ...explain_zhHant }, es: { ...es, ...shelf_es, ...sheet_es, ...cycle_es, ...explain_es },
+  ru: { ...ru, ...shelf_ru, ...sheet_ru, ...cycle_ru, ...explain_ru }, de: { ...de, ...shelf_de, ...sheet_de, ...cycle_de, ...explain_de }, fr: { ...fr, ...shelf_fr, ...sheet_fr, ...cycle_fr, ...explain_fr }, ar: { ...ar, ...shelf_ar, ...sheet_ar, ...cycle_ar, ...explain_ar }, hi: { ...hi, ...shelf_hi, ...sheet_hi, ...cycle_hi, ...explain_hi },
 };
 
 export const LANGUAGES = Object.fromEntries(
