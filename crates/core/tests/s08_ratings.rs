@@ -435,3 +435,10 @@ fn t_c_28_a_large_list_skips_broken_lines_and_stays_quick() {
 fn t_c_28_the_full_size_list() {
     timed(1_500_000);
 }
+
+/// The screens send the mapping as JSON, where a column number is a text key.
+#[test]
+fn t10_the_mapping_is_read_from_what_the_screens_send() {
+    let sent = r#"{"kind":"national","name":"CCA","mapping":{"0":"nationalId","1":"name"},"origin":{}}"#;
+    assert!(serde_json::from_str::<op_core::ratings::Upload>(sent).is_ok());
+}

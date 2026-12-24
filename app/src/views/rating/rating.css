@@ -9,7 +9,9 @@
 .rating-search li[aria-selected="true"] { background: var(--default, Highlight); }
 .rating-search li.entered { opacity: 0.5; }
 .rating-notices .note, .rating-notices .error { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
-.rating-window { max-width: min(60rem, 95vw); max-height: 90vh; overflow: auto; }
+.rating-window { border: 0; border-radius: 14px; padding: 20px; width: min(60rem, 95vw); max-height: 90vh; overflow: auto; margin: auto; background: var(--surface); color: var(--foreground); box-shadow: 0 20px 60px #0006; }
+.rating-window::backdrop { background: #0006; }
+.rating-window .actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
 .rating-window .scroll { max-height: 40vh; overflow: auto; }
 .rating-window .fields { display: flex; flex-wrap: wrap; gap: 0.25rem 1rem; }
 .rating-window label { display: block; }

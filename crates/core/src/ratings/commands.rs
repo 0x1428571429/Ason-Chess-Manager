@@ -40,12 +40,19 @@ pub enum Manage {
     Order { order: Vec<String> },
 }
 
+/// Column numbers arrive as JSON keys, which a tagged enum keeps as text.
+fn columns<'de, D: serde::Deserializer<'de>>(source: D) -> Result<Mapping, D::Error> {
+    BTreeMap::<String, super::Field>::deserialize(source)?.into_iter()
+        .map(|(column, field)| Ok((column.parse().map_err(serde::de::Error::custom)?, field)))
+        .collect()
+}
+
 /// What to do with the bytes of a file.
 #[derive(Debug, Deserialize)]
 #[serde(tag = "kind", rename_all = "camelCase")]
 pub enum Upload {
     Fide { origin: Origin },
-    National { name: String, mapping: Mapping, origin: Origin },
+    National { name: String, #[serde(deserialize_with = "columns")] mapping: Mapping, origin: Origin },
     Preview,
 }
 
