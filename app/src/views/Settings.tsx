@@ -9,7 +9,7 @@ import { useState } from 'react';
 import { Confirm, type Question } from '../components/Confirm';
 import { Btn } from '../components/ui';
 
-const INFO = ['organizer', 'arbiter', 'city', 'federation', 'startDate', 'endDate', 'timeControl'] as const;
+const INFO = ['organizer', 'arbiter', 'arbiterFideId', 'city', 'federation', 'startDate', 'endDate', 'roundDates', 'timeControl'] as const;
 
 const DEFAULT_RULES: ByeRules = { pabPoints: 'win', halfAllowed: true, halfMax: 2, halfClosed: 2, fullAllowed: false, lateHalf: false, lateHalfMax: 1, reasons: [] };
 
@@ -102,7 +102,7 @@ function ScoringSettings({ t, value, onChange }: { t: Translate; value: Scoring;
   );
 }
 
-export function Settings({ t, index, tournament, run, exportFile, onDelete }: ViewProps & { onDelete: () => void }) {
+export function Settings({ t, index, tournament, run, exportFile, onDelete, onImport }: ViewProps & { onDelete: () => void; onImport: (file: File) => void }) {
   const [importing, setImporting] = useState(false);
   const [pgnRound, setPgnRound] = useState('');
   const [forfeits, setForfeits] = useState(false);
@@ -136,7 +136,7 @@ export function Settings({ t, index, tournament, run, exportFile, onDelete }: Vi
     if (text('name') !== tournament.name && !await run('rename_tournament', { index, name: text('name') })) return;
     void run('set_options', {
       index,
-      info: Object.fromEntries([...INFO, 'prizes'].map((key) => [key, text(key)])),
+      info: Object.fromEntries([...INFO, 'deputyArbiters', 'prizes'].map((key) => [key, text(key)])),
       rounds: Number(data.get('rounds') ?? tournament.roundsPlanned),
       cycles: Number(data.get('cycles') ?? tournament.cycles),
       protectClub: data.get('protectClub') === 'on',
@@ -164,6 +164,7 @@ export function Settings({ t, index, tournament, run, exportFile, onDelete }: Vi
             <input name={key} type={key.endsWith('Date') ? 'date' : 'text'} defaultValue={tournament.info[key]} />
           </label>
         ))}
+        <label className="tall">{t('deputyArbiters')}<textarea name="deputyArbiters" rows={2} defaultValue={tournament.info.deputyArbiters} /></label>
         <label className="tall">{t('prizes')}<textarea name="prizes" rows={4} maxLength={500} placeholder={t('prizesHint')} defaultValue={tournament.info.prizes} /></label>
         {tournament.system === 'swiss' ? (
           <>
@@ -199,10 +200,14 @@ export function Settings({ t, index, tournament, run, exportFile, onDelete }: Vi
       </form>
       <h2>{t('exportTitle')}</h2>
       <div className="toolbar">
-        <Btn onClick={() => exportFile('trf')}>TRF (FIDE)</Btn>
+        <Btn onClick={() => exportFile('trf26')}>{t('trfDraft')}</Btn>
+        <Btn onClick={() => exportFile('trf16')}>TRF16</Btn>
         <Btn onClick={() => exportFile('json')}>JSON</Btn>
         <Btn onClick={() => exportFile('players')}>{t('players')} CSV</Btn>
         <Btn onClick={() => exportFile('standings')}>{t('standings')} CSV</Btn>
+        <label className="file button button--sm button--secondary">{t('trfImport')}
+          <input type="file" accept=".trf,.trfx,.txt" onChange={(e) => { const file = e.target.files?.[0]; e.target.value = ''; if (file) onImport(file); }} />
+        </label>
       </div>
       <h2>PGN</h2>
       <div className="toolbar">

@@ -1,12 +1,8 @@
 //! Getting data in and out, so no step is locked into this program: player
-//! lists as CSV, the whole event as a FIDE TRF report, tables as CSV.
+//! lists and tables as CSV. FIDE reports are in `trf`.
 
-use std::collections::BTreeMap;
-use std::fmt::Write as _;
 
-use op_pairing::cell;
-
-use crate::{Board, Bye, ByeType, Error, GameResult, Player, Round, Score, Source, System, Tournament, TieBreakSpec};
+use crate::{Error, Player, Tournament, TieBreakSpec};
 
 /// Splits CSV (or semicolon / tab separated) text, honouring quotes.
 fn rows(text: &str) -> Vec<Vec<String>> {
@@ -64,6 +60,7 @@ fn column(heading: &str) -> Option<&'static str> {
         "reference" => "reference",
         // Only the registration page writes this column.
         "form" => "form",
+        "latinname" | "pinyin" | "拼音" => "latin",
         _ => return None,
     })
 }
@@ -104,6 +101,7 @@ pub fn parse_players(text: &str) -> Vec<Player> {
                         Some("club") => player.club = value.clone(),
                         Some("contact") => player.contact = value.clone(),
                         Some("reference") => player.reference = value.clone(),
+                        Some("latin") => player.latin_name = value.clone(),
                         // "question: answer; …", as the registration page writes it.
                         Some("answers") => {
                             // The page sends JSON; a list kept by hand says "question: answer; …".
@@ -130,12 +128,6 @@ pub fn parse_players(text: &str) -> Vec<Player> {
         .collect()
 }
 
-/// The trimmed text of a fixed-width column.
-fn field(line: &[char], from: usize, to: usize) -> String {
-    let to = to.min(line.len());
-    line[from.min(to)..to].iter().collect::<String>().trim().to_owned()
-}
-
 fn csv_line(out: &mut String, fields: &[String]) {
     let quoted: Vec<String> = fields
         .iter()
@@ -153,9 +145,13 @@ impl Tournament {
     pub fn players_csv(&self) -> String {
         let mut out = String::from("\u{feff}");
         let head = ["name", "rating", "fide id", "title", "federation", "birth", "sex", "club", "contact", "answers", "reference"];
-        csv_line(&mut out, &head.map(String::from));
+        // A column for Latin spellings only when somebody has one.
+        let latin = self.players.iter().any(|p| !p.latin_name.is_empty());
+        let mut head = head.map(String::from).to_vec();
+        head.extend(latin.then(|| "latin name".to_owned()));
+        csv_line(&mut out, &head);
         for p in &self.players {
-            csv_line(&mut out, &[
+            let mut fields = vec![
                 p.name.clone(),
                 p.rating.map_or(String::new(), |r| r.to_string()),
                 p.fide_id.map_or(String::new(), |r| r.to_string()),
@@ -167,7 +163,9 @@ impl Tournament {
                 p.contact.clone(),
                 p.answers.iter().map(|(q, a)| format!("{q}: {a}")).collect::<Vec<_>>().join("; "),
                 p.reference.clone(),
-            ]);
+            ];
+            fields.extend(latin.then(|| p.latin_name.clone()));
+            csv_line(&mut out, &fields);
         }
         out
     }
@@ -183,236 +181,6 @@ impl Tournament {
             csv_line(&mut out, &fields);
         }
         out
-    }
-
-    /// FIDE Tournament Report File (TRF16).
-    pub fn trf(&self) -> String {
-        let one_line = |s: &str| s.replace(['\r', '\n'], " ");
-        let mut out = String::new();
-        let kind = match self.system {
-            System::Swiss => "Individual: Swiss-System (Dutch)",
-            System::RoundRobin => "Individual: Round-Robin",
-        };
-        let info = &self.info;
-        for (code, value) in [
-            ("012", self.name.as_str()),
-            ("022", &info.city),
-            ("032", &info.federation),
-            ("042", &info.start_date),
-            ("052", &info.end_date),
-            ("092", kind),
-            ("102", &info.arbiter),
-            ("122", &info.time_control),
-        ] {
-            if !value.is_empty() {
-                let _ = writeln!(out, "{code} {}", one_line(value));
-            }
-        }
-        let _ = writeln!(out, "062 {}", self.players.len());
-        let colour = if self.black_first { "black1" } else { "white1" };
-        let _ = writeln!(out, "XXR {}\nXXC {colour}", self.rounds_planned);
-        match self.bye_rules.pab_points {
-            Score::Win => {}
-            Score::Draw => out.push_str("BBU  0.5\n"),
-            Score::Loss => out.push_str("BBU  0.0\n"),
-        }
-        let through = (self.rounds.len() as u32 + 1).min(self.rounds_planned);
-        for (i, points) in self.acceleration(through).iter().enumerate() {
-            if !points.is_empty() {
-                let _ = write!(out, "XXA {:>4}", i + 1);
-                for p in points {
-                    let _ = write!(out, " {:>2}.{}", p / 2, p % 2 * 5);
-                }
-                out.push('\n');
-            }
-        }
-        let standings: BTreeMap<u32, _> = self.standings().into_iter().map(|s| (s.number, s)).collect();
-        // Every game stays in the report, also those that count for nobody.
-        let scores = self.round_points();
-        let histories = self.histories();
-        for (i, p) in self.players.iter().enumerate() {
-            let number = i as u32 + 1;
-            let row = standings.get(&number);
-            let history = &histories[i];
-            let cut = |s: &str, n: usize| one_line(s).chars().take(n).collect::<String>();
-            let _ = write!(
-                out,
-                "001 {number:>4} {sex:1}{title:>3} {name:<33} {rating:>4} {fed:<3} {fide:>11} {birth:<10} {points:>4.1} {rank:>4}",
-                sex = match p.sex.chars().next().map(|c| c.to_ascii_lowercase()) {
-                    Some('f' | 'w' | '女') => "w",
-                    Some('m' | '男') => "m",
-                    _ => "",
-                },
-                title = cut(&p.title, 3),
-                name = cut(&p.name, 33),
-                rating = p.rating.map_or(String::new(), |r| r.to_string()),
-                fed = cut(&p.federation, 3),
-                fide = p.fide_id.map_or(String::new(), |r| r.to_string()),
-                birth = cut(&p.birth, 10),
-                points = if self.struck_out(number) { scores[i].iter().sum() } else { row.map_or(0.0, |r| r.points) },
-                rank = row.map_or(number, |r| r.rank),
-            );
-            for (r, round) in history.iter().enumerate() {
-                let mut text = cell(round);
-                // The report has its own letters for games that are not rated.
-                if let Some(code) = self.unrated_code(r, number) {
-                    text.pop();
-                    text.push(code);
-                }
-                out.push_str(&text);
-            }
-            out.push('\n');
-        }
-        out
-    }
-
-    fn unrated_code(&self, round: usize, number: u32) -> Option<char> {
-        let board = self.rounds.get(round)?.boards.iter().find(|b| b.white == number || b.black == number)?;
-        let white = board.white == number;
-        match board.result? {
-            GameResult::DrawUnrated => Some('D'),
-            // Unrated, these are a draw or a loss in the unrated letters.
-            GameResult::HalfZero if !self.rate_special => Some(if white { 'D' } else { 'L' }),
-            GameResult::ZeroHalf if !self.rate_special => Some(if white { 'L' } else { 'D' }),
-            GameResult::ZeroZero if !self.rate_special => Some('L'),
-            GameResult::WhiteWinUnrated => Some(if white { 'W' } else { 'L' }),
-            GameResult::BlackWinUnrated => Some(if white { 'L' } else { 'W' }),
-            _ => None,
-        }
-    }
-
-    /// Reads a TRF report, so an event run elsewhere can be carried on here.
-    /// Board order within a round is rebuilt from the starting numbers.
-    pub fn from_trf(text: &str) -> Result<Self, Error> {
-        let mut t = Tournament::new("", System::Swiss, 0);
-        let mut records: Vec<(usize, Vec<char>)> = Vec::new();
-        for line in text.trim_start_matches('\u{feff}').split(['\r', '\n']) {
-            let Some(code) = line.get(..3) else { continue };
-            let value = line.get(3..).unwrap_or("").trim().to_owned();
-            match code {
-                "012" => t.name = value,
-                "022" => t.info.city = value,
-                "032" => t.info.federation = value,
-                "042" => t.info.start_date = value,
-                "052" => t.info.end_date = value,
-                "092" if value.to_lowercase().contains("robin") => t.system = System::RoundRobin,
-                "102" => t.info.arbiter = value,
-                "122" => t.info.time_control = value,
-                "142" | "XXR" => t.rounds_planned = value.parse().map_err(|_| Error::BadFile)?,
-                "XXA" => {
-                    t.accelerated = true;
-                    t.accelerated_group += 1;
-                }
-                "BBU" => match value.as_str() {
-                    "0.5" => t.bye_rules.pab_points = Score::Draw,
-                    "0.0" => t.bye_rules.pab_points = Score::Loss,
-                    _ => {}
-                },
-                "XXC" => t.black_first = value.to_lowercase().contains("black"),
-                "001" => {
-                    let chars: Vec<char> = line.chars().collect();
-                    let number = field(&chars, 4, 8).parse().map_err(|_| Error::BadFile)?;
-                    records.push((number, chars));
-                }
-                _ => {}
-            }
-        }
-        records.sort_by_key(|r| r.0);
-        if records.iter().enumerate().any(|(i, r)| r.0 != i + 1) {
-            return Err(Error::BadFile);
-        }
-        let count = records.len();
-        // (opponent, colour, result code) per player and round.
-        let mut cells: Vec<Vec<(usize, char, char)>> = Vec::with_capacity(count);
-        for (_, chars) in &records {
-            t.players.push(Player {
-                sex: field(chars, 9, 10),
-                title: field(chars, 10, 13),
-                name: field(chars, 14, 47),
-                rating: field(chars, 48, 52).parse().ok().filter(|r| *r > 0),
-                federation: field(chars, 53, 56),
-                fide_id: field(chars, 57, 68).parse().ok().filter(|r| *r > 0),
-                birth: field(chars, 69, 79),
-                ..Player::default()
-            });
-            let mut own = Vec::new();
-            let mut start = 91;
-            while start + 8 <= chars.len() {
-                let opponent: usize = match field(chars, start, start + 4).as_str() {
-                    "" => 0,
-                    text => text.parse().map_err(|_| Error::BadFile)?,
-                };
-                if opponent > count {
-                    return Err(Error::BadFile);
-                }
-                own.push((opponent, chars[start + 5], chars[start + 7].to_ascii_uppercase()));
-                start += 10;
-            }
-            cells.push(own);
-        }
-        let played = cells.iter().map(Vec::len).max().unwrap_or(0);
-        for r in 0..played {
-            let mut round = Round::default();
-            for (i, own) in cells.iter().enumerate() {
-                let (number, cell) = (i + 1, own.get(r).copied().unwrap_or((0, '-', 'Z')));
-                let (opponent, color, code) = cell;
-                if opponent == 0 {
-                    let kind = match code {
-                        'U' | '+' => ByeType::Pairing,
-                        'F' => ByeType::Full,
-                        'H' | '=' => ByeType::Half,
-                        _ => ByeType::Zero,
-                    };
-                    let source = if kind == ByeType::Pairing { Source::Pairing } else { Source::Arbiter };
-                    round.byes.push(Bye { player: number as u32, kind, source, note: String::new() });
-                    continue;
-                }
-                let other = cells[opponent - 1].get(r).copied().ok_or(Error::BadFile)?;
-                if other.0 != number || opponent == number {
-                    return Err(Error::BadFile);
-                }
-                // Each game is read once, from the white side.
-                if color != 'w' {
-                    if other.1 != 'w' {
-                        return Err(Error::BadFile);
-                    }
-                    continue;
-                }
-                let result = match (code, other.2) {
-                    // Two sides that do not mirror each other are read first.
-                    ('D', 'L') => Some(GameResult::HalfZero),
-                    ('L', 'D') => Some(GameResult::ZeroHalf),
-                    ('L', 'L') => Some(GameResult::ZeroZero),
-                    ('=', '0') => Some(GameResult::HalfZero),
-                    ('0', '=') => Some(GameResult::ZeroHalf),
-                    ('0', '0') => Some(GameResult::ZeroZero),
-                    ('1', _) => Some(GameResult::WhiteWins),
-                    ('W', _) => Some(GameResult::WhiteWinUnrated),
-                    ('0', _) => Some(GameResult::BlackWins),
-                    ('L', _) => Some(GameResult::BlackWinUnrated),
-                    ('=', _) => Some(GameResult::Draw),
-                    ('D', _) => Some(GameResult::DrawUnrated),
-                    ('+', _) => Some(GameResult::WhiteForfeitWin),
-                    ('-', '+') => Some(GameResult::BlackForfeitWin),
-                    ('-', _) => Some(GameResult::DoubleForfeit),
-                    (' ', _) => None,
-                    _ => return Err(Error::BadFile),
-                };
-                // A rated letter on such a game means the event rates them.
-                t.rate_special |= matches!((code, other.2), ('=', '0') | ('0', '=') | ('0', '0'));
-                round.boards.push(Board { white: number as u32, black: opponent as u32, result, manual: false, verified: None });
-            }
-            round.boards.sort_by_key(|b| b.white.min(b.black));
-            t.rounds.push(round);
-        }
-        t.rounds_planned = t.rounds_planned.max(t.rounds.len() as u32);
-        if t.name.is_empty() {
-            t.name = "TRF".to_owned();
-        }
-        if t.players.iter().any(|p| p.name.is_empty()) || !t.consistent() {
-            return Err(Error::BadFile);
-        }
-        Ok(t)
     }
 
     pub fn json(&self) -> Result<String, Error> {

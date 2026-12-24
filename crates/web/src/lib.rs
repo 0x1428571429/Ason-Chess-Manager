@@ -6,7 +6,8 @@ mod qr;
 
 use std::sync::Mutex;
 
-use op_core::{pgn, split, SplitBy, views, ByeRules, ByeType, Repair, Card, Form, Error, GameResult, History, Info, Player, Ranking, Scoring, System, TieBreakSpec, Tournament};
+use op_core::trf::{self, Points};
+use op_core::{file_name, pgn, split, SplitBy, views, ByeRules, ByeType, Repair, Card, Form, Error, GameResult, History, Info, Player, Ranking, Scoring, System, TieBreakSpec, Tournament};
 use serde::Deserialize;
 use serde_json::{json, Value};
 
@@ -25,6 +26,11 @@ enum Call {
     Save {},
     Create { name: String, system: System, rounds: u32 },
     ImportTournament { text: String },
+    PreviewTrf { text: String, points: Option<Points> },
+    ImportTrf { text: String, points: Option<Points> },
+    ImportTrfPlayers { index: usize, text: String },
+    TrfCheck { index: usize },
+    GenerateLatin { index: usize },
     AddPlayers { index: usize, text: String },
     UpdatePlayer { index: usize, number: u32, player: Player },
     RemovePlayer { index: usize, number: u32 },
@@ -92,6 +98,16 @@ fn run(call: Call, all: &mut Vec<Tournament>) -> Result<Value, Error> {
             let is_json = text.trim_start_matches('\u{feff}').trim_start().starts_with('{');
             all.push(if is_json { Tournament::from_json(&text)? } else { Tournament::from_trf(&text)? });
         }
+        Call::PreviewTrf { text, points } => {
+            return Ok(match trf::preview(&text, points) {
+                Ok(preview) => json!({ "preview": preview }),
+                Err(error) => json!({ "error": error }),
+            })
+        }
+        Call::ImportTrf { text, points } => all.push(trf::read(&text, points).map_err(|_| Error::BadFile)?.tournament),
+        Call::ImportTrfPlayers { index, text } => at(all, index)?.add_trf_players(&text)?,
+        Call::TrfCheck { index } => return Ok(json!(at(all, index)?.trf_check())),
+        Call::GenerateLatin { index } => at(all, index)?.generate_latin(),
         Call::AddPlayers { index, text } => at(all, index)?.add_text(&text)?,
         Call::UpdatePlayer { index, number, player } => at(all, index)?.update_player(number, player)?,
         Call::RemovePlayer { index, number } => at(all, index)?.remove_player(number)?,
@@ -150,7 +166,7 @@ fn run(call: Call, all: &mut Vec<Tournament>) -> Result<Value, Error> {
         Call::Export { index, kind } => {
             let t = at(all, index)?;
             let (text, extension) = t.export(&kind)?;
-            return Ok(json!({ "name": format!("{}.{extension}", t.name), "text": text }));
+            return Ok(json!({ "name": file_name(&t.name, extension), "text": text }));
         }
     }
     Ok(json!(views(all)))

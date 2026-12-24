@@ -37,11 +37,11 @@ export const BUILT_IN: { key: Key; template: Template }[] = [
 ];
 
 export function fromTournament(t: Tournament, name = t.name): Template {
-  const { organizer, arbiter, city, federation, timeControl, prizes } = t.info;
+  const { organizer, arbiter, arbiterFideId, deputyArbiters, city, federation, timeControl, prizes } = t.info;
   return {
     format: 'open-pairing.template', version: 1, name, system: t.system, rounds: t.roundsPlanned, cycles: t.cycles,
     protectClub: t.protectClub, accelerated: t.accelerated, tieBreaks: t.tieBreaks,
-    info: { organizer, arbiter, city, federation, timeControl, prizes },
+    info: { organizer, arbiter, arbiterFideId, deputyArbiters, city, federation, timeControl, prizes },
     form: { ...t.form, deadline: '' }, card: { ...t.card, svg: '' },
   };
 }
@@ -74,7 +74,7 @@ export function storeTemplates(list: Template[]) {
   localStorage.setItem(KEY, JSON.stringify(list));
 }
 
-const blankInfo: Info = { organizer: '', arbiter: '', city: '', federation: '', startDate: '', endDate: '', timeControl: '', prizes: '' };
+const blankInfo: Info = { organizer: '', arbiter: '', city: '', federation: '', startDate: '', endDate: '', timeControl: '', prizes: '', arbiterFideId: '', deputyArbiters: '', roundDates: '' };
 export const described = (template: Template, name: string) => ({ name, info: { ...blankInfo, ...template.info } });
 
 /** Creates the tournament a template describes and returns every tournament. */

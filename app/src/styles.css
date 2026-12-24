@@ -114,6 +114,11 @@ tr.out { opacity: .45; }
 .pgn-choice { display: flex; align-items: center; gap: 6px; margin-inline-end: 8px; }
 span.pgn-choice label { display: flex; align-items: center; gap: 4px; }
 .pgn-warn { display: inline-block; color: #ff9500; font-weight: 700; margin-inline-end: 8px; }
+.ask.wide > div { width: min(640px, 92vw); max-height: 85vh; overflow: auto; }
+.ask .finding { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.ask .finding p { flex-basis: 100%; }
+.ask .scroll { max-height: 240px; overflow: auto; }
+.ask table { width: 100%; }
 .error { color: #d70015; } .dark .error { color: #ff6961; }
 
 .settings { display: grid; gap: 12px; max-width: 560px; padding: 20px; }

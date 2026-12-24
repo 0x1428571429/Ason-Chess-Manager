@@ -22,7 +22,7 @@ export interface Scoring { win: number; draw: number; loss: number; forfeitWin: 
 export interface Ranking { noTieBreaks?: boolean; sharedPlaces: boolean; unrated: number | null }
 export interface Detail { round: number; opponent: number | null; base: number; value: number; cut: boolean; rule: string | null }
 export interface Player {
-  name: string; rating: number | null; fideId: number | null; title: string; federation: string;
+  name: string; latinName?: string; rating: number | null; fideId: number | null; title: string; federation: string;
   birth: string; sex: string; club: string; contact: string; rankCorrection?: number | null; playoffPoints?: number | null; withdrawnFromRound?: number; enteredAtRound?: number; rrWithdrawalCounts?: boolean; requested: Record<string, ByeType>; answers: Record<string, string>; paid: boolean; present: boolean; reference: string;
 }
 export type Need = 'hidden' | 'optional' | 'required';
@@ -43,6 +43,24 @@ export interface ByeRules {
 export interface Info {
   organizer: string; arbiter: string; city: string; federation: string;
   startDate: string; endDate: string; timeControl: string; prizes: string;
+  arbiterFideId: string; deputyArbiters: string; roundDates: string;
+}
+
+/** The same as `op_core::trf`. */
+export interface TrfCheck {
+  missingLatin: string[]; adjourned: [number, number] | null; unfinished: [number, number] | null;
+  noArbiterId: boolean; noFederation: number; truncated: string[]; mismatch: number | null;
+}
+export interface TrfPoints { win: number; draw: number; loss: number; pab: 'win' | 'draw' | 'loss' }
+export type TrfWarning = { kind: 'unknownRecords'; codes: string } | { kind: 'teams' } | { kind: 'forbidden' }
+  | { kind: 'points'; number: number; name: string; file: number; computed: number };
+export interface TrfImport {
+  error?: { line: number; round: number; kind: 'file' | 'opponent' | 'number' | 'colour' | 'result'; player: number; opponent: number; other: number };
+  preview?: {
+    version: string; name: string; startDate: string; endDate: string; players: number; rounds: number;
+    scoring: Scoring; pab: TrfPoints['pab']; scoringUnknown: boolean; warnings: TrfWarning[];
+    head: { number: number; name: string; rating: number | null; federation: string; points: number }[];
+  };
 }
 export interface Standing { rank: number; number: number; points: number; values: number[]; tied: boolean }
 export interface Tournament {

@@ -3,7 +3,8 @@ import { done, next, over, STEPS } from './lib/steps';
 import { Working } from './components/Working';
 import { Tabs } from '@heroui/react';
 import { useCallback, useEffect, useEffectEvent, useState } from 'react';
-import { call, invoke, type Tournament } from './lib/api';
+import { call, invoke, type Tournament, type TrfCheck } from './lib/api';
+import { TrfExport, TrfImportDialog, type ReportKind } from './components/TrfDialogs';
 import { NewTournament } from './views/NewTournament';
 import { fromTournament, savedTemplates, storeTemplates } from './lib/templates';
 import { LANGUAGES, initialLanguage, preference, translator, type Key, type Language } from './lib/i18n';
@@ -52,6 +53,11 @@ export function App() {
   const [printing, setPrinting] = useState(false);
   // The adjourned game that stops a report from being written.
   const [unreported, setUnreported] = useState<{ round: number; board: number } | null>(null);
+  // A report being checked, a report being read, and a pairing that failed.
+  const [report, setReport] = useState<{ kind: ReportKind; check: TrfCheck }>();
+  const [incoming, setIncoming] = useState<{ text: string; legacy: boolean }>();
+  const [stuck, setStuck] = useState('');
+  const [byHand, setByHand] = useState(0);
   const t = translator(language);
   const tournament = all[index];
 
@@ -96,10 +102,17 @@ export function App() {
     setBusy(true);
     // Let the bar reach the screen first: the web demo pairs on this thread.
     await new Promise((done) => requestAnimationFrame(() => setTimeout(done)));
-    if (await run('pair', { index })) setTab('pairings');
-    else setTab((current) => (current === 'players' ? 'pairings' : current));
+    try {
+      setAll(await call('pair', { index }));
+      setError('');
+      setTab('pairings');
+    } catch (reason) {
+      setError(String(reason));
+      if (reason === 'noValidPairing' || reason === 'engine') setStuck(String(reason));
+      setTab((current) => (current === 'players' ? 'pairings' : current));
+    }
     setBusy(false);
-  }, [run, index]);
+  }, [index]);
 
   /** The ranking of the last round has been printed or saved, or given up on. */
   const putOut = useCallback(() => {
@@ -134,23 +147,33 @@ export function App() {
   });
   useEffect(() => { if (after) followUp(after); }, [after]);
 
-  const exportFile = (kind: string) => {
-    // A report has no code for a game that is not over.
-    const open = kind === 'trf' && firstAdjourned(tournament.rounds);
-    setUnreported(open || null);
-    if (open) return;
-    if (kind === 'standings' || kind === 'page') putOut();
+  const save = (kind: string) => {
     invoke<string>('export', { index, kind }).then(
       (path) => { setNotice({ key: 'saved', path }); setError(''); },
       (reason) => setError(String(reason)),
     );
+  };
+  /** A report is saved at once when there is nothing to say about it. */
+  const checkReport = (kind: ReportKind) => void invoke<TrfCheck>('trf_check', { index }).then((check) => {
+    const open = firstAdjourned(tournament.rounds);
+    setUnreported(open || null);
+    const clean = !check.missingLatin.length && !check.unfinished && !check.noArbiterId && !check.noFederation
+      && !check.truncated.length && check.mismatch === null;
+    if (open) setReport(undefined);
+    else if (clean) { setReport(undefined); save(kind); }
+    else setReport({ kind, check });
+  }, (reason) => setError(String(reason)));
+  const exportFile = (kind: string) => {
+    if (kind === 'trf16' || kind === 'trf26') return checkReport(kind);
+    if (kind === 'standings' || kind === 'page') putOut();
+    save(kind);
   };
 
   // The shortcuts arbiters know: F5 ranking, F6 pair, F7 results.
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       // The result window, the questions and the PGN windows have their own keys.
-      if (entering || gate || absent || document.querySelector('.pgn-dialog[open]')) return;
+      if (entering || gate || absent || report || incoming || stuck || document.querySelector('.pgn-dialog[open]')) return;
       // The desktop's own shortcut for settings.
       const chord = chordOf(event);
       const action = actionOf(loadBindings(), chord);
@@ -175,9 +198,22 @@ export function App() {
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [tournament, pair, step, entering, gate, absent, enterResults]);
+  }, [tournament, pair, step, entering, gate, absent, enterResults, report, incoming, stuck]);
 
-  const openFile = (file: File) => void file.text().then((text) => run('import_tournament', { text })).then(opened);
+  /** A saved event is opened at once; a report is shown first. */
+  const openFile = (file: File) => void file.arrayBuffer().then(async (bytes) => {
+    let text: string;
+    let legacy = false;
+    try {
+      text = new TextDecoder('utf-8', { fatal: true }).decode(bytes);
+    } catch {
+      text = new TextDecoder('windows-1252').decode(bytes);
+      legacy = true;
+    }
+    setError('');
+    if (/^\ufeff?\s*[[{]/.test(text)) opened(await run('import_tournament', { text }));
+    else setIncoming({ text, legacy });
+  });
   const opened = (next?: Tournament[]) => {
     if (!next) return;
     setAll(next);
@@ -210,7 +246,7 @@ export function App() {
 
   return (
     <div className={collapsed ? 'layout collapsed' : 'layout'}>
-      <aside inert={!!(entering || gate)}>
+      <aside inert={!!(entering || gate || report || incoming || stuck)}>
         <div className="side-top" data-tauri-drag-region>{toggle}</div>
         <Btn variant="ghost" className={adding && !configuring ? 'row current' : 'row'} onClick={() => { setAdding(true); setConfiguring(false); }}>
           <PlusIcon />{t('newTournament')}
@@ -228,7 +264,7 @@ export function App() {
           <GearIcon />{t('appSettings')}
         </Btn>
       </aside>
-      <main inert={!!(entering || gate)}>
+      <main inert={!!(entering || gate || report || incoming || stuck)}>
         <header className="topbar" data-tauri-drag-region>
           {collapsed && toggle}
           <h1 data-tauri-drag-region>{shown?.name ?? 'Open Pairing'}</h1>
@@ -281,10 +317,10 @@ export function App() {
               {(() => {
                 const props = { t, index, tournament, run, exportFile, fail: setError };
                 if (tab === 'players') return <Players key={index} {...props} onAbsences={(number) => setAbsent({ number })} />;
-                if (tab === 'pairings') return <Rounds key={`${index}-${tournament.rounds.length}`} {...props} onEnter={(round) => enterResults({ round, missing: false })} />;
+                if (tab === 'pairings') return <Rounds key={`${index}-${tournament.rounds.length}-${byHand}`} byHand={byHand > 0} {...props} onEnter={(round) => enterResults({ round, missing: false })} />;
                 if (tab === 'standings') return <Standings key={index} {...props} onPrinted={putOut} printNow={printing} onPrintNow={() => setPrinting(false)} />;
                 if (tab === 'invite') return <Invite key={index} {...props} {...{ language }} />;
-                if (tab === 'settings') return <Settings key={`${index}-${tournament.name}`} {...props} onDelete={() => void remove()} />;
+                if (tab === 'settings') return <Settings key={`${index}-${tournament.name}`} {...props} onDelete={() => void remove()} onImport={openFile} />;
                 return <ScreenSettings {...props} {...{ registering, setRegistering }} />;
               })()}
             </>
@@ -320,6 +356,30 @@ export function App() {
         return <Ask title={t('nextPairing', n + 1)} body={body}
           choices={[{ label: `${t('goEnter')} (${keyOf(loadBindings(), 'results')})`, run: then(() => enterResults({ round, missing: 'missing' in gate })) }, close]} />;
       })()}
+      {report && tournament && (
+        <TrfExport t={t} {...report} onClose={() => setReport(undefined)}
+          onGenerate={() => void run('generate_latin', { index }).then((ok) => { if (ok) checkReport(report.kind); })}
+          onFix={() => { setReport(undefined); setTab('players'); }}
+          onExport={(kind) => { setReport(undefined); save(kind); }} />
+      )}
+      {incoming && (
+        <TrfImportDialog t={t} {...incoming} current={shown && { index, name: shown.name }}
+          onClose={() => setIncoming(undefined)} onError={setError}
+          onDone={(next, added) => {
+            setIncoming(undefined);
+            if (!added) return opened(next);
+            setAll(next);
+            setTab('players');
+          }} />
+      )}
+      {stuck && tournament && (
+        <Ask title={t('pairFailed')} body={t('pairFailedBody', t(stuck as Key))} choices={[
+          { label: t('retry'), run: () => { setStuck(''); void pairNow(); } },
+          { label: t('handPairing'), run: () => { setStuck(''); setError(''); setByHand((n) => n + 1); setTab('pairings'); } },
+          { label: t('exportDiagnostics'), run: () => save('diagnostics') },
+          { label: t('close'), run: () => setStuck('') },
+        ]} />
+      )}
       {busy && <Working t={t} />}
     </div>
   );

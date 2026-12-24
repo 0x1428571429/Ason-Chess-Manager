@@ -3,6 +3,7 @@
 
 use serde_json::{json, Value};
 
+use crate::trf::Version;
 use crate::Tournament;
 
 /// Shows `data.json` while shared on the local network, or what is written
@@ -14,6 +15,14 @@ const DATA_SLOT: &str = r#"<script id="published" type="application/json"></scri
 
 fn escape(text: &str) -> String {
     text.replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;").replace('"', "&quot;")
+}
+
+/// A file name from an event's name and an ending: ".json" is added after a
+/// dot, "_TRF16.txt" as it is. What file systems refuse becomes "_".
+pub fn file_name(name: &str, ending: &str) -> String {
+    let safe: String = name.chars().map(|c| if c.is_control() || r#"/\:*?"<>|"#.contains(c) { '_' } else { c }).collect();
+    let dot = if ending.starts_with('_') { "" } else { "." };
+    format!("{safe}{dot}{ending}")
 }
 
 impl Tournament {
@@ -79,6 +88,14 @@ impl Tournament {
         if kind == "trf" && self.adjourned() {
             return Err(crate::Error::Adjourned);
         }
+        // "trf16" and "trf26" are the reports to hand in; "trf16@5" stops after
+        // round 5.
+        let (report, upto) = kind.split_once('@').map_or((kind, None), |(k, n)| (k, n.parse().ok()));
+        match report {
+            "trf16" => return Ok((self.trf_report(Version::Trf16, upto)?, "_TRF16.txt")),
+            "trf26" => return Ok((self.trf_report(Version::Trf26, upto)?, "_TRF26.txt")),
+            _ => {}
+        }
         Ok(match kind {
             "trf" => (self.trf(), "trf"),
             // "pgn" or "pgn:3" for one round, then "+forfeits" and "+tags".
@@ -92,6 +109,7 @@ impl Tournament {
             "standings" => (self.standings_csv(), "standings.csv"),
             "page" => (self.results_page(), "results.html"),
             "cards" => (self.name_cards(), "cards.html"),
+            "diagnostics" => (self.diagnostics(), "_diagnostics.txt"),
             _ => (self.json().unwrap_or_default(), "json"),
         })
     }
