@@ -265,6 +265,8 @@ export const hi: Record<Key, string> = {
   adjourned: "एक बाज़ी अभी स्थगित है",
   rateSpecial: "½-0, 0-½ और 0-0 वाली बाज़ियों को रेटिंग में गिनें",
   jumpToMissing: "परिणाम के बाद अगली बिना परिणाम वाली बाज़ी पर जाएँ",
+  confirmOverwrite: "पहले से दर्ज परिणाम बदलने से पहले पूछें",
+  pressAgain: "{m} में बदलने के लिए {n} फिर दबाएँ। Esc से रद्द करें।",
   shortcuts: "कीबोर्ड शॉर्टकट",
   keyPreset: "परिणाम कुंजियाँ इसके जैसी",
   presetCustom: "कस्टम",

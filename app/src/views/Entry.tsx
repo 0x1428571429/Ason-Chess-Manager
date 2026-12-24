@@ -56,6 +56,9 @@ export function Entry({ t, index, tournament, start, onData, onClose }: Props) {
   /** Key 8 was pressed: the next 1, 2 or 3 picks one of the special results. */
   const [special, setSpecial] = useState(false);
   const [jumps] = useState(() => preference('jumpToMissing') === '1');
+  const [confirms] = useState(() => preference('confirmOverwrite') === '1');
+  /** A game already entered, waiting for the same key a second time. */
+  const [again, setAgain] = useState<{ round: number; board: number; value: GameResult; chord: string | null; label: string } | null>(null);
   const [bindings] = useState(loadBindings);
   const [undone, setUndone] = useState<(Write & { was: GameResult | null }) | null>(null);
   const [scroll, setScroll] = useState({ top: 0, height: 600 });
@@ -216,7 +219,13 @@ export function Entry({ t, index, tournament, start, onData, onClose }: Props) {
     } else apply();
   };
 
-  const focusRow = (focus: number) => { setModel((m) => ({ ...m, focus })); setByeAt(null); setMenu(-1); setSpecial(false); };
+  const focusRow = (focus: number) => { setModel((m) => ({ ...m, focus })); setByeAt(null); setMenu(-1); setSpecial(false); setAgain(null); };
+  /** A key typed over another result, when asked to be sure of that. */
+  const typed = (value: GameResult, chord: string | null, label: string) => {
+    const was = results[model.focus];
+    if (confirms && !checking && was && was !== value) setAgain({ round, board: model.focus, value, chord, label });
+    else enter(model.focus, value, true);
+  };
 
   const byes = current ? [...current.byes].sort((a, b) => BYE_ORDER.indexOf(a.kind) - BYE_ORDER.indexOf(b.kind) || a.player - b.player) : [];
   const changeable = byes.filter((b) => b.kind !== 'pairing').map((b) => b.player);
@@ -279,10 +288,12 @@ export function Entry({ t, index, tournament, start, onData, onClose }: Props) {
     setModel((m) => ({ ...m, round: next, focus: opening(tournament, next, m.missing, m.pending) }));
     setMenu(-1);
     setSpecial(false);
+    setAgain(null);
   };
 
   const flip = () => {
     setSpecial(false);
+    setAgain(null);
     setChecking(false);
     const missing = !model.missing;
     const keep = model.focus >= 0 && (!missing || !results[model.focus]);
@@ -293,6 +304,7 @@ export function Entry({ t, index, tournament, start, onData, onClose }: Props) {
 
   const jumpTo = (board: number) => {
     setSpecial(false);
+    setAgain(null);
     setModel((m) => ({ ...m, focus: board, missing: m.missing && !results[board] }));
     setFind(null);
   };
@@ -363,11 +375,22 @@ export function Entry({ t, index, tournament, start, onData, onClose }: Props) {
 
   const onKey = useEffectEvent((event: KeyboardEvent) => {
     if (ask || clash || byeAsk || !current) return;
-    const action = actionOf(bindings, chordOf(event));
+    const chord = chordOf(event);
+    // Only the same key writes; any other one, Escape too, leaves the game as it was.
+    if (again && again.round === round && again.board === model.focus) {
+      // Shift, Ctrl and the like on their own are not a choice.
+      if (chord === null && event.key !== 'Escape') return;
+      event.preventDefault();
+      if (event.repeat) return;
+      setAgain(null);
+      if (chord === again.chord) enter(again.board, again.value, true);
+      return;
+    }
+    const action = actionOf(bindings, chord);
     if (special) {
       const n = digitOf(event);
       if (event.key === 'Escape') setSpecial(false);
-      else if (n && SPECIAL[n - 1]) pickSpecial(SPECIAL[n - 1]);
+      else if (n && SPECIAL[n - 1]) { setSpecial(false); typed(SPECIAL[n - 1], chord, String(n)); }
     } else if (action === 'retry') retry();
     else if (find) {
       if (event.isComposing) return;
@@ -395,7 +418,12 @@ export function Entry({ t, index, tournament, start, onData, onClose }: Props) {
         setMenu(-1);
         if (press === 'skip') move(1);
         else if (press === 'special') setSpecial(true);
-        else enter(model.focus, press.result, press.result !== null);
+        else if (press.result === null) enter(model.focus, null, false);
+        else {
+          const shifted = chord?.startsWith('Shift+') && !action;
+          const bound = actionOf(bindings, shifted ? chord!.slice('Shift+'.length) : chord);
+          typed(press.result, chord, `${shifted ? 'Shift+' : ''}${bound ? keyOf(bindings, bound) : ''}`);
+        }
       }
     }
     event.preventDefault();
@@ -436,7 +464,7 @@ export function Entry({ t, index, tournament, start, onData, onClose }: Props) {
         </output>
         <span className="spacer" />
         <Btn selected={!model.missing} onClick={() => model.missing && flip()}>{t('viewAll')}</Btn>
-        <span ref={toggle}><Btn selected={model.missing} onClick={() => !model.missing && flip()}>{t('viewMissing')}</Btn></span>
+        <span ref={toggle}><Btn selected={model.missing} onClick={() => !model.missing && flip()}>{t('viewMissing')}{keyOf(bindings, 'missing') && ` (${keyOf(bindings, 'missing')})`}</Btn></span>
         <Btn selected={checking} disabled={!checking && !canCheck} onClick={toggleCheck}>{t('verifyButton')}</Btn>
         <Btn onClick={open}>{t('jumpButton')}{keyOf(bindings, 'find') && ` (${keyOf(bindings, 'find')})`}</Btn>
         <span title={t('publishLater')}><Btn disabled>{t('publishRound')}</Btn></span>
@@ -487,15 +515,17 @@ export function Entry({ t, index, tournament, start, onData, onClose }: Props) {
           const result = results[i];
           const checked = verifiedOf(i);
           const hidden = checking && result !== 'adjourned' && checked !== true;
+          const waiting = again && again.round === round && again.board === i && i === model.focus ? again : null;
           return (
             <div key={i} className={`game${i === model.focus && byeAt === null ? ' current' : ''}${checked === false ? ' held' : ''}${checking && checked === true ? ' matched' : ''}`} aria-current={i === model.focus && byeAt === null} onClick={() => { focusRow(i); setFind(null); }}
               onContextMenu={(e) => { e.preventDefault(); focusRow(i); setMenu(i); }}>
               <span>{boardNumber(current, i)}</span><span>{board.white}</span><span className="clip">{name(board.white)}</span><span>{before(board.white)}</span>
               <span className="result">
-                <button type="button" tabIndex={-1} aria-label={t('result')} title={!hidden && result && unratedOf(result) ? t('unratedHint') : undefined}
+                <button type="button" tabIndex={-1} className={waiting ? 'waiting' : undefined} aria-label={t('result')} title={!hidden && result && unratedOf(result) ? t('unratedHint') : undefined}
                   onClick={(e) => { e.stopPropagation(); focusRow(i); setMenu(menu === i ? -1 : i); }}>
                   {hidden ? '?' : `${checking && checked ? '✓ ' : ''}${shown(result) || '–'}`}
                 </button>
+                {waiting && <span className="again" role="status">{t('pressAgain', waiting.label, shown(waiting.value))}</span>}
                 {menu === i && (
                   <ul>
                     {RESULTS.map((value) => (

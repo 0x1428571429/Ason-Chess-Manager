@@ -240,6 +240,8 @@ export const zh: Record<Key, string> = {
   adjourned: "还有续赛对局",
   rateSpecial: "½-0、0-½、0-0 的对局计入等级分",
   jumpToMissing: "录完后跳到下一个未录的对局",
+  confirmOverwrite: "覆盖已有成绩前确认",
+  pressAgain: "再按一次 {n} 确认改为 {m}，Esc 取消",
   shortcuts: "快捷键",
   keyPreset: "录成绩键位方案",
   presetCustom: "自定义",

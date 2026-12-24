@@ -265,6 +265,8 @@ export const de: Record<Key, string> = {
   adjourned: "Eine Partie ist noch vertagt",
   rateSpecial: "Partien mit ½-0, 0-½ und 0-0 zur Wertung einreichen",
   jumpToMissing: "Nach einem Ergebnis zur nächsten offenen Partie springen",
+  confirmOverwrite: "Vor dem Überschreiben eines Ergebnisses nachfragen",
+  pressAgain: "{n} erneut drücken, um auf {m} zu ändern. Esc bricht ab.",
   shortcuts: "Tastenkürzel",
   keyPreset: "Ergebnistasten wie in",
   presetCustom: "Eigene",

@@ -265,6 +265,8 @@ export const ru: Record<Key, string> = {
   adjourned: "Есть отложенная партия",
   rateSpecial: "Отправлять партии ½-0, 0-½ и 0-0 на обсчёт рейтинга",
   jumpToMissing: "После ввода переходить к следующей партии без результата",
+  confirmOverwrite: "Спрашивать перед заменой результата",
+  pressAgain: "Нажмите {n} ещё раз, чтобы изменить на {m}. Esc — отмена.",
   shortcuts: "Горячие клавиши",
   keyPreset: "Клавиши результатов как в",
   presetCustom: "Свои",

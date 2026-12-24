@@ -265,6 +265,8 @@ export const es: Record<Key, string> = {
   adjourned: "Hay una partida aplazada",
   rateSpecial: "Enviar al cómputo de Elo las partidas ½-0, 0-½ y 0-0",
   jumpToMissing: "Tras un resultado, ir a la siguiente partida sin anotar",
+  confirmOverwrite: "Confirmar antes de sobrescribir un resultado",
+  pressAgain: "Pulse {n} otra vez para cambiar a {m}. Esc cancela.",
   shortcuts: "Atajos de teclado",
   keyPreset: "Teclas de resultado como en",
   presetCustom: "Personalizado",

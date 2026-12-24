@@ -315,3 +315,55 @@ test('T35: asked for, a missing check is pointed out before pairing, and can be 
   // The next question is the usual one, about printing.
   await expect(ask.locator('p')).not.toHaveText('第 1 轮还有 5 台未复核。');
 });
+
+test('T36: as it comes, a key writes over a result without asking', async ({ page }) => {
+  const made = await event();
+  made.set(1, 1, 'whiteWins');
+  await open(page, made);
+  await f7(page);
+  await page.keyboard.press('Home');
+  await page.keyboard.press('3');
+  await expect(result(page, 1)).toHaveText('0 - 1');
+  await expect(entry(page).getByRole('status').filter({ hasText: 'Esc' })).toHaveCount(0);
+});
+
+test('T37: asked to confirm, only the same key writes', async ({ page }) => {
+  const made = await event();
+  made.set(1, 1, 'whiteWins');
+  await open(page, made, { confirmOverwrite: '1' });
+  await f7(page);
+  await page.keyboard.press('Home');
+  const asked = entry(page).getByText('再按一次 3 确认改为 0 - 1，Esc 取消');
+  await page.keyboard.press('3');
+  await expect(asked).toBeVisible();
+  await expect(result(page, 1)).toHaveText('1 - 0');
+  // Esc leaves it, and neither moves nor closes anything.
+  await page.keyboard.press('Escape');
+  await expect(asked).toBeHidden();
+  await now(page, 1, '1 - 0', 1);
+  // Another key only takes the question back.
+  await page.keyboard.press('3');
+  await page.keyboard.press('2');
+  await expect(asked).toBeHidden();
+  await now(page, 1, '1 - 0', 1);
+  await page.keyboard.press('3');
+  await page.keyboard.press('3');
+  await now(page, 1, '0 - 1', 2);
+});
+
+test('T38: the button for games still to enter does what M does, and follows it', async ({ page }) => {
+  const made = await event();
+  made.set(1, 1, 'whiteWins');
+  await open(page, made);
+  await f7(page);
+  const button = entry(page).getByRole('button', { name: '只看未录 (M)' });
+  const rows = entry(page).locator('.game:not(.head):not(.bye)');
+  await button.click();
+  await expect(rows).toHaveCount(4);
+  await expect(button).toHaveAttribute('aria-pressed', 'true');
+  await page.keyboard.press('m');
+  await expect(rows).toHaveCount(5);
+  await expect(button).toHaveAttribute('aria-pressed', 'false');
+  await page.keyboard.press('m');
+  await expect(button).toHaveAttribute('aria-pressed', 'true');
+});

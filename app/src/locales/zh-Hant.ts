@@ -265,6 +265,8 @@ export const zhHant: Record<Key, string> = {
   adjourned: "還有續賽對局",
   rateSpecial: "½-0、0-½、0-0 的對局計入等級分",
   jumpToMissing: "錄完後跳到下一個未錄的對局",
+  confirmOverwrite: "覆蓋已有成績前確認",
+  pressAgain: "再按一次 {n} 確認改為 {m}，Esc 取消",
   shortcuts: "快速鍵",
   keyPreset: "成績輸入鍵位方案",
   presetCustom: "自訂",

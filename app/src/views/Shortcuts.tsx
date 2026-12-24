@@ -24,6 +24,7 @@ export function Shortcuts({ t }: { t: Translate }) {
   const [note, setNote] = useState<{ taken: Action } | 'reserved'>();
   const [jumps, setJumps] = useState(() => preference('jumpToMissing') === '1');
   const [checks, setChecks] = useState(() => preference('requireCheck') === '1');
+  const [again, setAgain] = useState(() => preference('confirmOverwrite') === '1');
   const [hinted, setHinted] = useState(() => preference('keyHint') !== '0');
 
   const name = (action: Action) => {
@@ -82,6 +83,10 @@ export function Shortcuts({ t }: { t: Translate }) {
         <label className="check">
           <input type="checkbox" checked={jumps} onChange={(e) => { setPreference('jumpToMissing', e.target.checked ? '1' : ''); setJumps(e.target.checked); }} />
           {t('jumpToMissing')}
+        </label>
+        <label className="check">
+          <input type="checkbox" checked={again} onChange={(e) => { setPreference('confirmOverwrite', e.target.checked ? '1' : ''); setAgain(e.target.checked); }} />
+          {t('confirmOverwrite')}
         </label>
         <label className="check">
           <input type="checkbox" checked={checks} onChange={(e) => { setPreference('requireCheck', e.target.checked ? '1' : ''); setChecks(e.target.checked); }} />

@@ -265,6 +265,8 @@ export const ar: Record<Key, string> = {
   adjourned: "هناك مباراة مؤجلة",
   rateSpecial: "احتساب مباريات ½-0 و0-½ و0-0 في التصنيف",
   jumpToMissing: "بعد تسجيل النتيجة، الانتقال إلى المباراة التالية بلا نتيجة",
+  confirmOverwrite: "اسأل قبل استبدال نتيجة مسجلة",
+  pressAgain: "اضغط {n} مرة أخرى للتغيير إلى {m}. ‏Esc للإلغاء.",
   shortcuts: "اختصارات لوحة المفاتيح",
   keyPreset: "مفاتيح النتائج كما في",
   presetCustom: "مخصص",

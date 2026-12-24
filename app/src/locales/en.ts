@@ -238,6 +238,8 @@ export const en = {
   adjourned: "A game is still adjourned",
   rateSpecial: "Send ½-0, 0-½ and 0-0 games in for rating",
   jumpToMissing: "After a result, go to the next game still without one",
+  confirmOverwrite: "Ask before writing over a result",
+  pressAgain: "Press {n} again to change to {m}. Esc cancels.",
   shortcuts: "Keyboard shortcuts",
   keyPreset: "Result keys like",
   presetCustom: "Custom",

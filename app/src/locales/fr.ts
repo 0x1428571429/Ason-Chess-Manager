@@ -265,6 +265,8 @@ export const fr: Record<Key, string> = {
   adjourned: "Une partie est encore ajournée",
   rateSpecial: "Compter les parties ½-0, 0-½ et 0-0 pour le classement",
   jumpToMissing: "Après un résultat, aller à la prochaine partie sans résultat",
+  confirmOverwrite: "Demander avant d’écraser un résultat",
+  pressAgain: "Appuyez de nouveau sur {n} pour passer à {m}. Échap annule.",
   shortcuts: "Raccourcis clavier",
   keyPreset: "Touches de résultat comme dans",
   presetCustom: "Personnalisé",
