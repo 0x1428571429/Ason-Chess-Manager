@@ -157,6 +157,15 @@ pub struct Player {
     /// Takes no prize: an organizer, a guest, a prize already had.
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub no_prize: bool,
+    /// The number the national federation gave (S08).
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub national_id: String,
+    /// The K factor the rating list gave.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub k: Option<u32>,
+    /// The standard rating, kept in a rapid or blitz event.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub standard_rating: Option<u32>,
 }
 
 impl Player {
@@ -297,6 +306,9 @@ pub struct Tournament {
     /// How the starting numbers are given, and late entries (S07).
     #[serde(skip_serializing_if = "numbers::Numbering::is_default")]
     pub numbering: numbers::Numbering,
+    /// Which rating the event is played on, and the lists it was taken from.
+    #[serde(skip_serializing_if = "ratings::RatingRules::is_default")]
+    pub rating_rules: ratings::RatingRules,
 }
 
 /// One line of the arbiter's pairing checklist.
@@ -374,6 +386,8 @@ pub enum Error {
     NumbersLocked,
     /// Entries closed some rounds ago.
     TooLate,
+    /// Someone the list leaves open has no choice yet (S08).
+    Undecided,
 }
 
 impl Tournament {

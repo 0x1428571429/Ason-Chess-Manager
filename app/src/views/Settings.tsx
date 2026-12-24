@@ -1,4 +1,5 @@
 import { PgnImport } from './PgnImport';
+import { RatingRules } from './rating/Rules';
 import { points, type ByeRules, type Numbering, type Scoring, type Tournament } from '../lib/api';
 import { isFide, presetOf, sameList, SCORINGS, chosenTies } from '../lib/ties';
 import { TieBreaks } from './TieBreaks';
@@ -208,6 +209,7 @@ export function Settings({ t, index, tournament, run, exportFile, onDelete, onIm
           <PrizeEditor t={t} tournament={tournament} table={prizes} onChange={setPrizes} excluded={excluded} onExcluded={setExcluded} />
         </fieldset>
         <label className="check"><input name="rateSpecial" type="checkbox" defaultChecked={tournament.rateSpecial} />{t('rateSpecial')}</label>
+        <RatingRules {...{ t, index, tournament, run }} />
         <ScoringSettings t={t} value={scoring} onChange={setScoring} />
         <TieBreaks t={t} system={tournament.system} list={ties} onChange={setTies} />
         <fieldset>

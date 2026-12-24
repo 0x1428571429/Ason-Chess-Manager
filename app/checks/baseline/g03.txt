@@ -1,6 +1,5 @@
 # Backlog of G-03, one item a line. It only shrinks: `bun run checks:prune`.
 pasteHint
-noneFound
 noList
 duplicate
 fullByeNote

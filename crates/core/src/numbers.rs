@@ -94,18 +94,20 @@ fn name_key(player: &Player) -> String {
     latin.unwrap_or_else(|| player.name.clone()).to_lowercase()
 }
 
-fn compare(rules: &Numbering, a: &Player, b: &Player) -> Ordering {
+fn compare(rules: &Numbering, standard: bool, a: &Player, b: &Player) -> Ordering {
+    // A rapid or blitz event may sort by the standard rating (S08 R37).
+    let fide = |p: &Player| p.rating.or(p.standard_rating.filter(|_| standard));
     let rating = |p: &Player| match rules.source {
-        RatingSource::Fide => p.rating,
+        RatingSource::Fide => fide(p),
         RatingSource::National => p.national_rating,
-        RatingSource::FideThenNational => p.rating.or(p.national_rating),
-        RatingSource::NationalThenFide => p.national_rating.or(p.rating),
+        RatingSource::FideThenNational => fide(p).or(p.national_rating),
+        RatingSource::NationalThenFide => p.national_rating.or(fide(p)),
     }.unwrap_or(0);
     let year = |p: &Player| p.birth.get(..4).and_then(|y| y.parse::<u32>().ok()).unwrap_or(u32::MAX);
     rules.keys.iter().fold(Ordering::Equal, |so_far, key| so_far.then_with(|| match key {
         SortKey::Rating => rating(b).cmp(&rating(a)),
         SortKey::National => b.national_rating.unwrap_or(0).cmp(&a.national_rating.unwrap_or(0)),
-        SortKey::Fide => b.rating.unwrap_or(0).cmp(&a.rating.unwrap_or(0)),
+        SortKey::Fide => fide(b).unwrap_or(0).cmp(&fide(a).unwrap_or(0)),
         SortKey::Title => Player::title_place(&a.title).cmp(&Player::title_place(&b.title)),
         SortKey::Name => name_key(a).cmp(&name_key(b)).then_with(|| a.name.cmp(&b.name)),
         SortKey::Birth => year(a).cmp(&year(b)),
@@ -130,7 +132,7 @@ impl Tournament {
     /// at a number stays there when `keep` says so.
     fn sorted(&self, rules: &Numbering, keep: bool) -> Vec<u32> {
         let mut order: Vec<u32> = (1..=self.players.len() as u32).collect();
-        order.sort_by(|&a, &b| compare(rules, &self.players[a as usize - 1], &self.players[b as usize - 1]));
+        order.sort_by(|&a, &b| compare(rules, self.rating_rules.standard_fallback, &self.players[a as usize - 1], &self.players[b as usize - 1]));
         if keep {
             let place = |n: u32| self.players[n as usize - 1].manual_order;
             let mut fixed: Vec<(u32, u32)> = order.iter().filter_map(|&n| place(n).map(|at| (at, n))).collect();
@@ -275,7 +277,7 @@ impl Tournament {
             self.enter_late(number, late);
             if self.numbering.insert_late && !self.numbers_locked() {
                 let newcomer = &self.players[number as usize - 1];
-                let place = self.players[..number as usize - 1].iter().position(|p| compare(&self.numbering, newcomer, p) == Ordering::Less);
+                let place = self.players[..number as usize - 1].iter().position(|p| compare(&self.numbering, self.rating_rules.standard_fallback, newcomer, p) == Ordering::Less);
                 if let Some(place) = place {
                     let mut order: Vec<u32> = (1..number).collect();
                     order.insert(place, number);

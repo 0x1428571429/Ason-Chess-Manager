@@ -210,11 +210,15 @@ fn info_sheet(t: &Tournament, r: &Request) -> Sheet {
         ("info.software", vec![text(format!("Ason Chess Manager {}", r.version).trim().to_owned())]),
         ("info.time", vec![text(format!("{} {} {}", r.date, r.time, r.zone).trim().to_owned())]),
     ];
-    let rows = facts.into_iter().map(|(label, values)| {
+    let mut rows: Vec<Vec<(Cell, usize)>> = facts.into_iter().map(|(label, values)| {
         let mut row = vec![(Cell::text(r.word(label)), BOLD)];
         row.extend(values);
         row
     }).collect();
+    // Which list the ratings came from (S08 R77).
+    if !t.rating_rules.version.is_empty() {
+        rows.push(vec![text(r.word("info.ratings").replace("{v}", &t.rating_rules.version))]);
+    }
     Sheet { name: r.word("info.sheet"), rows, data: None }
 }
 

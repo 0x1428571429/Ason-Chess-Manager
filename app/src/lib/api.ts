@@ -23,7 +23,7 @@ export interface Scoring { win: number; draw: number; loss: number; forfeitWin: 
 export interface Ranking { noTieBreaks?: boolean; sharedPlaces: boolean; unrated: number | null }
 export interface Detail { round: number; opponent: number | null; base: number; value: number; cut: boolean; rule: string | null }
 export interface Player {
-  name: string; latinName?: string; rating: number | null; nationalRating?: number | null; manualOrder?: number | null; fideId: number | null; title: string; federation: string;
+  name: string; latinName?: string; rating: number | null; nationalId?: string; k?: number | null; standardRating?: number | null; nationalRating?: number | null; manualOrder?: number | null; fideId: number | null; title: string; federation: string;
   birth: string; sex: string; club: string; contact: string; rankCorrection?: number | null; playoffPoints?: number | null; withdrawnFromRound?: number; noPrize?: boolean; enteredAtRound?: number; rrWithdrawalCounts?: boolean; requested: Record<string, ByeType>; answers: Record<string, string>; paid: boolean; present: boolean; reference: string; tags?: string[]; fixedBoard?: number | null;
 }
 export type Need = 'hidden' | 'optional' | 'required';
@@ -106,6 +106,7 @@ export interface TrfImport {
 }
 export interface Standing { rank: number; number: number; points: number; values: number[]; tied: boolean }
 export interface Tournament {
+  ratingRules?: { kind: 'standard' | 'rapid' | 'blitz'; version: string; standardFallback: boolean };
   desk: Desk;
   arrangement: Arrangement;
   name: string; info: Info; system: System; roundsPlanned: number; cycles: number; protectClub: boolean; accelerated: boolean; rateSpecial: boolean;

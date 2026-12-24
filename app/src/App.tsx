@@ -1,4 +1,5 @@
 import { boardNumber } from './lib/seats';
+import { RatingMenu, RatingWindow, type Window as RatingView } from './views/rating/Panel';
 import { done, next, over, STEPS } from './lib/steps';
 import { Working } from './components/Working';
 import { Tabs } from '@heroui/react';
@@ -66,6 +67,7 @@ export function App() {
   // The print window: what it was opened for, or the template library.
   const [center, setCenter] = useState<CenterAsk | 'templates'>();
   const [printMenu, setPrintMenu] = useState(false);
+  const [ratings, setRatings] = useState<RatingView | null>(null);
   // The adjourned game that stops a report from being written.
   const [unreported, setUnreported] = useState<{ round: number; board: number } | null>(null);
   // A report being checked, a report being read, and a pairing that failed.
@@ -373,6 +375,7 @@ export function App() {
                     </ul></li>
                   </ul>
                 )}
+                <RatingMenu t={t} canAdd={!tournament.rounds.length || tournament.system === 'swiss'} onOpen={setRatings} />
                 <Btn onClick={() => { setListsMenu(false); setPrintMenu(!printMenu); }}>{t('print')} ▾</Btn>
                 {printMenu && (
                   <ul role="menu" onKeyDown={(e) => { if (e.key === 'Escape') setPrintMenu(false); }}>
@@ -430,6 +433,7 @@ export function App() {
           )}
         </div></div>
       </main>
+      {ratings && tournament && <RatingWindow {...{ t, index, tournament }} open={ratings} onData={() => run('list')} onClose={() => setRatings(null)} />}
       {listing && tournament && <UndoList {...{ t, index, tournament }} onClose={() => setListing(false)} />}
       {entering && tournament && (
         <Entry {...{ t, index, tournament }} start={entering.start} onData={setAll} onClose={leaveEntry}
