@@ -3,7 +3,6 @@
 
 use std::collections::BTreeMap;
 
-use op_pairing::Outcome;
 use serde::{Deserialize, Serialize};
 
 pub mod adjust;
@@ -19,6 +18,7 @@ mod pairing;
 mod results;
 mod robin;
 mod roster;
+pub mod knockout;
 mod double;
 mod round_state;
 mod pairing_trace;
@@ -61,47 +61,8 @@ pub enum System {
     RoundRobin,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub enum GameResult {
-    WhiteWins,
-    Draw,
-    BlackWins,
-    /// 1F:0F, black did not play.
-    WhiteForfeitWin,
-    /// 0F:1F, white did not play.
-    BlackForfeitWin,
-    DoubleForfeit,
-    /// Played but not rated: the game ended before both sides had moved.
-    WhiteWinUnrated,
-    DrawUnrated,
-    BlackWinUnrated,
-    /// Played, and the arbiter gave white half a point and black nothing.
-    HalfZero,
-    ZeroHalf,
-    /// Played, and neither side scores. Not the same as two players absent.
-    ZeroZero,
-    /// To be finished later: a draw for pairing, nothing yet in the standings.
-    Adjourned,
-}
-
-impl GameResult {
-    pub fn forfeit(self) -> bool {
-        matches!(self, Self::WhiteForfeitWin | Self::BlackForfeitWin | Self::DoubleForfeit)
-    }
-
-    fn outcome(self, white: bool) -> Outcome {
-        match self {
-            Self::Draw | Self::DrawUnrated | Self::Adjourned => Outcome::Draw,
-            Self::DoubleForfeit | Self::ZeroZero => Outcome::Loss,
-            Self::HalfZero if white => Outcome::Draw,
-            Self::ZeroHalf if !white => Outcome::Draw,
-            Self::WhiteWins | Self::WhiteForfeitWin | Self::WhiteWinUnrated if white => Outcome::Win,
-            Self::BlackWins | Self::BlackForfeitWin | Self::BlackWinUnrated if !white => Outcome::Win,
-            _ => Outcome::Loss,
-        }
-    }
-}
+mod result_kind;
+pub use result_kind::GameResult;
 
 /// A bye a player is given in a round without sitting at a board.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -364,6 +325,9 @@ pub struct Tournament {
     /// A double Swiss: see `double.rs`.
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub two_games: bool,
+    /// Groups and a bracket, or a bracket alone: see `knockout.rs`.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub knockout: Option<Box<knockout::Knockout>>,
     /// Teams, lineups and matches of a team event (S15).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub teams: Option<Box<team::TeamEvent>>,
@@ -473,6 +437,10 @@ pub enum Error {
     TooFewTeams,
     /// Drawn numbers that are not one each, from 1 up.
     BadDraw,
+    /// Groups and qualifiers that the players cannot fill.
+    BadGroups,
+    /// Places in a group are level and decide who goes through.
+    GroupTie,
     /// Boards of a team event are changed through the lineups.
     TeamEvent,
 }

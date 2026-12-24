@@ -34,6 +34,9 @@ impl Tournament {
         if self.teams.is_some() {
             return self.pair_team_round();
         }
+        if self.knockout.is_some() {
+            return self.pair_knockout_round();
+        }
         if self.players.len() < 2 {
             return Err(Error::TooFewPlayers);
         }
@@ -84,6 +87,9 @@ impl Tournament {
             return Err(Error::Cancelled);
         }
         self.ready_to_pair()?;
+        if self.knockout.is_some() {
+            return Err(Error::SwissOnly);
+        }
         if self.teams.is_some() {
             return Err(Error::TeamEvent);
         }
@@ -121,6 +127,10 @@ impl Tournament {
             self.delete_one_round();
         }
         self.delete_one_round();
+        let paired = self.rounds.len() as u32;
+        if let Some(k) = self.knockout.as_deref_mut() {
+            k.stages.retain(|s| s.first < paired);
+        }
     }
 
     fn delete_one_round(&mut self) {

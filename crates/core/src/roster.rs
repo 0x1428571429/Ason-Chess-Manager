@@ -59,6 +59,7 @@ impl Tournament {
             return Err(Error::AlreadyStarted);
         }
         self.system = system;
+        self.knockout = None;
         if system != System::Swiss && self.two_games {
             self.two_games = false;
             self.rounds_planned = self.rounds_planned.div_ceil(2);

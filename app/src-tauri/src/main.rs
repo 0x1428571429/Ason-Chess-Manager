@@ -228,6 +228,16 @@ fn set_two_games(store: State<Store>, index: usize, on: bool) -> Reply {
 }
 
 #[tauri::command(async)]
+fn set_knockout(store: State<Store>, index: usize, groups: u32, qualifiers: u32, games: u32) -> Reply {
+    store.edit(index, |t| t.set_knockout(groups, qualifiers, games))
+}
+
+#[tauri::command(async)]
+fn set_group_places(store: State<Store>, index: usize, group: u32, order: Vec<u32>) -> Reply {
+    store.edit(index, |t| t.set_group_places(group, &order))
+}
+
+#[tauri::command(async)]
 fn draw_numbers(store: State<Store>, index: usize, numbers: Vec<u32>, seed: u32) -> Reply {
     store.edit(index, |t| t.draw_numbers(&numbers, seed))
 }
@@ -363,6 +373,8 @@ fn main() {
             set_swap_last,
             draw_numbers,
             set_two_games,
+            set_knockout,
+            set_group_places,
             undo_lots,
             standings_after,
             rounds::checks,

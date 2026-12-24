@@ -33,8 +33,8 @@ impl Table<'_> {
                 tied: false,
             })
             .collect();
-        // A double Swiss ranks by the matches before the games.
-        let matches = tournament.match_points();
+        // Matches of a double Swiss, or the stage of a knockout, come first.
+        let matches = tournament.ranked_first();
         let mp = |row: &Standing| matches.get(row.number as usize - 1).copied().unwrap_or(0);
         rows.sort_by(|a, b| mp(b).cmp(&mp(a)).then(b.points.total_cmp(&a.points)).then(a.number.cmp(&b.number)));
         // The groups of positions in `rows` still level, in place order.

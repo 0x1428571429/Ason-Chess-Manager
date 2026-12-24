@@ -58,6 +58,12 @@ impl Tournament {
         Played::Game { opponent, color, outcome, forfeit }
     }
 
+    /// What the standings put before points: matches of a double Swiss, or how
+    /// far a knockout took each player. Empty otherwise.
+    pub(crate) fn ranked_first(&self) -> Vec<u32> {
+        if self.two_games { self.match_points() } else { self.knockout_reach() }
+    }
+
     /// Match points (2, 1, 0 a match) in starting order; empty unless each
     /// round is two games.
     pub fn match_points(&self) -> Vec<u32> {

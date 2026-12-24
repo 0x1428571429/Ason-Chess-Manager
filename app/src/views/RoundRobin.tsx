@@ -24,7 +24,7 @@ export function RoundRobinSettings({ t, index, tournament, run }: Pick<ViewProps
   return (
     <>
       <label>{t('cycles')}<input name="cycles" type="number" min={1} max={30} defaultValue={tournament.cycles} disabled={started} /></label>
-      <label className="check"><input type="checkbox" checked={!!tournament.swapLast} disabled={started} onChange={(e) => void run('set_swap_last', { index, on: e.target.checked })} />{t('rrSwap')}</label>
+      {!tournament.knockout && <label className="check"><input type="checkbox" checked={!!tournament.swapLast} disabled={started} onChange={(e) => void run('set_swap_last', { index, on: e.target.checked })} />{t('rrSwap')}</label>}
       <SwapHint t={t} tournament={tournament} />
       {!tournament.teams && <div className="toolbar"><Btn disabled={started || tournament.players.length < 2} onClick={() => setDrawing(true)}>{t('rrDraw')}</Btn></div>}
       {!!seed && <p className="hint">{t('rrSeed', seed)}</p>}

@@ -1,15 +1,5 @@
 import type { Tournament } from '../lib/api';
-import type { ViewProps } from './Players';
 import type { Translate } from '../lib/i18n';
-
-export function TwoGamesSetting({ t, index, tournament, run }: Pick<ViewProps, 't' | 'index' | 'tournament' | 'run'>) {
-  return (
-    <>
-      <label className="check"><input type="checkbox" checked={!!tournament.twoGames} disabled={tournament.rounds.length > 0} onChange={(e) => void run('set_two_games', { index, on: e.target.checked })} />{t('dsTwoGames')}</label>
-      {tournament.twoGames && <p className="hint">{t('dsRoundsHint')}</p>}
-    </>
-  );
-}
 
 /** Which match and game the round shown is. */
 export function LegHint({ t, tournament, round }: { t: Translate; tournament: Tournament; round: number }) {

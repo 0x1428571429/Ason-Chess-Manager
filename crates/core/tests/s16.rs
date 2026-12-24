@@ -2,7 +2,7 @@
 
 use op_core::reports::{Format, List, Request};
 use op_core::team::TeamChange;
-use op_core::{ByeType, GameResult, Player, System, Tournament};
+use op_core::{ByeType, Error, GameResult, Player, System, Tournament};
 
 pub fn event(players: u32, cycles: u32, swap: bool) -> Tournament {
     let mut t = Tournament::new("Round Robin".into(), System::Swiss, 9);
@@ -69,7 +69,7 @@ fn t01_ten_players_follow_the_berger_table() {
 }
 
 #[test]
-fn t02_and_s16_b02_nine_players_each_sit_out_once() {
+fn t02_nine_players_nine_players_each_sit_out_once() {
     let mut t = event(9, 1, true);
     play_all(&mut t);
     assert_eq!(t.rounds.len(), 9);
@@ -263,4 +263,119 @@ fn t06_a_double_swiss_ranks_by_matches_first() {
     }
     let order: Vec<u32> = t.standings().iter().map(|s| s.number).collect();
     assert_eq!(order, [c, a, b, d]);
+}
+
+fn groups(players: u32, groups: u32, qualifiers: u32) -> Tournament {
+    let mut t = Tournament::new("Cup".into(), System::Swiss, 1);
+    t.add_players((1..=players).map(|n| Player { name: format!("Player{n:02}"), rating: Some(2400 - 10 * n), ..Player::default() }).collect()).unwrap();
+    t.set_knockout(groups, qualifiers, 2).unwrap();
+    t
+}
+
+/// Pairs and lets the player with the lower number win every game.
+fn favourites(t: &mut Tournament) {
+    t.pair_next_round().unwrap();
+    let r = t.rounds.len() - 1;
+    for board in 0..t.rounds[r].boards.len() {
+        let b = &t.rounds[r].boards[board];
+        let result = if b.white < b.black { GameResult::WhiteWins } else { GameResult::BlackWins };
+        t.set_result(r, board, Some(result)).unwrap();
+    }
+}
+
+#[test]
+fn t_c_161_groups_follow_berger_and_cross_over() {
+    let mut t = groups(16, 4, 2);
+    let members = t.groups();
+    assert_eq!(members[0], [1, 8, 9, 16]);
+    assert_eq!(members[1], [2, 7, 10, 15]);
+    let mut table = event(4, 1, false);
+    play_all(&mut table);
+    for r in 0..3 {
+        favourites(&mut t);
+        let expected: Vec<(u32, u32)> = members.iter().flat_map(|m| games(&table, r).into_iter().map(move |(w, b)| (m[w as usize - 1], m[b as usize - 1]))).collect();
+        assert_eq!(games(&t, r), expected);
+    }
+    favourites(&mut t);
+    let [a, b, c, d] = [0, 1, 2, 3].map(|g| (members[g][0], members[g][1]));
+    assert_eq!(t.knockout.as_ref().unwrap().stages[0].matches, [(a.0, b.1), (b.0, a.1), (c.0, d.1), (d.0, c.1)]);
+}
+
+#[test]
+fn t_c_161_a_level_group_is_decided_by_hand() {
+    let mut t = groups(16, 4, 2);
+    for r in 0..3 {
+        t.pair_next_round().unwrap();
+        for board in 0..t.rounds[r].boards.len() {
+            let b = t.rounds[r].boards[board].clone();
+            // In group A the first wins all and the rest draw.
+            let result = if b.white == 1 { GameResult::WhiteWins } else if b.black == 1 { GameResult::BlackWins }
+                else if [8, 9, 16].contains(&b.white) { GameResult::Draw }
+                else if b.white < b.black { GameResult::WhiteWins } else { GameResult::BlackWins };
+            t.set_result(r, board, Some(result)).unwrap();
+        }
+    }
+    assert_eq!(t.pair_next_round(), Err(Error::GroupTie));
+    assert_eq!(t.rounds.len(), 3);
+    t.set_group_places(0, &[1, 9, 8, 16]).unwrap();
+    t.pair_next_round().unwrap();
+    assert_eq!(t.knockout.as_ref().unwrap().stages[0].matches[1].1, 9);
+}
+
+#[test]
+fn s16_e01_a_group_of_three_uses_the_table_for_four() {
+    let mut t = groups(15, 4, 2);
+    let small = t.groups().into_iter().find(|g| g.len() == 3).unwrap();
+    for _ in 0..3 {
+        favourites(&mut t);
+    }
+    for round in &t.rounds {
+        assert_eq!(round.boards.iter().filter(|b| small.contains(&b.white)).count(), 1);
+    }
+    let played: usize = t.rounds.iter().flat_map(|r| &r.boards).filter(|b| small.contains(&b.white)).count();
+    assert_eq!(played, 3);
+}
+
+#[test]
+fn t05_a_tied_match_gets_a_playoff_and_the_bracket_finishes() {
+    let mut t = groups(3, 0, 0);
+    // Three players: the top seed has a bye.
+    t.pair_next_round().unwrap();
+    assert_eq!(games(&t, 0), [(2, 3)]);
+    t.set_result(0, 0, Some(GameResult::Draw)).unwrap();
+    t.pair_next_round().unwrap();
+    assert_eq!(games(&t, 1), [(3, 2)]);
+    t.set_result(1, 0, Some(GameResult::Draw)).unwrap();
+    for (round, pair) in [(2, (2, 3)), (3, (3, 2)), (4, (2, 3))] {
+        t.pair_next_round().unwrap();
+        assert_eq!(games(&t, round), [pair]);
+        // Rapid and blitz drawn; the armageddon draw goes to Black.
+        t.set_result(round, 0, Some(GameResult::Draw)).unwrap();
+    }
+    t.pair_next_round().unwrap();
+    assert_eq!(games(&t, 5), [(1, 3)]);
+    t.set_result(5, 0, Some(GameResult::WhiteWins)).unwrap();
+    t.pair_next_round().unwrap();
+    t.set_result(6, 0, Some(GameResult::BlackWins)).unwrap();
+    assert_eq!(t.pair_next_round(), Err(Error::AllRoundsPaired));
+    assert_eq!(t.standings().iter().map(|s| s.number).collect::<Vec<_>>(), [1, 3, 2]);
+    t.delete_last_round();
+    t.delete_last_round();
+    assert_eq!(t.knockout.as_ref().unwrap().stages.len(), 1);
+}
+
+#[test]
+fn s16_b02_nine_players_play_nine_rounds_with_one_bye_each() {
+    let mut t = event(9, 1, false);
+    play_all(&mut t);
+    assert_eq!(t.rounds.len(), 9);
+    let mut met = std::collections::HashSet::new();
+    for n in 1..=9 {
+        let byes = t.rounds.iter().filter(|r| r.boards.iter().all(|b| b.white != n && b.black != n)).count();
+        assert_eq!(byes, 1);
+    }
+    for b in t.rounds.iter().flat_map(|r| &r.boards) {
+        assert!(met.insert((b.white.min(b.black), b.white.max(b.black))));
+    }
+    assert_eq!(met.len(), 36);
 }

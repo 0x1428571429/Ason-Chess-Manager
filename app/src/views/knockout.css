@@ -1,0 +1,5 @@
+.bracket { display: flex; flex-wrap: wrap; gap: 1.5rem; align-items: center; }
+.bracket ol { display: flex; flex-direction: column; justify-content: space-around; gap: 1rem; list-style: none; padding: 0; }
+.bracket .match { min-width: 12rem; border-inline-start: 3px solid currentColor; padding-inline-start: 0.5rem; }
+.bracket .match div { display: flex; justify-content: space-between; gap: 1rem; }
+.bracket .won { font-weight: 600; }

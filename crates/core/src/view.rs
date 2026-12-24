@@ -30,17 +30,23 @@ pub struct View {
     /// Matches of a double Swiss, by player (S16).
     #[serde(rename = "matchPoints", skip_serializing_if = "Vec::is_empty")]
     match_points: Vec<u32>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    #[serde(rename = "knockoutView")]
+    knockout_view: Option<crate::knockout::KnockoutView>,
 }
 
 pub fn views(all: &[Tournament]) -> Vec<View> {
     all.iter()
-        .map(|t| View { match_points: t.match_points(), tournament: without_scores(t), tie_break_list: t.tie_break_list(), dropped_tie_breaks: t.dropped_tie_breaks(), standings: t.standings(), arrangement: t.arrangement(), round_states: t.round_states(), relaxed_by_round: t.relaxed_by_round(), round_points: t.round_points(), acceleration_points: if t.accelerated { t.acceleration(t.rounds.len() as u32) } else { Vec::new() } })
+        .map(|t| View { knockout_view: t.knockout_view(), match_points: t.match_points(), tournament: without_scores(t), tie_break_list: t.tie_break_list(), dropped_tie_breaks: t.dropped_tie_breaks(), standings: t.standings(), arrangement: t.arrangement(), round_states: t.round_states(), relaxed_by_round: t.relaxed_by_round(), round_points: t.round_points(), acceleration_points: if t.accelerated { t.acceleration(t.rounds.len() as u32) } else { Vec::new() } })
         .collect()
 }
 
 /// Scores can run to megabytes; the screens ask for one when it is opened.
 fn without_scores(t: &Tournament) -> Tournament {
     let mut t = t.clone();
+    if let Some(planned) = t.knockout_planned() {
+        t.rounds_planned = planned;
+    }
     // The records of the pairings are asked for one game at a time.
     t.desk.traces.clear();
     for game in t.rounds.iter_mut().flat_map(|r| r.games.values_mut()) {

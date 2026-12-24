@@ -1,5 +1,5 @@
 import { RoundRobinSettings } from './RoundRobin';
-import { TwoGamesSetting } from './DoubleSwiss';
+import { FormatSetting } from './FormatSetting';
 import { RoundsField } from './RoundsField';
 import { RoundSettings } from './RoundSettings';
 import { PgnImport } from './PgnImport';
@@ -185,11 +185,12 @@ export function Settings({ t, index, tournament, run, exportFile, onDelete, onIm
           </label>
         ))}
         <label className="tall">{t('deputyArbiters')}<textarea name="deputyArbiters" rows={2} defaultValue={tournament.info.deputyArbiters} /></label>
+        <FormatSetting key={index} {...{ t, index, tournament, run }} />
         {tournament.system === 'swiss' ? (
           <>
             <RoundsField {...{ t, index, tournament, run }} />
             <label className="check"><input name="accelerated" type="checkbox" defaultChecked={tournament.accelerated} disabled={tournament.rounds.length > 0} />{t('accelerated')}</label>
-            <TwoGamesSetting {...{ t, index, tournament, run }} />
+            {tournament.twoGames && <p className="hint">{t('dsRoundsHint')}</p>}
           </>
         ) : (
           <RoundRobinSettings {...{ t, index, tournament, run }} />
