@@ -32,7 +32,7 @@ import { Entry } from './views/Entry';
 import { UndoList } from './views/UndoList';
 import { presetCount } from './lib/adjust';
 import { firstAdjourned, pairingBlock } from './lib/entry';
-import type { Finding } from './lib/checks';
+import { minutesSinceBackup, type Finding } from './lib/checks';
 import { PairGate, type Gate } from './views/PairGate';
 import { Drawers, ShelfButtons, type Drawer } from './views/shelf/Drawers';
 import { Banners } from './views/shelf/Banners';
@@ -498,4 +498,3 @@ export function App() {
     </div>
   );
 }
-import { minutesSinceBackup } from './lib/checks';

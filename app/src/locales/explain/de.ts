@@ -11,6 +11,7 @@ export const de: Record<Key, string> = {
   xpShouldWhite: "{n} hatte {m}-mal Schwarz und {k}-mal Weiß, Weiß ist fällig",
   xpShouldBlack: "{n} hatte {m}-mal Schwarz und {k}-mal Weiß, Schwarz ist fällig",
   xpNoPref: "{n} hat keinen Farbwunsch",
+  xpNoHistory: "{n} fehlte in Runde {m}, daher ohne Farbhistorie; Farbe nach der Auslosung der Anfangsfarbe",
   xpR522: "(der stärkere Farbwunsch geht vor)",
   xpR523: "(Farben wechseln gegenüber dem letzten Unterschied)",
   xpR524: "(der höher Platzierte geht vor)",

@@ -3,7 +3,7 @@ import type { Player } from './api';
 import type { Key, Translate } from './i18n';
 import { nameOf } from './adjust';
 
-export interface Side { tpn: number; score: number; group: number; white: number; black: number; preference: 'w' | 'b' | ''; strength: number }
+export interface Side { tpn: number; score: number; group: number; white: number; black: number; preference: 'w' | 'b' | ''; strength: number; absent: number[] }
 export interface Explanation {
   round: number; board: number; white: number; black: number;
   recorded: boolean; roundRobin: boolean; dutch: boolean;
@@ -41,7 +41,9 @@ export function linesOf(t: Translate, players: Player[], e: Explanation): string
   }
   const colour = (side: Side) => (side.preference
     ? t(side.preference === 'w' ? 'xpShouldWhite' : 'xpShouldBlack', name(side.tpn), side.black, side.white)
-    : t('xpNoPref', name(side.tpn)));
+    : side.absent.length
+      ? t('xpNoHistory', name(side.tpn), side.absent.join(', '))
+      : t('xpNoPref', name(side.tpn)));
   // A game turned round by hand has no rule behind its colours.
   if (e.roundRobin) lines.push(t('xpBerger'));
   else if (white && black && !e.manual) {

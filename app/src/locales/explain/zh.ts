@@ -11,6 +11,7 @@ export const zh: Record<Key, string> = {
   xpShouldWhite: "{n}已执黑 {m} 次、执白 {k} 次，应执白",
   xpShouldBlack: "{n}已执黑 {m} 次、执白 {k} 次，应执黑",
   xpNoPref: "{n}无颜色要求",
+  xpNoHistory: "{n}：第 {m} 轮缺席，无颜色记录，按初始颜色抽签结果分配",
   xpR522: "（颜色要求较强的一方优先）",
   xpR523: "（按两人上次执色相反分配）",
   xpR524: "（排名较高者优先）",

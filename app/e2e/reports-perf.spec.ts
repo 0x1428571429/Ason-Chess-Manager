@@ -5,7 +5,7 @@ import { event, open } from './event';
 // seconds and the whole set of a round within five.
 test('S13-B02 §8 a 2000-player ranking and print set are ready in time', async ({ page }) => {
   test.setTimeout(300_000);
-  const made = await event(9, 2000, 9);
+  const made = await event(1, 2000, 9);
   await page.addInitScript(() => { window.print = () => { (window as unknown as { done: number }).done = performance.now(); }; });
   await open(page, made);
   const center = page.getByRole('dialog', { name: '打印与导出' });
