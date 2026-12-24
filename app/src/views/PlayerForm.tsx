@@ -3,9 +3,9 @@ import type { Key, Translate } from '../lib/i18n';
 import { Btn } from '../components/ui';
 
 const FIELDS = [
-  ['name', 'name'], ['title', 'title'], ['rating', 'rating'], ['fideId', 'fideId'],
-  ['federation', 'federation'], ['club', 'club'], ['birth', 'birth'], ['sex', 'sex'],
-] as const satisfies readonly (readonly [keyof Player, Key])[];
+  ['name', 'name', 'helpName'], ['title', 'title', 'helpTitle'], ['rating', 'rating', 'helpRating'], ['nationalRating', 'nationalRating', 'helpNational'], ['fideId', 'fideId', 'helpFideId'],
+  ['federation', 'federation', 'helpFederation'], ['club', 'club', 'helpClub'], ['birth', 'birth', 'helpBirth'], ['sex', 'sex', 'helpSex'],
+] as const satisfies readonly (readonly [keyof Player, Key, Key])[];
 
 /** A player's details; rounds missed are set in their own window. */
 export function PlayerForm({ t, number, tournament, onSave, onClose, onAbsences }: {
@@ -24,25 +24,27 @@ export function PlayerForm({ t, number, tournament, onSave, onClose, onAbsences 
     onSave({
       ...player,
       name: text('name'), latinName: text('latinName'), title: text('title'), federation: text('federation'), club: text('club'),
-      birth: text('birth'), sex: text('sex'), rating: whole('rating'), fideId: whole('fideId'),
+      birth: text('birth'), sex: text('sex'), rating: whole('rating'), nationalRating: whole('nationalRating'), fideId: whole('fideId'),
       rankCorrection: whole('rankCorrection'), playoffPoints: whole('playoffPoints'),
       tags: text('tags').split(/[,，;；]/).map((tag) => tag.trim()).filter(Boolean), fixedBoard: whole('fixedBoard') || null,
     });
   };
+  // What a field is for shows on its question mark, and is read out with it.
+  const named = (label: Key, help: Key) => <span>{t(label)} <span className="help" title={t(help)} /></span>;
   return (
     <form className="settings editor" onSubmit={(event) => { event.preventDefault(); save(event.currentTarget); }}>
       <strong>{number}. {player.name}</strong>
-      {FIELDS.map(([field, label]) => (
-        <label key={field}>{t(label)}
-          <input name={field} defaultValue={player[field] ?? ''} required={field === 'name'}
-            {...(field === 'rating' || field === 'fideId' ? { type: 'number', min: 0 } : {})} />
+      {FIELDS.map(([field, label, help]) => (
+        <label key={field}>{named(label, help)}
+          <input name={field} aria-description={t(help)} defaultValue={player[field] ?? ''} required={field === 'name'}
+            {...(field === 'rating' || field === 'nationalRating' || field === 'fideId' ? { type: 'number', min: 0 } : {})} />
         </label>
       ))}
-      <label>{t('latinName')}<input name="latinName" defaultValue={player.latinName ?? ''} /></label>
-      <label>{t('avoidTags')}<input name="tags" defaultValue={(player.tags ?? []).join(', ')} /></label>
-      <label>{t('fixedBoard')}<input name="fixedBoard" type="number" min={1} max={999} defaultValue={player.fixedBoard ?? ''} /></label>
-      <label>{t('tieMANUAL')}<input name="rankCorrection" type="number" step={1} defaultValue={player.rankCorrection ?? ''} /></label>
-      <label>{t('tiePLAYOFF')}<input name="playoffPoints" type="number" step={0.5} min={0} defaultValue={player.playoffPoints ?? ''} /></label>
+      <label>{named('latinName', 'helpLatinName')}<input name="latinName" aria-description={t('helpLatinName')} defaultValue={player.latinName ?? ''} /></label>
+      <label>{named('avoidTags', 'helpTags')}<input name="tags" aria-description={t('helpTags')} defaultValue={(player.tags ?? []).join(', ')} /></label>
+      <label>{named('fixedBoard', 'helpFixedBoard')}<input name="fixedBoard" aria-description={t('helpFixedBoard')} type="number" min={1} max={999} defaultValue={player.fixedBoard ?? ''} /></label>
+      <label>{named('tieMANUAL', 'helpCorrection')}<input name="rankCorrection" aria-description={t('helpCorrection')} type="number" step={1} defaultValue={player.rankCorrection ?? ''} /></label>
+      <label>{named('tiePLAYOFF', 'helpPlayoff')}<input name="playoffPoints" aria-description={t('helpPlayoff')} type="number" step={0.5} min={0} defaultValue={player.playoffPoints ?? ''} /></label>
       <div className="toolbar">
         <Btn type="submit" variant="primary">{t('save')}</Btn>
         <Btn type="button" onClick={onClose}>{t('cancel')}</Btn>

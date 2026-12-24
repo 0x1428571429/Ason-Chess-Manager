@@ -16,6 +16,7 @@ use op_core::{file_name, TrfCheck};
 use store::Store;
 use op_core::reports::{Format, Output, Request};
 use op_core::checks::{Finding, Known};
+use op_core::numbers::{Late, Numbering};
 use op_core::stats::{PlayerCard, Statistics};
 use op_core::prizes::PrizeTable;
 use tauri::{Manager, State, WebviewUrl, WebviewWindowBuilder};
@@ -158,8 +159,38 @@ fn split_tournament(app: tauri::AppHandle, store: State<Store>, index: usize, by
 }
 
 #[tauri::command(async)]
-fn add_players(store: State<Store>, index: usize, text: String) -> Reply {
-    store.edit(index, |t| t.add_text(&text))
+fn add_players(store: State<Store>, index: usize, text: String, late: Option<Late>, at: Option<String>) -> Reply {
+    store.edit(index, |t| t.add_text_late(&text, late.unwrap_or_default(), &at.unwrap_or_default()))
+}
+
+#[tauri::command(async)]
+fn check_in(store: State<Store>, index: usize, numbers: Vec<u32>, present: bool) -> Reply {
+    store.edit(index, |t| t.check_in(&numbers, present))
+}
+
+#[tauri::command]
+fn entered_names(text: String) -> Vec<String> {
+    op_core::numbers::entered_names(&text)
+}
+
+#[tauri::command(async)]
+fn set_numbering(store: State<Store>, index: usize, rules: Numbering) -> Reply {
+    store.edit(index, |t| t.set_numbering(rules))
+}
+
+#[tauri::command(async)]
+fn number_changes(store: State<Store>, index: usize, rules: Numbering, keep: bool) -> Result<Vec<(u32, u32)>, String> {
+    store.read(index, |t| t.number_changes(&rules, keep))
+}
+
+#[tauri::command(async)]
+fn sort_numbers(store: State<Store>, index: usize, rules: Numbering, keep: bool, reason: String, at: String) -> Reply {
+    store.edit(index, |t| t.sort_numbers(rules, keep, &reason, &at))
+}
+
+#[tauri::command(async)]
+fn move_number(store: State<Store>, index: usize, number: u32, to: u32, reason: String, at: String) -> Reply {
+    store.edit(index, |t| t.move_number(number, to, &reason, &at))
 }
 
 #[tauri::command(async)]
@@ -521,6 +552,12 @@ fn main() {
             create,
             import_tournament,
             add_players,
+            check_in,
+            entered_names,
+            set_numbering,
+            number_changes,
+            sort_numbers,
+            move_number,
             mark_paid,
             update_player,
             remove_player,

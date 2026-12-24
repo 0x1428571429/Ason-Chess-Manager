@@ -6,6 +6,7 @@ mod qr;
 
 use std::sync::Mutex;
 
+use op_core::numbers::{Late, Numbering};
 use op_core::adjust::{Consent, Op, TagRule};
 use op_core::checks::Known;
 use op_core::prizes::PrizeTable;
@@ -38,7 +39,13 @@ enum Call {
     TrfCheck { index: usize },
     GenerateLatin { index: usize },
     EngineSays { index: usize },
-    AddPlayers { index: usize, text: String },
+    AddPlayers { index: usize, text: String, #[serde(default)] late: Late, #[serde(default)] at: String },
+    SetNumbering { index: usize, rules: Numbering },
+    CheckIn { index: usize, numbers: Vec<u32>, present: bool },
+    EnteredNames { text: String },
+    NumberChanges { index: usize, rules: Numbering, keep: bool },
+    SortNumbers { index: usize, rules: Numbering, keep: bool, reason: String, at: String },
+    MoveNumber { index: usize, number: u32, to: u32, reason: String, at: String },
     UpdatePlayer { index: usize, number: u32, player: Player },
     RemovePlayer { index: usize, number: u32 },
     SetOptions { index: usize, info: Info, rounds: u32, cycles: u32, protect_club: bool, accelerated: bool, tie_breaks: Vec<TieBreakSpec>, rate_special: bool },
@@ -134,7 +141,13 @@ fn run(call: Call, all: &mut Vec<Tournament>) -> Result<Value, Error> {
         Call::TrfCheck { index } => return Ok(json!(at(all, index)?.trf_check())),
         Call::EngineSays { index } => return Ok(json!(at(all, index)?.engine_says())),
         Call::GenerateLatin { index } => at(all, index)?.generate_latin(),
-        Call::AddPlayers { index, text } => at(all, index)?.add_text(&text)?,
+        Call::AddPlayers { index, text, late, at: time } => at(all, index)?.add_text_late(&text, late, &time)?,
+        Call::CheckIn { index, numbers, present } => at(all, index)?.check_in(&numbers, present)?,
+        Call::EnteredNames { text } => return Ok(json!(op_core::numbers::entered_names(&text))),
+        Call::SetNumbering { index, rules } => at(all, index)?.set_numbering(rules)?,
+        Call::NumberChanges { index, rules, keep } => return Ok(json!(at(all, index)?.number_changes(&rules, keep))),
+        Call::SortNumbers { index, rules, keep, reason, at: time } => at(all, index)?.sort_numbers(rules, keep, &reason, &time)?,
+        Call::MoveNumber { index, number, to, reason, at: time } => at(all, index)?.move_number(number, to, &reason, &time)?,
         Call::UpdatePlayer { index, number, player } => at(all, index)?.update_player(number, player)?,
         Call::RemovePlayer { index, number } => at(all, index)?.remove_player(number)?,
         Call::SetOptions { index, info, rounds, cycles, protect_club, accelerated, tie_breaks, rate_special } => {

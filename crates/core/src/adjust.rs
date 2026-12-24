@@ -86,6 +86,10 @@ pub enum Action {
     ClubDropped,
     /// The arbiter went on past a warning (S06).
     Ignored,
+    /// Starting numbers changed after play began: `after` has old and new (S07).
+    Renumber,
+    /// Late entries took the numbers their ratings give them.
+    LateEntry,
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]

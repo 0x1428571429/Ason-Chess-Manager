@@ -1,13 +1,15 @@
-import { useDeferredValue, useState } from 'react';
+import { useDeferredValue, useState, type KeyboardEvent } from 'react';
 import { readText } from '../lib/text';
 import { Cell } from '../components/Cell';
 import { move, numberOf, typed, type At, type Field } from '../lib/edit';
 import { arrange, type SortKey } from '../lib/arrange';
-import type { Player, Tournament } from '../lib/api';
+import { invoke, type Player, type Tournament } from '../lib/api';
+import { LockIcon } from '../components/icons';
+import { canNumber, LateEntry, MoveNumber, numbering, numbersLocked, SortNumbers } from './Numbers';
 import { entryOf, stateOf } from '../lib/byes';
 import { PlayerForm } from './PlayerForm';
 import { RatingList } from './RatingList';
-import type { Translate } from '../lib/i18n';
+import type { Key, Translate } from '../lib/i18n';
 import { usePage } from '../components/Pager';
 import { Btn } from '../components/ui';
 import { Registrations } from './Registrations';
@@ -34,7 +36,16 @@ export function Players({ t, index, tournament, run, exportFile, fail, onAbsence
   const [sort, setSort] = useState<SortKey>('number');
   const [at, setAt] = useState<At | null>(null);
   // Typing stays quick while a long list is filtered behind it.
-  const { shown, pager } = usePage(arrange(tournament.players, useDeferredValue(find), sort, document.documentElement.lang || 'en').filter((row) => !only || only.includes(row.number)));
+  const listed = arrange(tournament.players, useDeferredValue(find), sort, document.documentElement.lang || 'en').filter((row) => !only || only.includes(row.number));
+  const { shown, pager } = usePage(listed);
+  const [sorting, setSorting] = useState(false);
+  const [moving, setMoving] = useState<{ number: number; to: number } | null>(null);
+  const [entering, setEntering] = useState<{ text: string; names: string[] } | null>(null);
+  const [note, setNote] = useState<Key | null>(null);
+  // Rows marked with Ctrl+A in the check-in column, for the next space.
+  const [marked, setMarked] = useState<number[]>([]);
+  const locked = numbersLocked(tournament);
+  const late = tournament.players.some((p) => (p.enteredAtRound ?? 0) > 1);
   const has = (key: 'fideId' | 'federation' | 'reference') => tournament.players.some((p) => p[key]);
   const [fide, federation, reference] = [has('fideId'), has('federation'), has('reference')];
   const tagged = tournament.desk?.avoidTags || tournament.players.some((p) => p.tags?.length);
@@ -43,6 +54,19 @@ export function Players({ t, index, tournament, run, exportFile, fail, onAbsence
       <button type="button" className="sort" onClick={() => setSort(key)}>{label}{sort === key && ' ▾'}</button>
     </th>
   );
+  const startingNumber = (player: Player, number: number) => {
+    const label = `${t('startingNumber')} ${player.name}`;
+    if (!canNumber(tournament)) return number;
+    if (locked) return <button type="button" className="cell" title={label} onClick={() => setMoving({ number, to: number })}><LockIcon /> {number}</button>;
+    return (
+      <Cell value={String(number)} label={label} numeric open={at?.number === number && at.field === 'number'} onOpen={() => setAt({ number, field: 'number' })}
+        onDone={(text, to) => {
+          const place = Number(text);
+          setAt(text === null && to ? move(shown.map((row) => row.number), { number, field: 'number' }, to) : null);
+          if (text !== null && Number.isInteger(place) && place >= 1 && place <= tournament.players.length) setMoving({ number, to: place });
+        }} />
+    );
+  };
   const cell = (player: Player, number: number, field: Field, label: string) => (
     <Cell key={`${field}-${player.name}-${player.rating}-${player.club}`} value={String(player[field] ?? '')} label={`${label} ${player.name}`} numeric={field === 'rating'}
       open={at?.number === number && at.field === field} onOpen={() => setAt({ number, field })}
@@ -75,7 +99,33 @@ export function Players({ t, index, tournament, run, exportFile, fail, onAbsence
   const [statement, setStatement] = useState('');
   const [split, setSplit] = useState<{ by: 'rating' | 'birth'; size: number } | null>(null);
   const add = async (value: string) => {
-    if (value.trim() && (await run('add_players', { index, text: value }))) setText('');
+    if (!value.trim()) return;
+    setNote(null);
+    const names = started ? await invoke<string[]>('entered_names', { text: value }).catch(() => []) : [];
+    const { lastEntry } = numbering(tournament);
+    // Once entries have closed the core says so.
+    if (names.length && next <= tournament.roundsPlanned && (!lastEntry || next <= lastEntry)) { setEntering({ text: value, names }); return; }
+    if (await run('add_players', { index, text: value })) {
+      setText('');
+      if (names.length) setNote('allPaired');
+    }
+  };
+  const enter = async (late: { from: number; half?: boolean }) => {
+    if (entering && (await run('add_players', { index, text: entering.text, late, at: new Date().toISOString() }))) setText('');
+    setEntering(null);
+  };
+  /** The check-in column: ↑↓ move, space ticks, Ctrl+A then space ticks everyone listed. */
+  const checkingIn = (e: KeyboardEvent<HTMLInputElement>, number: number) => {
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'a') setMarked(listed.map((row) => row.number));
+    else if (e.key === ' ' && marked.length) {
+      void run('check_in', { index, numbers: marked, present: !marked.every((n) => tournament.players[n - 1]?.present) });
+      setMarked([]);
+    } else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      const to = shown[shown.findIndex((row) => row.number === number) + (e.key === 'ArrowDown' ? 1 : -1)];
+      setMarked([]);
+      if (to) e.currentTarget.closest('tbody')?.querySelector<HTMLInputElement>(`tr[data-player="${to.number}"] input[data-mark="present"]`)?.focus();
+    } else return;
+    e.preventDefault();
   };
   return (
     <section>
@@ -106,9 +156,11 @@ export function Players({ t, index, tournament, run, exportFile, fail, onAbsence
       {canAdd && <RatingList {...{ t, index, tournament, run, fail }} />}
       <div className="toolbar">
         <strong>{t('playerCount', tournament.players.length)}</strong>
+        {numbering(tournament).checkIn && <span>{t('checkedIn', tournament.players.filter((p) => p.present).length, tournament.players.length)}</span>}
         <input type="search" aria-label={t('findPlayer')} placeholder={t('findPlayer')} value={find} onChange={(e) => setFind(e.target.value)} />
         {only && <Btn selected onClick={onAll}>{t('onlyThese', only.length)} ×</Btn>}
         <span className="spacer" />
+        {canNumber(tournament) && <span title={tournament.players.length ? undefined : t('playersFirst')}><Btn disabled={!tournament.players.length} onClick={() => setSorting(true)}>{t('sortNumbers')}</Btn></span>}
         {tournament.players.length > 0 && <Btn onClick={() => onAbsences()}>{t('absences')}</Btn>}
         {!tournament.rounds.length && tournament.players.some((p) => p.present) && (
           <Btn onClick={() => void run('bench_absent', { index })}>{t('benchAbsent')}</Btn>
@@ -134,12 +186,13 @@ export function Players({ t, index, tournament, run, exportFile, fail, onAbsence
         <PlayerForm key={editing} t={t} number={editing} tournament={tournament} onClose={() => setEditing(null)} onAbsences={() => onAbsences(editing)}
           onSave={(player) => void run('update_player', { index, number: editing, player }).then((ok) => { if (ok) setEditing(null); })} />
       )}
+      {note && <p className="note" role="status">{t(note)}</p>}
       <div className="scroll">
       <table className="players">
         <thead>
           <tr>
             {head('number', '#')}{head('name', t('name'))}{head('rating', t('rating'))}{fide && <th>FIDE ID</th>}{federation && <th>{t('federation')}</th>}
-            {head('club', t('club'))}{tagged && <th>{t('avoidTags')}</th>}{reference && <th>{t('reference')}</th>}<th>{t('paid')}</th><th>{t('present')}</th><th>{t('status')}</th><th />
+            {head('club', t('club'))}{tagged && <th>{t('avoidTags')}</th>}{reference && <th>{t('reference')}</th>}{late && <th>{t('fromRound')}</th>}<th>{t('paid')}</th><th>{t('present')}</th><th>{t('status')}</th><th />
           </tr>
         </thead>
         <tbody>
@@ -151,7 +204,7 @@ export function Players({ t, index, tournament, run, exportFile, fail, onAbsence
             return (
               <tr key={number} data-player={number} className={state === 'withdrawn' ? 'out' : ''}
                 onContextMenu={(e) => { e.preventDefault(); setMenu({ number, x: e.clientX, y: e.clientY }); }}>
-                <td>{number}</td>
+                <td>{startingNumber(player, number)}</td>
                 <td><b className="title">{player.title}</b>{cell(player, number, 'name', t('name'))}{state === 'withdrawn' && <span className="mark">{t('outMark')}</span>}</td>
                 <td>{cell(player, number, 'rating', t('rating'))}</td>
                 {fide && <td>{player.fideId ?? '—'}</td>}
@@ -159,9 +212,10 @@ export function Players({ t, index, tournament, run, exportFile, fail, onAbsence
                 <td>{cell(player, number, 'club', t('club'))}</td>
                 {tagged && <td>{(player.tags ?? []).join(', ')}</td>}
                 {reference && <td><code>{player.reference}</code></td>}
+                {late && <td>{(player.enteredAtRound ?? 0) > 1 ? player.enteredAtRound : ''}</td>}
                 {(['paid', 'present'] as const).map((mark) => (
-                  <td key={mark}>
-                    <input type="checkbox" aria-label={`${t(mark)} ${player.name}`} checked={player[mark]}
+                  <td key={mark} className={mark === 'present' && marked.includes(number) ? 'marked' : undefined}>
+                    <input type="checkbox" data-mark={mark} onKeyDown={mark === 'present' ? (e) => checkingIn(e, number) : undefined} aria-label={`${t(mark)} ${player.name}`} checked={player[mark]}
                       onChange={(e) => void run('update_player', { index, number, player: { ...player, [mark]: e.target.checked } })} />
                   </td>
                 ))}
@@ -183,6 +237,9 @@ export function Players({ t, index, tournament, run, exportFile, fail, onAbsence
       </table>
       </div>
       {pager}
+      {sorting && <SortNumbers {...{ t, index, tournament, run }} onClose={() => setSorting(false)} />}
+      {moving && <MoveNumber {...{ t, index, tournament, run }} {...moving} onClose={() => setMoving(null)} />}
+      {entering && <LateEntry {...{ t, tournament }} names={entering.names} onClose={() => setEntering(null)} onEnter={(late) => void enter(late)} />}
       {blocked && <Translated t={t} asked={blocked} />}
       {menu && (
         <div className="context" onClick={() => setMenu(null)} onContextMenu={(e) => { e.preventDefault(); setMenu(null); }}>

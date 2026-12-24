@@ -1,5 +1,5 @@
 import { PgnImport } from './PgnImport';
-import { points, type ByeRules, type Scoring, type Tournament } from '../lib/api';
+import { points, type ByeRules, type Numbering, type Scoring, type Tournament } from '../lib/api';
 import { isFide, presetOf, sameList, SCORINGS, chosenTies } from '../lib/ties';
 import { TieBreaks } from './TieBreaks';
 import { Forbid } from './Forbid';
@@ -7,6 +7,8 @@ import { Translated, type Asked } from '../components/Ask';
 import type { Key, Translate } from '../lib/i18n';
 import type { ViewProps } from './Players';
 import { useState } from 'react';
+import { LockIcon } from '../components/icons';
+import { numbering, numbersLocked, numbersNote, orderText, SortNumbers } from './Numbers';
 import { NO_PRIZES } from '../lib/prizes';
 import { PrizeEditor } from './PrizeEditor';
 import { Confirm, type Question } from '../components/Confirm';
@@ -109,6 +111,8 @@ export function Settings({ t, index, tournament, run, exportFile, onDelete, onIm
   const [prizes, setPrizes] = useState(() => tournament.prizeTable ?? NO_PRIZES);
   const setAside = () => tournament.players.flatMap((p, i) => (p.noPrize ? [i + 1] : []));
   const [excluded, setExcluded] = useState(setAside);
+  const [sorting, setSorting] = useState(false);
+  const order = numbering(tournament);
   const [importing, setImporting] = useState(false);
   const [pgnRound, setPgnRound] = useState('');
   const [forfeits, setForfeits] = useState(false);
@@ -152,6 +156,8 @@ export function Settings({ t, index, tournament, run, exportFile, onDelete, onIm
       tieBreaks: tiesChanged ? ties : tournament.tieBreaks,
     });
     if (tournament.system !== 'swiss') return;
+    const numbers = { ...order, lockedAfter: Number(text('lockedAfter')), lastEntry: Number(text('lastEntry')), insertLate: data.get('insertLate') === 'on', checkIn: data.get('checkIn') === 'on' };
+    if ((Object.keys(numbers) as (keyof Numbering)[]).some((key) => numbers[key] !== order[key])) void run('set_numbering', { index, rules: numbers });
     const rules: ByeRules = {
       pabPoints: (text('pabPoints') || tournament.byeRules.pabPoints) as ByeRules['pabPoints'],
       halfAllowed: data.get('halfAllowed') === 'on', halfMax: Number(text('halfMax')), halfClosed: Number(text('halfClosed')),
@@ -181,6 +187,20 @@ export function Settings({ t, index, tournament, run, exportFile, onDelete, onIm
         ) : (
           <label>{t('cycles')}<input name="cycles" type="number" min={1} max={4} defaultValue={tournament.cycles} disabled={tournament.rounds.length > 0} /></label>
         )}
+        {tournament.system === 'swiss' && (
+          <fieldset>
+            <legend>{t('numberRules')}</legend>
+            <div className="toolbar initial-order">
+              <span>{t('initialOrder')}</span>
+              <Btn onClick={() => setSorting(true)}>{orderText(t, order)}</Btn>
+              <small className="hint">{numbersLocked(tournament) && <LockIcon />} {numbersNote(t, tournament)}</small>
+            </div>
+            <label>{t('lockedAfter')}<input name="lockedAfter" type="number" min={1} max={99} required defaultValue={order.lockedAfter} /></label>
+            <label>{t('lastEntry')}<span><input name="lastEntry" type="number" min={0} max={99} required defaultValue={order.lastEntry} /> <small className="hint">{t('noLimitHint')}</small></span></label>
+            <label className="check"><input name="insertLate" type="checkbox" defaultChecked={order.insertLate} />{t('insertLate')}</label>
+            <label className="check"><input name="checkIn" type="checkbox" defaultChecked={order.checkIn} />{t('checkIn')} <small className="hint">{t('checkInHint')}</small></label>
+          </fieldset>
+        )}
         {tournament.system === 'swiss' && <ByeSettings t={t} tournament={tournament} />}
         <fieldset>
           <legend>{t('prizeTab')}</legend>
@@ -209,6 +229,7 @@ export function Settings({ t, index, tournament, run, exportFile, onDelete, onIm
         {!isFide(scoring) && <p className="note">{t('notFideScoring')}</p>}
         <Btn variant="primary" type="submit">{t('save')}</Btn>
       </form>
+      {sorting && <SortNumbers {...{ t, index, tournament, run }} onClose={() => setSorting(false)} />}
       {tournament.system === 'swiss' && <Forbid {...{ t, index, tournament, run }} />}
       <h2>{t('exportTitle')}</h2>
       <div className="toolbar">
