@@ -3,7 +3,7 @@
 
 use serde::Serialize;
 
-use crate::{Error, Standing, TieBreak, Tournament};
+use crate::{Error, Standing, TieBreakSpec, Tournament};
 
 #[derive(Serialize)]
 pub struct View {
@@ -11,7 +11,8 @@ pub struct View {
     tournament: Tournament,
     /// The tie-breaks in force, defaults included.
     #[serde(rename = "tieBreakList")]
-    tie_break_list: Vec<TieBreak>,
+    tie_break_list: Vec<TieBreakSpec>,
+    dropped_tie_breaks: Vec<TieBreakSpec>,
     standings: Vec<Standing>,
     #[serde(rename = "roundPoints")]
     round_points: Vec<Vec<f64>>,
@@ -19,7 +20,7 @@ pub struct View {
 
 pub fn views(all: &[Tournament]) -> Vec<View> {
     all.iter()
-        .map(|t| View { tournament: t.clone(), tie_break_list: t.tie_break_list(), standings: t.standings(), round_points: t.round_points() })
+        .map(|t| View { tournament: t.clone(), tie_break_list: t.tie_break_list(), dropped_tie_breaks: t.dropped_tie_breaks(), standings: t.standings(), round_points: t.round_points() })
         .collect()
 }
 

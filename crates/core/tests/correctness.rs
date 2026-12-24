@@ -2,7 +2,7 @@
 
 use std::collections::HashSet;
 
-use op_core::{ByeType, Error, GameResult, Player, System, TieBreak, Tournament};
+use op_core::{Code, Modifier, ByeType, Error, GameResult, Player, System, TieBreakSpec, Tournament};
 
 struct Dice(u64);
 
@@ -140,13 +140,13 @@ fn row(t: &Tournament, number: u32) -> (u32, Vec<f64>) {
 fn direct_encounter_breaks_a_real_tie() {
     use GameResult::*;
     let mut t = field(4, 2);
-    t.tie_breaks = vec![TieBreak::DirectEncounter];
+    t.tie_breaks = vec![TieBreakSpec::new(Code::DE)];
     round(&mut t, &[(1, 2, BlackWins), (3, 4, WhiteWins)]);
     round(&mut t, &[(1, 3, WhiteWins), (2, 4, BlackWins)]);
     // Players 1 to 4 all have one point. 1 and 2 ... have not all met.
     assert_eq!(row(&t, 2).1, [0.0]);
     let mut t = field(4, 2);
-    t.tie_breaks = vec![TieBreak::DirectEncounter];
+    t.tie_breaks = vec![TieBreakSpec::new(Code::DE)];
     round(&mut t, &[(1, 2, BlackWins), (3, 4, Draw)]);
     round(&mut t, &[(1, 3, WhiteWins), (2, 4, BlackWins)]);
     // 1 and 2 have one point each and 2 beat 1; 4 leads, 3 is last.
@@ -157,7 +157,7 @@ fn direct_encounter_breaks_a_real_tie() {
 fn direct_encounter_waits_until_all_tied_players_have_met() {
     use GameResult::*;
     let mut t = field(6, 1);
-    t.tie_breaks = vec![TieBreak::DirectEncounter];
+    t.tie_breaks = vec![TieBreakSpec::new(Code::DE)];
     round(&mut t, &[(3, 4, WhiteWins), (2, 5, WhiteWins), (1, 6, WhiteWins)]);
     for number in [1, 2, 3] {
         assert_eq!(row(&t, number).1, [0.0]);
@@ -171,7 +171,7 @@ fn direct_encounter_waits_until_all_tied_players_have_met() {
 fn cut_one_drops_a_forfeit_loss_first() {
     use GameResult::*;
     let mut t = field(4, 3);
-    t.tie_breaks = vec![TieBreak::Buchholz, TieBreak::BuchholzCut1];
+    t.tie_breaks = vec![TieBreakSpec::new(Code::BH), TieBreakSpec::with(Code::BH, Modifier::C1)];
     round(&mut t, &[(1, 2, WhiteWins), (3, 4, Draw)]);
     round(&mut t, &[(1, 3, BlackForfeitWin), (2, 4, Draw)]);
     // Player 1: 1 point. Opponent 2 has 0.5; the forfeit dummy is worth

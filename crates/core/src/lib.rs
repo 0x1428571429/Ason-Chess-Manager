@@ -22,7 +22,7 @@ pub use split::{split, SplitBy};
 pub use form::{Card, Form, Need, Question, FIELDS};
 
 pub use op_pairing::ByeKind;
-pub use standings::{Standing, TieBreak};
+pub use standings::{Code, Detail, Lots, Modifier, Ranking, Scoring, Standing, TieBreakSpec, MAX_TIE_BREAKS};
 pub use view::{views, View};
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -118,6 +118,12 @@ pub struct Player {
     pub present: bool,
     /// The code the player was asked to put on the payment.
     pub reference: String,
+    /// The arbiter's order among players still level; the lowest first.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub rank_correction: Option<i32>,
+    /// Points from a play-off.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub playoff_points: Option<f64>,
 }
 
 impl Player {
@@ -223,7 +229,11 @@ pub struct Tournament {
     /// Rules the arbiter overruled, oldest first.
     pub exceptions: Vec<Exception>,
     /// Empty means the defaults of the system.
-    pub tie_breaks: Vec<TieBreak>,
+    pub tie_breaks: Vec<TieBreakSpec>,
+    pub scoring: Scoring,
+    pub ranking: Ranking,
+    /// Lots drawn for players the tie-breaks left level.
+    pub lots: Option<Lots>,
     pub players: Vec<Player>,
     pub rounds: Vec<Round>,
     /// Sent in by players, waiting for the arbiter to accept them.
@@ -331,7 +341,7 @@ impl Tournament {
         cycles: u32,
         protect_club: bool,
         accelerated: bool,
-        tie_breaks: Vec<TieBreak>,
+        tie_breaks: Vec<TieBreakSpec>,
         rate_special: bool,
     ) {
         self.rate_special = rate_special;
@@ -342,7 +352,7 @@ impl Tournament {
         }
         self.protect_club = protect_club;
         self.accelerated = accelerated;
-        self.tie_breaks = tie_breaks;
+        self.set_tie_breaks(tie_breaks);
     }
 
     /// Accepts or turns down the registration at this place in the list.

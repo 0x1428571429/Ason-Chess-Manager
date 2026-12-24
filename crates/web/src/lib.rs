@@ -6,7 +6,7 @@ mod qr;
 
 use std::sync::Mutex;
 
-use op_core::{split, SplitBy, views, ByeRules, ByeType, Repair, Card, Form, Error, GameResult, History, Info, Player, System, TieBreak, Tournament};
+use op_core::{split, SplitBy, views, ByeRules, ByeType, Repair, Card, Form, Error, GameResult, History, Info, Player, System, TieBreakSpec, Tournament};
 use serde::Deserialize;
 use serde_json::{json, Value};
 
@@ -28,7 +28,7 @@ enum Call {
     AddPlayers { index: usize, text: String },
     UpdatePlayer { index: usize, number: u32, player: Player },
     RemovePlayer { index: usize, number: u32 },
-    SetOptions { index: usize, info: Info, rounds: u32, cycles: u32, protect_club: bool, accelerated: bool, tie_breaks: Vec<TieBreak>, rate_special: bool },
+    SetOptions { index: usize, info: Info, rounds: u32, cycles: u32, protect_club: bool, accelerated: bool, tie_breaks: Vec<TieBreakSpec>, rate_special: bool },
     QrCode { text: String },
     BenchAbsent { index: usize },
     SetForm { index: usize, form: Form, card: Card },

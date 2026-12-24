@@ -7,7 +7,7 @@ mod store;
 
 use std::{fs, path::Path};
 
-use op_core::{Card, Form, View, ByeRules, ByeType, Repair, Check, Error, GameResult, Info, Player, System, TieBreak, Tournament};
+use op_core::{Card, Form, View, ByeRules, ByeType, Repair, Check, Error, GameResult, Info, Player, System, TieBreakSpec, Tournament};
 use store::Store;
 use tauri::{Manager, State, WebviewUrl, WebviewWindowBuilder};
 
@@ -128,7 +128,7 @@ fn set_options(
     cycles: u32,
     protect_club: bool,
     accelerated: bool,
-    tie_breaks: Vec<TieBreak>,
+    tie_breaks: Vec<TieBreakSpec>,
     rate_special: bool,
 ) -> Reply {
     store.edit(index, |t| {

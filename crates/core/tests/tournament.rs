@@ -1,6 +1,6 @@
 use std::collections::{HashMap, HashSet};
 
-use op_core::{ByeType, Error, GameResult, Player, System, TieBreak, Tournament};
+use op_core::{Code, ByeType, Error, GameResult, Player, System, TieBreakSpec, Tournament};
 
 fn event(system: System, players: u32, rounds: u32) -> Tournament {
     let mut t = Tournament::new("Test", system, rounds);
@@ -23,7 +23,7 @@ fn enter_all(t: &mut Tournament, result: GameResult) {
     }
 }
 
-fn value(t: &Tournament, number: u32, kind: TieBreak) -> f64 {
+fn value(t: &Tournament, number: u32, kind: TieBreakSpec) -> f64 {
     let k = t.tie_break_list().iter().position(|x| *x == kind).unwrap();
     t.standings().into_iter().find(|s| s.number == number).unwrap().values[k]
 }
@@ -150,18 +150,18 @@ fn unplayed_rounds_follow_the_dummy_and_cut_rules() {
     t.set_result(0, 1, Some(GameResult::Draw)).unwrap();
     // Player 1 won by forfeit: the dummy has their 1 point, capped at the
     // opponent's 0.
-    assert_eq!(value(&t, 1, TieBreak::Buchholz), 0.0);
+    assert_eq!(value(&t, 1, TieBreakSpec::new(Code::BH)), 0.0);
     // Player 3 lost by forfeit: dummy capped at their own 0 points.
-    assert_eq!(value(&t, 3, TieBreak::Buchholz), 0.0);
-    assert_eq!(value(&t, 2, TieBreak::Buchholz), 0.5);
-    assert_eq!(value(&t, 2, TieBreak::SonnebornBerger), 0.25);
-    assert_eq!(value(&t, 1, TieBreak::Wins), 1.0);
+    assert_eq!(value(&t, 3, TieBreakSpec::new(Code::BH)), 0.0);
+    assert_eq!(value(&t, 2, TieBreakSpec::new(Code::BH)), 0.5);
+    assert_eq!(value(&t, 2, TieBreakSpec::new(Code::SB)), 0.25);
+    assert_eq!(value(&t, 1, TieBreakSpec::new(Code::WIN)), 1.0);
 }
 
 #[test]
 fn direct_encounter_decides_a_round_robin_tie() {
     let mut t = event(System::RoundRobin, 4, 0);
-    t.tie_breaks = vec![TieBreak::DirectEncounter, TieBreak::GamesWithBlack];
+    t.tie_breaks = vec![TieBreakSpec::new(Code::DE), TieBreakSpec::new(Code::BPG)];
     // Table for four: (1-4, 2-3), (4-3, 1-2), (2-4, 3-1).
     let results = [
         [GameResult::Draw, GameResult::WhiteWins],

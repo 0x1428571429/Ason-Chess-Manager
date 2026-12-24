@@ -6,7 +6,7 @@ use std::fmt::Write as _;
 
 use op_pairing::cell;
 
-use crate::{Board, Bye, ByeType, Error, GameResult, Player, Round, Score, Source, System, Tournament};
+use crate::{Board, Bye, ByeType, Error, GameResult, Player, Round, Score, Source, System, Tournament, TieBreakSpec};
 
 /// Splits CSV (or semicolon / tab separated) text, honouring quotes.
 fn rows(text: &str) -> Vec<Vec<String>> {
@@ -175,9 +175,7 @@ impl Tournament {
     pub fn standings_csv(&self) -> String {
         let mut out = String::from("\u{feff}");
         let mut head = vec!["rank".to_owned(), "name".to_owned(), "points".to_owned()];
-        head.extend(self.tie_break_list().iter().map(|t| {
-            serde_json::to_value(t).ok().and_then(|v| v.as_str().map(str::to_owned)).unwrap_or_default()
-        }));
+        head.extend(self.tie_break_list().iter().map(TieBreakSpec::label));
         csv_line(&mut out, &head);
         for row in self.standings() {
             let mut fields = vec![row.rank.to_string(), self.players[row.number as usize - 1].name.clone(), row.points.to_string()];
