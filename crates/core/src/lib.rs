@@ -15,6 +15,7 @@ mod split;
 pub mod pgn;
 mod publish;
 pub mod ratings;
+pub mod reports;
 pub mod standings;
 pub mod trf;
 mod view;

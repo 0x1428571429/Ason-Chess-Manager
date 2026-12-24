@@ -1,11 +1,11 @@
 import { boardNumber } from '../lib/seats';
 import { isFide } from '../lib/ties';
-import { useCallback, useState } from 'react';
+import { useState } from 'react';
 import { RESULTS, shownResult, type ByeType, type GameResult } from '../lib/api';
 import type { ViewProps } from './Players';
 import { usePage } from '../components/Pager';
 import { Checklist } from './Checklist';
-import { Sheets, type Sheet } from './Sheets';
+import type { List } from '../lib/print';
 import { Btn } from '../components/ui';
 import { Confirm, type Question } from '../components/Confirm';
 import { nextRoundSummary } from '../lib/byes';
@@ -29,21 +29,19 @@ function readHandPairing(text: string) {
   return { boards, byes };
 }
 
-export function Rounds({ t, index, tournament, run, exportFile, onEnter, byHand }: ViewProps & { onEnter: (round: number) => void; byHand?: boolean }) {
+export function Rounds({ t, index, tournament, run, exportFile, onEnter, byHand, onPrint }: ViewProps & { onEnter: (round: number) => void; byHand?: boolean; onPrint: (list: List, round?: number) => void }) {
   const [round, setRound] = useState(tournament.rounds.length - 1);
   const [hand, setHand] = useState<string | null>(byHand ? '' : null);
   const [first, setFirst] = useState('');
   const [second, setSecond] = useState('');
   const [checking, setChecking] = useState(false);
-  const [sheet, setSheet] = useState<Sheet | null>(null);
-  const done = useCallback(() => setSheet(null), []);
   const current = tournament.rounds[round];
   const [importing, setImporting] = useState(false);
   const [viewing, setViewing] = useState<number | null>(null);
   const [onlyOpen, setOnlyOpen] = useState(false);
   const [question, setQuestion] = useState<Question | null>(null);
   const boards = current?.boards ?? [];
-  const { shown, pager, print } = usePage(boards.flatMap((b, i) => (onlyOpen && b.result ? [] : [i])));
+  const { shown, pager } = usePage(boards.flatMap((b, i) => (onlyOpen && b.result ? [] : [i])));
   const name = (number: number) => `${number}. ${tournament.players[number - 1].name}`;
   const set = (board: number, result: GameResult | null) => void run('set_result', { index, round, board, result });
   const handPanel = tournament.system === 'swiss' && (hand === null
@@ -85,8 +83,7 @@ export function Rounds({ t, index, tournament, run, exportFile, onEnter, byHand 
     run: () => void run('delete_last_round', { index }).then((all) => { if (all) setRound(all[index].rounds.length - 1); }),
   });
   return (
-    <section className={sheet ? 'printing-sheet' : undefined}>
-      <h2 className="print-only">{tournament.name} · {t('round', round + 1)}</h2>
+    <section>
       {summary}
       {!isFide(tournament.scoring) && <p className="hint">{t('notFideScoring')}</p>}
       <div className="toolbar">
@@ -96,9 +93,9 @@ export function Rounds({ t, index, tournament, run, exportFile, onEnter, byHand 
         <span className="spacer" />
         <Btn variant="primary" onClick={() => onEnter(round)}>{t('enterResults')}</Btn>
         <Btn selected={onlyOpen} onClick={() => setOnlyOpen(!onlyOpen)}>{t('viewMissing')}</Btn>
-        <Btn onClick={() => { setOnlyOpen(false); print(); }}>{t('print')}</Btn>
-        <Btn onClick={() => setSheet('names')}>{t('printByName')}</Btn>
-        <Btn onClick={() => setSheet('slips')}>{t('printSlips')}</Btn>
+        <Btn onClick={() => onPrint('pairings', round + 1)}>{t('print')}</Btn>
+        <Btn onClick={() => onPrint('alphaPairings', round + 1)}>{t('printByName')}</Btn>
+        <Btn onClick={() => onPrint('gameCards', round + 1)}>{t('printSlips')}</Btn>
         <Btn onClick={() => setImporting(true)}>{t('pgnImport')}</Btn>
         <Btn onClick={() => exportFile(`pgn:${round + 1}`)}>{t('pgnExport')}</Btn>
         {tournament.system === 'swiss' && <Btn selected={checking} onClick={() => setChecking(!checking)}>{t('checklist')}</Btn>}
@@ -150,7 +147,6 @@ export function Rounds({ t, index, tournament, run, exportFile, onEnter, byHand 
       {handPanel}
       {importing && <PgnImport {...{ t, index, tournament, run, round }} onClose={() => setImporting(false)} />}
       {viewing !== null && <PgnViewer {...{ t, index, round }} board={viewing} onClose={() => setViewing(null)} />}
-      {sheet && <Sheets t={t} sheet={sheet} round={current} number={round + 1} title={tournament.name} name={(n) => tournament.players[n - 1].name} onDone={done} />}
     </section>
   );
 }

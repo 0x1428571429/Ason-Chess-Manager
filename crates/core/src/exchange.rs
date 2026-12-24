@@ -75,6 +75,8 @@ pub fn is_registration(text: &str) -> bool {
 /// without one each line is "name, rating".
 pub fn parse_players(text: &str) -> Vec<Player> {
     let mut rows = rows(text);
+    // The notes an exported ranking starts with are not players.
+    rows.retain(|row| !row.first().is_some_and(|field| field.starts_with("# ")));
     let Some(first) = rows.first() else { return Vec::new() };
     let columns: Vec<Option<&str>> = first.iter().map(|h| column(h)).collect();
     let headed = columns.contains(&Some("name"));
@@ -128,7 +130,7 @@ pub fn parse_players(text: &str) -> Vec<Player> {
         .collect()
 }
 
-fn csv_line(out: &mut String, fields: &[String]) {
+pub(crate) fn csv_line(out: &mut String, fields: &[String]) {
     let quoted: Vec<String> = fields
         .iter()
         .map(|f| {

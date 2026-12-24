@@ -7,7 +7,7 @@ import { Btn } from '../components/ui';
 
 /** Swiss: one line per player, one column per round. Round robin: everyone
  *  against everyone, in starting order. */
-export function CrossTable({ t, tournament, toggle }: { t: Translate; tournament: Tournament; toggle: ReactNode }) {
+export function CrossTable({ t, tournament, toggle, onPrint }: { t: Translate; tournament: Tournament; toggle: ReactNode; onPrint: () => void }) {
   const robin = tournament.system === 'roundRobin';
   // Someone struck out of a round robin has no standing but keeps a line here.
   const rows = robin
@@ -15,7 +15,7 @@ export function CrossTable({ t, tournament, toggle }: { t: Translate; tournament
     : tournament.standings;
   const gone = (number: number) => tournament.players[number - 1].withdrawnFromRound !== undefined;
   const struck = (number: number) => robin && gone(number) && !tournament.players[number - 1].rrWithdrawalCounts;
-  const { shown, pager, print } = usePage(rows);
+  const { shown, pager } = usePage(rows);
   const table = cells(tournament);
   const columns = robin ? tournament.players.map((_, i) => i + 1) : tournament.rounds.map((_, i) => i + 1);
   // By rank, opponents are named by their line in this table.
@@ -34,11 +34,10 @@ export function CrossTable({ t, tournament, toggle }: { t: Translate; tournament
   };
   return (
     <>
-      <h2 className="print-only">{tournament.name} · {t('crossTable')} · {t('round', tournament.rounds.length)}</h2>
       <div className="toolbar">
         {toggle}
         <span className="spacer" />
-        <Btn onClick={print}>{t('print')}</Btn>
+        <Btn onClick={onPrint}>{t('print')}</Btn>
       </div>
       <div className="wide">
         <table>

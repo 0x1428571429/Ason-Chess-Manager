@@ -1,6 +1,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod pgn;
+mod printing;
 mod qr;
 mod share;
 mod ratings;
@@ -12,6 +13,7 @@ use op_core::{Detail, Ranking, Scoring, Standing, Card, Form, View, ByeRules, By
 use op_core::trf::{self, Points};
 use op_core::{file_name, TrfCheck};
 use store::Store;
+use op_core::reports::{Format, Output, Request};
 use tauri::{Manager, State, WebviewUrl, WebviewWindowBuilder};
 
 type Reply = Result<Vec<View>, String>;
@@ -308,6 +310,22 @@ fn swap_players(store: State<Store>, index: usize, a: u32, b: u32) -> Reply {
     store.edit(index, |t| t.swap_players(a, b))
 }
 
+/// A list as pages, text, CSV or a spreadsheet.
+#[tauri::command(async)]
+fn report(store: State<Store>, index: usize, request: Request, format: Format) -> Result<Output, String> {
+    store.read(index, |t| t.report(&request, format))
+}
+
+/// A list or a print template saved as a file.
+#[tauri::command(async)]
+fn save_file(app: tauri::AppHandle, name: String, extension: String, bytes: Vec<u8>) -> Result<String, String> {
+    let extension = match extension.as_str() {
+        "html" | "txt" | "csv" | "xlsx" => extension,
+        _ => "print.json".to_owned(),
+    };
+    download(&app, &name, &extension, &bytes)
+}
+
 /// Writes into the Downloads folder without replacing anything, and says where.
 #[tauri::command(async)]
 fn export(app: tauri::AppHandle, store: State<Store>, index: usize, kind: String) -> Result<String, String> {
@@ -461,6 +479,9 @@ fn main() {
             correct_result,
             swap_players,
             export,
+            report,
+            save_file,
+            printing::has_printer,
             checklist,
             pgn::pgn_preview,
             pgn::pgn_import,
