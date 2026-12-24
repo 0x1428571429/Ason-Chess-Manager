@@ -8,6 +8,10 @@ import { Checklist } from './Checklist';
 import { Sheets, type Sheet } from './Sheets';
 import { Btn } from '../components/ui';
 import { nextRoundSummary } from '../lib/byes';
+import { disagrees, gameOf, shownPgn } from '../lib/pgn';
+import { BoardIcon } from '../components/icons';
+import { PgnImport } from './PgnImport';
+import { PgnViewer } from './PgnViewer';
 
 const BYES: Record<ByeType, 'bye' | 'byeFull' | 'byeHalf' | 'byeZero'> = { pairing: 'bye', full: 'byeFull', half: 'byeHalf', zero: 'byeZero' };
 
@@ -23,7 +27,7 @@ function readHandPairing(text: string) {
   return { boards, byes };
 }
 
-export function Rounds({ t, index, tournament, run, onEnter }: ViewProps & { onEnter: (round: number) => void }) {
+export function Rounds({ t, index, tournament, run, exportFile, onEnter }: ViewProps & { onEnter: (round: number) => void }) {
   const [round, setRound] = useState(tournament.rounds.length - 1);
   const [hand, setHand] = useState<string | null>(null);
   const [first, setFirst] = useState('');
@@ -32,6 +36,8 @@ export function Rounds({ t, index, tournament, run, onEnter }: ViewProps & { onE
   const [sheet, setSheet] = useState<Sheet | null>(null);
   const done = useCallback(() => setSheet(null), []);
   const current = tournament.rounds[round];
+  const [importing, setImporting] = useState(false);
+  const [viewing, setViewing] = useState<number | null>(null);
   const [onlyOpen, setOnlyOpen] = useState(false);
   const boards = current?.boards ?? [];
   const { shown, pager, print } = usePage(boards.flatMap((b, i) => (onlyOpen && b.result ? [] : [i])));
@@ -79,6 +85,8 @@ export function Rounds({ t, index, tournament, run, onEnter }: ViewProps & { onE
         <Btn onClick={() => { setOnlyOpen(false); print(); }}>{t('print')}</Btn>
         <Btn onClick={() => setSheet('names')}>{t('printByName')}</Btn>
         <Btn onClick={() => setSheet('slips')}>{t('printSlips')}</Btn>
+        <Btn onClick={() => setImporting(true)}>{t('pgnImport')}</Btn>
+        <Btn onClick={() => exportFile(`pgn:${round + 1}`)}>{t('pgnExport')}</Btn>
         {tournament.system === 'swiss' && <Btn selected={checking} onClick={() => setChecking(!checking)}>{t('checklist')}</Btn>}
         {last && <Btn onClick={() => void run('delete_last_round', { index })}>{t('deleteRound')}</Btn>}
       </div>
@@ -87,6 +95,8 @@ export function Rounds({ t, index, tournament, run, onEnter }: ViewProps & { onE
         <tbody>
           {shown.map((i) => {
             const board = current.boards[i];
+            const game = gameOf(current, i);
+            const other = game && disagrees(game, board.result);
             return (
               <tr key={i}>
                 <td>{boardNumber(current, i)}{board.manual && <span title={t('manual')}> ✎</span>}</td>
@@ -98,7 +108,11 @@ export function Rounds({ t, index, tournament, run, onEnter }: ViewProps & { onE
                   </select>
                 </td>
                 <td>{name(board.black)}</td>
-                <td>{!board.result && <Btn label={t('swapColors')} onClick={() => void run('swap_colors', { index, round, board: i })}>⇄</Btn>}</td>
+                <td>
+                  {other && <span className="pgn-warn" role="img" aria-label={t('pgnMismatch', shownPgn(game.result), other)} title={t('pgnMismatch', shownPgn(game.result), other)}>!</span>}
+                  {game && <Btn label={t('pgnView')} onClick={() => setViewing(i)}><BoardIcon /></Btn>}
+                  {!board.result && <Btn label={t('swapColors')} onClick={() => void run('swap_colors', { index, round, board: i })}>⇄</Btn>}
+                </td>
               </tr>
             );
           })}
@@ -118,6 +132,8 @@ export function Rounds({ t, index, tournament, run, onEnter }: ViewProps & { onE
         </div>
       )}
       {handPanel}
+      {importing && <PgnImport {...{ t, index, tournament, run, round }} onClose={() => setImporting(false)} />}
+      {viewing !== null && <PgnViewer {...{ t, index, round }} board={viewing} onClose={() => setViewing(null)} />}
       {sheet && <Sheets t={t} sheet={sheet} round={current} number={round + 1} title={tournament.name} name={(n) => tournament.players[n - 1].name} onDone={done} />}
     </section>
   );

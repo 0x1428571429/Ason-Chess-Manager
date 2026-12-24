@@ -1,3 +1,4 @@
+import { PgnImport } from './PgnImport';
 import { points, type ByeRules, type Scoring, type Tournament } from '../lib/api';
 import { isFide, presetOf, sameList, SCORINGS, chosenTies } from '../lib/ties';
 import { TieBreaks } from './TieBreaks';
@@ -84,6 +85,10 @@ function ScoringSettings({ t, value, onChange }: { t: Translate; value: Scoring;
 }
 
 export function Settings({ t, index, tournament, run, exportFile, onDelete }: ViewProps & { onDelete: () => void }) {
+  const [importing, setImporting] = useState(false);
+  const [pgnRound, setPgnRound] = useState('');
+  const [forfeits, setForfeits] = useState(false);
+  const [retag, setRetag] = useState(false);
   const [question, setQuestion] = useState<Question>();
   const [ties, setTies] = useState(chosenTies(tournament));
   const [scoring, setScoring] = useState(tournament.scoring);
@@ -180,6 +185,18 @@ export function Settings({ t, index, tournament, run, exportFile, onDelete }: Vi
         <Btn onClick={() => exportFile('players')}>{t('players')} CSV</Btn>
         <Btn onClick={() => exportFile('standings')}>{t('standings')} CSV</Btn>
       </div>
+      <h2>PGN</h2>
+      <div className="toolbar">
+        <Btn onClick={() => setImporting(true)}>{t('pgnImport')}</Btn>
+        <select aria-label={t('pgnExportRound')} value={pgnRound} onChange={(e) => setPgnRound(e.target.value)}>
+          <option value="">{t('pgnAllRounds')}</option>
+          {tournament.rounds.map((_, r) => <option key={r} value={`:${r + 1}`}>{t('round', r + 1)}</option>)}
+        </select>
+        <label><input type="checkbox" checked={forfeits} onChange={(e) => setForfeits(e.target.checked)} /> {t('pgnForfeits')}</label>
+        <label><input type="checkbox" checked={retag} onChange={(e) => setRetag(e.target.checked)} /> {t('pgnReplaceTags')}</label>
+        <Btn onClick={() => exportFile(`pgn${pgnRound}${forfeits ? '+forfeits' : ''}${retag ? '+tags' : ''}`)}>{t('pgnExport')}</Btn>
+      </div>
+      {importing && <PgnImport {...{ t, index, tournament, run }} onClose={() => setImporting(false)} />}
       <h2>{t('manage')}</h2>
       <div className="toolbar">
         {tournament.cancelled
