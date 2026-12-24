@@ -23,7 +23,7 @@ export interface Scoring { win: number; draw: number; loss: number; forfeitWin: 
 export interface Ranking { noTieBreaks?: boolean; sharedPlaces: boolean; unrated: number | null }
 export interface Detail { round: number; opponent: number | null; base: number; value: number; cut: boolean; rule: string | null }
 export interface Player {
-  name: string; latinName?: string; rating: number | null; fideId: number | null; title: string; federation: string;
+  name: string; latinName?: string; rating: number | null; nationalRating?: number | null; manualOrder?: number | null; fideId: number | null; title: string; federation: string;
   birth: string; sex: string; club: string; contact: string; rankCorrection?: number | null; playoffPoints?: number | null; withdrawnFromRound?: number; noPrize?: boolean; enteredAtRound?: number; rrWithdrawalCounts?: boolean; requested: Record<string, ByeType>; answers: Record<string, string>; paid: boolean; present: boolean; reference: string; tags?: string[]; fixedBoard?: number | null;
 }
 export type Need = 'hidden' | 'optional' | 'required';
@@ -47,12 +47,21 @@ export interface Info {
   arbiterFideId: string; deputyArbiters: string; roundDates: string;
 }
 
+/** The same names and defaults as `op_core::numbers` (S07). */
+export type RatingSource = 'fide' | 'national' | 'fideThenNational' | 'nationalThenFide';
+export type NumberKey = 'rating' | 'title' | 'name' | 'national' | 'fide' | 'birth' | 'random';
+export interface Numbering {
+  source: RatingSource; keys: NumberKey[]; seed: number;
+  lockedAfter: number; insertLate: boolean; lastEntry: number; checkIn: boolean;
+}
+export const NUMBERING: Numbering = { source: 'fideThenNational', keys: ['rating', 'title', 'name'], seed: 0, lockedAfter: 4, insertLate: false, lastEntry: 0, checkIn: false };
+
 /** The same as `op_core::adjust` (S04). */
 export type Severity = 'safe' | 'deviation' | 'illegal';
 export interface Change {
   round: number; at: string; board: number; players: number[]; reason: string; severity: Severity;
   before: [number, number][]; after: [number, number][];
-  action: 'swap' | 'flip' | 'unpair' | 'pair' | 'bye' | 'moveBoard' | 'setBoard' | 'resort' | 'repairRound' | 'swapRounds' | 'forbidding' | 'clubDropped' | 'ignored';
+  action: 'swap' | 'flip' | 'unpair' | 'pair' | 'bye' | 'moveBoard' | 'setBoard' | 'resort' | 'repairRound' | 'swapRounds' | 'forbidding' | 'clubDropped' | 'ignored' | 'renumber' | 'lateEntry';
 }
 export interface TagRule { tag: string; rounds: number }
 export interface Desk {
@@ -107,6 +116,8 @@ export interface Tournament {
   /** Per player, the points of each finished round. */
   roundPoints: number[][];
   byeRules: ByeRules;
+  /** Left out while it is `NUMBERING`. */
+  numbering?: Numbering;
   /** Absent until prizes are set. */
   prizeTable?: PrizeTable;
   form: Form;

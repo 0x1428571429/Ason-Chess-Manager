@@ -12,6 +12,7 @@ pub mod exchange;
 mod byes;
 pub mod checks;
 pub mod stats;
+pub mod numbers;
 mod form;
 mod history;
 mod pinyin;
@@ -145,6 +146,11 @@ pub struct Player {
     /// Always plays at this table.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub fixed_board: Option<u32>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub national_rating: Option<u32>,
+    /// The starting number the arbiter gave by hand.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub manual_order: Option<u32>,
     /// Points from a play-off.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub playoff_points: Option<f64>,
@@ -288,6 +294,9 @@ pub struct Tournament {
     pub prize_table: prizes::PrizeTable,
     /// Manual pairing, forbidden meetings and their record (S04).
     pub desk: adjust::Desk,
+    /// How the starting numbers are given, and late entries (S07).
+    #[serde(skip_serializing_if = "numbers::Numbering::is_default")]
+    pub numbering: numbers::Numbering,
 }
 
 /// One line of the arbiter's pairing checklist.
@@ -361,6 +370,10 @@ pub enum Error {
     /// A later round stands on this one.
     LaterRounds,
     SwissOnly,
+    /// Starting numbers are fixed once round 4 is paired, unless forced.
+    NumbersLocked,
+    /// Entries closed some rounds ago.
+    TooLate,
 }
 
 impl Tournament {
@@ -430,9 +443,14 @@ impl Tournament {
     /// Takes pasted text: a player list is entered as it is, while what the
     /// registration page wrote is checked and queued for the arbiter.
     pub fn add_text(&mut self, text: &str) -> Result<(), Error> {
+        self.add_text_late(text, numbers::Late::default(), "")
+    }
+
+    /// The same, saying how those who come after the start come in.
+    pub fn add_text_late(&mut self, text: &str, late: numbers::Late, at: &str) -> Result<(), Error> {
         let players = exchange::parse_players(text);
         if !exchange::is_registration(text) {
-            return self.add_players(players);
+            return self.enter(players, late, at);
         }
         let mut refused = None;
         let mut taken = false;
@@ -448,7 +466,11 @@ impl Tournament {
         }
     }
 
-    pub fn add_players(&mut self, mut players: Vec<Player>) -> Result<(), Error> {
+    pub fn add_players(&mut self, players: Vec<Player>) -> Result<(), Error> {
+        self.enter(players, numbers::Late::default(), "")
+    }
+
+    fn enter(&mut self, mut players: Vec<Player>, late: numbers::Late, at: &str) -> Result<(), Error> {
         for player in &mut players {
             player.name = player.name.trim().to_owned();
             if player.name.is_empty() {
@@ -458,34 +480,12 @@ impl Tournament {
         if self.started() && self.system == System::RoundRobin {
             return Err(Error::AlreadyStarted);
         }
-        let first = self.players.len() as u32 + 1;
-        self.players.append(&mut players);
         if self.started() {
-            for number in first..=self.players.len() as u32 {
-                self.enter_late(number);
-            }
-        } else {
-            self.rank_players();
+            return self.take_late(players, late, at);
         }
+        self.players.append(&mut players);
+        self.rank_players();
         Ok(())
-    }
-
-    /// Starting numbers (C.04.2 article 2.2). Only before the first pairing:
-    /// afterwards the rounds refer to the numbers.
-    fn rank_players(&mut self) {
-        let mut order: Vec<(usize, Player)> = std::mem::take(&mut self.players).into_iter().enumerate().collect();
-        order.sort_by(|(_, a), (_, b)| {
-            b.rating
-                .cmp(&a.rating)
-                .then_with(|| Player::title_place(&a.title).cmp(&Player::title_place(&b.title)))
-                .then_with(|| a.name.cmp(&b.name))
-        });
-        let mut to = vec![0; order.len()];
-        for (new, (old, _)) in (1..).zip(&order) {
-            to[*old] = new;
-        }
-        self.players = order.into_iter().map(|p| p.1).collect();
-        self.desk.renumber(&to);
     }
 
     /// Changes a player's details. Before the first round the list is sorted
@@ -517,6 +517,9 @@ impl Tournament {
         }
         self.player_mut(number)?;
         self.players.remove(number as usize - 1);
+        for player in &mut self.players {
+            player.manual_order = player.manual_order.map(|n| n - u32::from(n > number));
+        }
         let to: Vec<u32> = (1..=self.players.len() as u32 + 1)
             .map(|n| if n == number { 0 } else { n - u32::from(n > number) })
             .collect();
@@ -570,9 +573,16 @@ impl Tournament {
                 self.pairing_rules = PAIRING_RULES.to_owned();
             }
         }
+        let asked: Vec<_> = self.players.iter().map(|p| p.requested.clone()).collect();
+        self.bench_unseen();
         let round = match self.system {
             System::RoundRobin => self.round_robin_round(),
-            System::Swiss => self.pair_around_presets()?,
+            System::Swiss => {
+                let round = self.pair_around_presets();
+                // Not having checked in is asked again if this round is undone.
+                self.players.iter_mut().zip(asked).for_each(|(p, asked)| p.requested = asked);
+                round?
+            }
         };
         self.rounds.push(round);
         self.note_forbidding();

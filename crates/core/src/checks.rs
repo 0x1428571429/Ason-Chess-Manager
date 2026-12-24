@@ -11,8 +11,6 @@ use crate::{ByeType, Error, GameResult, System, Tournament};
 
 /// How many of the lowest players are looked at for the allocated bye.
 const LOWEST: usize = 5;
-/// Starting numbers stay as they are once this round is paired (C.04.2, 2.3).
-const NUMBERS_LOCKED: usize = 4;
 /// A backup older than this many minutes is mentioned.
 const BACKUP_MINUTES: u32 = 30;
 
@@ -83,7 +81,8 @@ impl Tournament {
             say("known_absence", Level::Info, last + 1, away.len(), away);
         }
 
-        let playing: Vec<u32> = all.clone().filter(|n| !absent.contains_key(n)).collect();
+        let unseen = |n: &u32| self.numbering.check_in && swiss && !self.players[*n as usize - 1].present;
+        let playing: Vec<u32> = all.clone().filter(|n| !absent.contains_key(n) && !unseen(n)).collect();
         if swiss && playing.len() % 2 == 1 {
             say("odd_players", Level::Info, last + 1, playing.len(), vec![]);
             let points: Vec<f64> = self.round_points().iter().map(|r| r.iter().sum()).collect();
@@ -109,8 +108,12 @@ impl Tournament {
         if swiss && !unrated.is_empty() {
             say("missing_rating_source", Level::Warn, last + 1, unrated.len(), unrated);
         }
-        if swiss && self.rounds.len() >= NUMBERS_LOCKED {
+        if swiss && self.numbers_locked() {
             say("tpn_locked", Level::Info, last, 0, vec![]);
+        }
+        let late: Vec<u32> = self.desk.log.iter().filter(|c| c.round == last + 1 && c.action == Action::LateEntry).flat_map(|c| c.players.clone()).collect();
+        if !late.is_empty() {
+            say("late_numbered", Level::Warn, last + 1, late.len(), late);
         }
         let alone = if swiss { self.without_opponent(&playing) } else { vec![] };
         if !alone.is_empty() {
