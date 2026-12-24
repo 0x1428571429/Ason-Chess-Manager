@@ -4,6 +4,7 @@ mod download;
 mod files;
 mod live;
 mod organize;
+mod team;
 mod pgn;
 mod printing;
 mod qr;
@@ -324,6 +325,8 @@ fn main() {
             delete_tournament,
             organize::organize,
             organize::organize_read,
+            team::team_change,
+            team::team_view,
             rounds::set_result,
             rounds::record_result,
             changes,

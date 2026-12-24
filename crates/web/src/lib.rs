@@ -47,6 +47,8 @@ enum Call {
     Organize { call: organize::Call },
     OrganizeRead { call: organize::Call },
     Save {},
+    TeamChange { index: usize, change: op_core::team::TeamChange },
+    TeamView { index: usize },
     Create { name: String, system: System, rounds: u32 },
     ImportTournament { text: String },
     PreviewTrf { text: String, points: Option<Points> },
@@ -209,6 +211,8 @@ fn run(call: Call, all: &mut Vec<Tournament>) -> Result<Value, Error> {
             let lists = if call.wants_lists() { Some(ratings::lists()?) } else { None };
             return organize::run(all, call, lists.as_ref().and_then(|l| l.as_ref()));
         }
+        Call::TeamChange { index, change } => at(all, index)?.change_teams(change)?,
+        Call::TeamView { index } => return Ok(json!(at(all, index)?.team_view()?)),
         Call::PairAgain { index } => at(all, index)?.pair_again()?,
         Call::DeleteLastRound { index } => {
             at(all, index)?.delete_last_round();

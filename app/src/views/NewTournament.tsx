@@ -40,6 +40,8 @@ export function NewTournament({ t, language, tournaments, onCreated, onClose, on
   const [busy, setBusy] = useState(false);
   const [players, setPlayers] = useState(true);
   const [results, setResults] = useState(false);
+  // Boards per match of a team event; 0 is an individual one.
+  const [boards, setBoards] = useState(0);
   const name = typed.trim() || chosen.name;
   const cards = (template: Template) => (template.card.language || materialsLanguage(language)) as Language;
   const art = (template: Template, title: string) => dataUrl(drawCard(template.card, described(template, title) as Tournament,
@@ -50,7 +52,11 @@ export function NewTournament({ t, language, tournaments, onCreated, onClose, on
     setBusy(true);
     try {
       const given = typed.trim() || choice.name;
-      if (choice.past === undefined) onCreated(await createFrom(choice.template, given, cards(choice.template)));
+      if (choice.past === undefined) {
+        let made = await createFrom(choice.template, given, cards(choice.template));
+        if (boards) made = await call('team_change', { index: made.length - 1, change: { enable: { boards } } });
+        onCreated(made);
+      }
       else {
         const made = await organize({ call: 'copy', index: choice.past, name: given, players, results: players && results });
         await change({ born: { index: made.length - 1 } });
@@ -108,6 +114,12 @@ export function NewTournament({ t, language, tournaments, onCreated, onClose, on
           : <FormPreview tournament={described(template, name)} form={template.form} language={cards(template)} title={t('previewForm')} />}
         <input aria-label={t('name')} placeholder={chosen.name} value={typed} onChange={(e) => setTyped(e.target.value)}
           onKeyDown={(e) => { if (e.key === 'Enter') void create(); }} />
+        {chosen.past === undefined && (
+          <div className="actions">
+            <label className="check"><input type="checkbox" checked={boards > 0} onChange={(e) => setBoards(e.target.checked ? 4 : 0)} />{t('tmEvent')}</label>
+            {boards > 0 && <label className="check">{t('tmBoards')}<input type="number" min={1} max={20} value={boards} onChange={(e) => setBoards(Math.min(20, Math.max(1, Number(e.target.value) || 1)))} /></label>}
+          </div>
+        )}
         {chosen.past !== undefined && (
           <div className="actions">
             <label className="check"><input type="checkbox" checked={players} onChange={(e) => setPlayers(e.target.checked)} />{t('copyPlayers')}</label>

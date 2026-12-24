@@ -121,6 +121,8 @@ export interface CategoryView {
 export type RoundState = 'notPaired' | 'draft' | 'reviewed' | 'published' | 'complete';
 
 export interface Tournament {
+  /** A team event (S15). */
+  teams?: import('./team').TeamEvent;
   categories?: Categories;
   /** What the shelf (S14) knows an event by and how it stands. */
   id?: string; archived?: boolean; trashed?: number | null; group?: string; format?: number;
