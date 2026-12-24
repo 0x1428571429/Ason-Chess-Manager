@@ -47,6 +47,17 @@ test('web app: keys bound in the app are kept from the browser, with nothing ope
   }
 });
 
+test('web app: opens without a network', async ({ page, context }) => {
+  await page.goto('/');
+  await page.evaluate(() => navigator.serviceWorker.ready.then(() => {}));
+  await context.setOffline(true);
+  await page.reload();
+  await page.getByRole('button', { name: /new tournament/i }).first().click();
+  await page.getByRole('textbox').first().fill('Offline Open');
+  await page.keyboard.press('Enter');
+  await expect(page.getByText('Offline Open').first()).toBeVisible();
+});
+
 test.describe('in Chinese', () => {
   test.use({ locale: 'zh-CN' });
 

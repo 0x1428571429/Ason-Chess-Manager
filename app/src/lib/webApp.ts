@@ -18,6 +18,9 @@ window.addEventListener('keydown', (event) => {
   if (!(typing && (action === 'undo' || action === 'redo'))) event.preventDefault();
 });
 
+// Keeps the app's files for when there is no network.
+if (import.meta.env.PROD) void navigator.serviceWorker?.register('./sw.js');
+
 // One tab writes. A second one would silently undo the first one's changes.
 const owner = screen ? Promise.resolve(false) : new Promise<boolean>((resolve) => {
   void navigator.locks.request('ason-chess-manager', { ifAvailable: true }, (lock) => {
