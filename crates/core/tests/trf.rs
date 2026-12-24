@@ -320,3 +320,38 @@ fn s05_t03_a_report_from_a_desktop_program_keeps_its_table_points_and_places() {
     let again = Tournament::from_trf(&t.trf_report(Version::Trf16, None).unwrap()).unwrap();
     assert_eq!(again.rounds, t.rounds);
 }
+
+/// Rounds a player has no entry in are written all the same.
+#[test]
+fn s05_a_late_entry_and_an_odd_round_robin_can_still_be_reported() {
+    let mut late = field(8, 5);
+    play(&mut late, 2, 13);
+    late.add_players(vec![Player { federation: "CHN".into(), ..Player::named("Sample, Late", Some(1500)) }]).unwrap();
+    play(&mut late, 1, 14);
+    let mut robin = Tournament::new("Ring", System::RoundRobin, 0);
+    robin.add_players((0..5).map(|i| Player::named(&format!("Sample, Ring{i}"), Some(1800 - i))).collect()).unwrap();
+    for round in 0..3 {
+        robin.pair_next_round().unwrap();
+        for board in 0..robin.rounds[round].boards.len() {
+            robin.set_result(round, board, Some(GameResult::Draw)).unwrap();
+        }
+    }
+    for t in [late, robin] {
+        assert_eq!(t.trf_check().mismatch, None);
+        for version in [Version::Trf16, Version::Trf26] {
+            assert!(t.trf_report(version, None).is_ok(), "{version:?} {}", t.name);
+        }
+    }
+}
+
+#[test]
+fn s05_an_event_saved_before_these_fields_still_loads() {
+    let mut t = field(4, 3);
+    t.info.city = "Shantou".into();
+    let mut saved: serde_json::Value = serde_json::from_str(&t.json().unwrap()).unwrap();
+    let info = saved["info"].as_object_mut().unwrap();
+    for key in ["arbiterFideId", "deputyArbiters", "roundDates"] {
+        assert!(info.remove(key).is_some(), "{key}");
+    }
+    assert_eq!(Tournament::from_json(&saved.to_string()).unwrap().info.city, "Shantou");
+}
