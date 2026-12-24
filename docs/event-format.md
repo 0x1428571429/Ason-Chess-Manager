@@ -136,6 +136,15 @@ asks the next computer. Its own code works for phones and for a further
 computer. All of this is within one local network: computers behind a home or
 venue router cannot be reached from the internet.
 
+The same help works without the Manager, as a small program of its own with
+nothing but Rust's standard library in it (`crates/relay`):
+
+    cargo build --release -p op-relay
+    target/release/op-relay 'chess://event/{id}?lan={address}'
+
+It keeps a copy in `relay/`, prints the code for phones, and runs until Ctrl-C.
+No ready-made download of it exists yet.
+
 ## Without the app
 
 Should the app be gone, these still receive events, each without the others:

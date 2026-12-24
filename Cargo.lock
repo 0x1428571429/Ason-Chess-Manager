@@ -2315,6 +2315,10 @@ dependencies = [
 ]
 
 [[package]]
+name = "op-relay"
+version = "0.1.0"
+
+[[package]]
 name = "op-upload"
 version = "0.1.0"
 dependencies = [
@@ -2347,6 +2351,7 @@ version = "0.1.0"
 dependencies = [
  "op-core",
  "op-publish",
+ "op-relay",
  "op-upload",
  "qrcode",
  "serde",

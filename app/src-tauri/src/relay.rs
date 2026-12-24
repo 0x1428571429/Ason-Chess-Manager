@@ -1,138 +1,34 @@
-//! Passes on an event that another computer on the local network publishes, so
-//! that phones still get it when that computer is gone. The files are handed
-//! out as they came: no key is needed, and none could be changed unnoticed.
+//! The Manager as a helping computer: `op-relay` follows the other one, and the
+//! Manager's own server hands the copy out.
 
 use std::{
-    fs,
-    io::{self, Read, Write},
-    net::{IpAddr, SocketAddr, TcpStream},
-    path::{Path, PathBuf},
-    sync::{
-        atomic::{AtomicBool, Ordering},
-        Arc, Mutex,
-    },
-    thread,
-    time::{Duration, Instant},
+    net::SocketAddr,
+    path::Path,
+    sync::{Arc, Mutex},
 };
 
-use op_publish::event::valid_id;
+use op_relay::{parse, Follow};
 use tauri::{Manager, State};
 
 use crate::{events, share};
 
-const EVERY: Duration = Duration::from_secs(2);
-const PATIENCE: Duration = Duration::from_secs(3);
-/// Far more than the largest event takes.
-const LARGEST: usize = 4 * 1024 * 1024;
-
-/// The event and the computer named by `chess://event/{id}?lan={address}`.
-/// Only addresses of a private network: a code must not make this computer
-/// call on others.
-fn parse(code: &str) -> Option<(String, SocketAddr)> {
-    let (id, address) = code.trim().strip_prefix("chess://event/")?.split_once("?lan=")?;
-    let address: SocketAddr = address.parse().ok()?;
-    let IpAddr::V4(ip) = address.ip() else { return None };
-    (valid_id(id) && (ip.is_private() || ip.is_link_local())).then(|| (id.to_owned(), address))
-}
-
-fn looks_sealed(file: &[u8]) -> bool {
-    file.starts_with(b"ASEV")
-}
-
-fn fetch(address: SocketAddr, id: &str) -> io::Result<Vec<u8>> {
-    let bad = || io::Error::from(io::ErrorKind::InvalidData);
-    let started = Instant::now();
-    let mut stream = TcpStream::connect_timeout(&address, PATIENCE)?;
-    stream.set_read_timeout(Some(PATIENCE))?;
-    stream.set_write_timeout(Some(PATIENCE))?;
-    write!(stream, "GET /v1/events/{id} HTTP/1.1\r\nHost: {address}\r\nConnection: close\r\n\r\n")?;
-    let mut reply = Vec::new();
-    let mut chunk = [0; 16 * 1024];
-    loop {
-        let read = stream.read(&mut chunk)?;
-        if read == 0 {
-            break;
-        }
-        reply.extend_from_slice(&chunk[..read]);
-        // One that sends a little at a time must not hold this up for ever.
-        if reply.len() > LARGEST || started.elapsed() > PATIENCE * 3 {
-            return Err(bad());
-        }
-    }
-    let end = reply.windows(4).position(|w| w == b"\r\n\r\n").ok_or_else(bad)? + 4;
-    let head = String::from_utf8_lossy(&reply[..end]).to_ascii_lowercase();
-    let length = head.lines().find_map(|l| l.strip_prefix("content-length:")?.trim().parse::<usize>().ok());
-    let file = reply.split_off(end);
-    if !head.starts_with("http/1.1 200") || length != Some(file.len()) || !looks_sealed(&file) {
-        return Err(bad());
-    }
-    Ok(file)
-}
-
-/// Whole or not at all, so that a power cut leaves the copy from before.
-fn keep(path: &Path, file: &[u8]) -> io::Result<()> {
-    if let Some(dir) = path.parent() {
-        fs::create_dir_all(dir)?;
-    }
-    let temporary = path.with_extension("tmp");
-    fs::write(&temporary, file)?;
-    fs::rename(temporary, path)
-}
-
 pub struct Relay {
     id: String,
     server: share::Server,
-    /// Whether the other computer answered the last time.
-    live: Arc<AtomicBool>,
-    stop: Arc<AtomicBool>,
+    follow: Follow,
 }
 
 impl Relay {
-    /// With the other computer gone, the copy kept here from before will do.
     fn start(id: String, from: SocketAddr, dir: &Path) -> Result<Self, String> {
-        let path: PathBuf = dir.join(format!("{id}.asonevent"));
-        let first = fetch(from, &id);
-        let live = Arc::new(AtomicBool::new(first.is_ok()));
-        let file = match first {
-            Ok(file) => {
-                keep(&path, &file).map_err(|e| e.to_string())?;
-                file
-            }
-            Err(_) => fs::read(&path).ok().filter(|f| looks_sealed(f)).ok_or("relayNoAnswer")?,
-        };
-        let held = Arc::new(Mutex::new(Arc::new(file)));
-        let (served, ours) = (held.clone(), id.clone());
-        let events: Arc<share::Events> = Arc::new(move |asked| (asked == ours).then(|| served.lock().ok().map(|f| f.clone())).flatten());
+        let follow = Follow::start(&id, from, dir).map_err(|e| e.to_string())?.ok_or("relayNoAnswer")?;
+        let (held, ours) = (follow.file(), id.clone());
+        let events: Arc<share::Events> = Arc::new(move |asked| (asked == ours).then(|| held.lock().ok().map(|f| f.clone())).flatten());
         let server = share::Server::start(Arc::new(|| None), None, Some(events)).map_err(|e| e.to_string())?;
-
-        let stop = Arc::new(AtomicBool::new(false));
-        let (answered, stopped, asked) = (live.clone(), stop.clone(), id.clone());
-        thread::spawn(move || loop {
-            thread::sleep(EVERY);
-            if stopped.load(Ordering::SeqCst) {
-                break;
-            }
-            let found = fetch(from, &asked);
-            answered.store(found.is_ok(), Ordering::SeqCst);
-            let Ok(file) = found else { continue };
-            let Ok(mut held) = held.lock() else { break };
-            if **held != file {
-                // Phones get it even if the disk is full.
-                let _ = keep(&path, &file);
-                *held = Arc::new(file);
-            }
-        });
-        Ok(Relay { id, server, live, stop })
+        Ok(Relay { id, server, follow })
     }
 
     fn state(&self) -> Relayed {
-        Relayed { code: events::code(&self.id, &self.server.url), live: self.live.load(Ordering::SeqCst) }
-    }
-}
-
-impl Drop for Relay {
-    fn drop(&mut self) {
-        self.stop.store(true, Ordering::SeqCst);
+        Relayed { code: events::code(&self.id, &self.server.url), live: self.follow.live() }
     }
 }
 
@@ -167,7 +63,15 @@ pub fn relay(relaying: State<Relaying>) -> Result<Option<Relayed>, String> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::net::{Ipv4Addr, TcpListener};
+    use op_relay::fetch;
+    use std::{
+        fs,
+        io::{Read, Write},
+        net::{Ipv4Addr, TcpListener},
+        path::PathBuf,
+        thread,
+        time::{Duration, Instant},
+    };
 
     const ID: &str = "abcdefghjkmnpqrs";
 
