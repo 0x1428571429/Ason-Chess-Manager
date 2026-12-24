@@ -187,7 +187,7 @@ fn words() -> BTreeMap<String, String> {
         ("prize.overall", "总排名"), ("prize.female", "女子"), ("prize.place", "{category}第 {place}"), ("prize.places", "{category}第 {from}–{to}"),
         ("prize.final", "第 {n} 轮后（最终）"), ("prize.provisional", "第 {n} 轮后（预计）"), ("prize.noSplit", "不均分"), ("prize.mode", "分配方式：{mode}"),
         ("prize.excluded", "不参与"), ("prize.vacant", "空缺"), ("prize.remainder", "取整差额 {amount} {currency}"), ("prize.yuan", "元"),
-        ("prize.unawarded", "{name} {points} 分，{tie} {value}，低于{winner}的 {other}"), ("tie.BH", "Buchholz"),
+        ("prize.unawarded", "{name} {points} 分，{tie} {value}，低于{winner}的 {other}"), ("prize.buchholz", "Buchholz"),
         ("prize.missingBirth", "{n} 人没有出生年，未参加年龄组奖项"), ("empty.prizes", "还没有设置奖金。"),
     ].iter().map(|(k, v)| (k.to_string(), v.to_string())).collect()
 }
@@ -265,16 +265,36 @@ fn s12_n02_the_line_under_the_list_says_which_tie_break_and_by_how_much() {
     let all = allocate(&table(SplitMode::NoSplit, overall(&[100.0])), &rows, &players(2), YEAR);
     assert_eq!(all.unawarded.len(), 1);
     assert_eq!((all.unawarded[0].player, all.unawarded[0].winner, all.unawarded[0].tie), (2, 1, Some(0)));
-    // As printed, from a real event.
-    let mut t = fx02();
-    let standings = t.standings();
-    let i = (0..standings.len() - 1).find(|&i| standings[i].points == standings[i + 1].points && standings[i].values[0] > standings[i + 1].values[0]).unwrap();
-    let (first, next) = (&standings[i], &standings[i + 1]);
+    // As printed: an event where two on 5 points have exactly those values.
+    let (mut t, first, next) = (1..5000).find_map(level_at_five).expect("such an event");
     t.players[first.number as usize - 1].name = "王五".into();
     t.players[next.number as usize - 1].name = "李四".into();
-    t.set_prizes(table(SplitMode::NoSplit, overall(&vec![100.0; i + 1])), &[]);
-    let line = format!("李四 {} 分，Buchholz {:.1}，低于王五的 {:.1}", next.points, next.values[0], first.values[0]);
-    assert!(report(&t, List::PrizeList).notes.contains(&line), "{line}");
+    t.set_prizes(table(SplitMode::NoSplit, overall(&vec![100.0; first.rank as usize])), &[]);
+    let line = "李四 5 分，Buchholz 28.5，低于王五的 29.0".to_owned();
+    let notes = report(&t, List::PrizeList).notes;
+    assert!(notes.contains(&line), "{notes:?}");
+}
+
+/// Seven rounds of results drawn from a seed, if two neighbours on 5 points
+/// have Buchholz 29 and 28.5.
+fn level_at_five(seed: u64) -> Option<(Tournament, Standing, Standing)> {
+    let mut t = Tournament::new("Harbour Open", System::Swiss, 7);
+    t.add_players(players(40)).unwrap();
+    let mut r = seed;
+    for round in 0..7 {
+        t.pair_next_round().unwrap();
+        for board in 0..t.rounds[round].boards.len() {
+            r = (r * 1_103_515_245 + 12_345) % (1 << 31);
+            let result = [GameResult::WhiteWins, GameResult::Draw, GameResult::BlackWins][(r >> 16) as usize % 3];
+            t.set_result(round, board, Some(result)).unwrap();
+        }
+    }
+    t.set_tie_breaks(vec![TieBreakSpec::new(Code::BH)]);
+    let rows = t.standings();
+    let pair = rows.windows(2).find(|w| w[0].points == 5.0 && w[1].points == 5.0 && w[0].values[0] == 29.0 && w[1].values[0] == 28.5)?;
+    let copy = |s: &Standing| Standing { rank: s.rank, number: s.number, points: s.points, values: s.values.clone(), tied: s.tied };
+    let (first, next) = (copy(&pair[0]), copy(&pair[1]));
+    Some((t, first, next))
 }
 
 #[test]

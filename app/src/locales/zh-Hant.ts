@@ -341,6 +341,7 @@ export const zhHant: Record<Key, string> = {
   prizeDeriveOwn: "本名次獎金 {amount} 的 {n}% = {own}",
   prizeDeriveRest: "獎金池 {pool} 的 {n}% 由 {players} 人平分 = {each}",
   prizeDeriveShare: "按 {unit} 向下取整：{amount}",
+  prizeBuchholz: "Buchholz",
   prizeUnawarded: "{name} {points} 分，{tie} {value}，低於{winner}的 {other}",
   prizeUnawardedOther: "{name} {points} 分，{tie} {value}，{winner}的是 {other}",
   prizeUnawardedLevel: "{name} {points} 分，與{winner}破同分相同，名次由抽籤或裁判決定",

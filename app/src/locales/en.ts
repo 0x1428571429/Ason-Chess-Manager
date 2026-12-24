@@ -339,6 +339,7 @@ export const en = {
   prizeDeriveOwn: "{n}% of this place’s {amount} = {own}",
   prizeDeriveRest: "{n}% of the pool {pool} shared by {players} = {each}",
   prizeDeriveShare: "Rounded down to {unit}: {amount}",
+  prizeBuchholz: "Buchholz",
   prizeUnawarded: "{name}: {points} points, {tie} {value}, below {winner}’s {other}",
   prizeUnawardedOther: "{name}: {points} points, {tie} {value}; {winner} has {other}",
   prizeUnawardedLevel: "{name}: {points} points, level with {winner} on every tie-break; placed by lot or by the arbiter",

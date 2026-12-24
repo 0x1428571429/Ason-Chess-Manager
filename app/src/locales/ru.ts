@@ -341,6 +341,7 @@ export const ru: Record<Key, string> = {
   prizeDeriveOwn: "{n}% от приза за место {amount} = {own}",
   prizeDeriveRest: "{n}% фонда {pool} на {players} = {each}",
   prizeDeriveShare: "Округлено вниз до {unit}: {amount}",
+  prizeBuchholz: "Бухгольц",
   prizeUnawarded: "{name}: очки {points}, {tie} {value}, меньше, чем {other} у {winner}",
   prizeUnawardedOther: "{name}: очки {points}, {tie} {value}; у {winner} — {other}",
   prizeUnawardedLevel: "{name}: очки {points}, все доп. показатели равны с {winner}; жребий или судья",

@@ -341,6 +341,7 @@ export const ar: Record<Key, string> = {
   prizeDeriveOwn: "{n}% من جائزة هذا المركز {amount} = {own}",
   prizeDeriveRest: "{n}% من الصندوق {pool} على {players} = {each}",
   prizeDeriveShare: "مقربًا إلى الأدنى بمقدار {unit}: {amount}",
+  prizeBuchholz: "بوخهولز",
   prizeUnawarded: "{name}: النقاط {points}، {tie} {value}، أقل من {other} لدى {winner}",
   prizeUnawardedOther: "{name}: النقاط {points}، {tie} {value}؛ ولدى {winner} {other}",
   prizeUnawardedLevel: "{name}: النقاط {points}، متساوٍ مع {winner} في كل معايير كسر التعادل؛ بالقرعة أو بقرار الحكم",

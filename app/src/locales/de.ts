@@ -341,6 +341,7 @@ export const de: Record<Key, string> = {
   prizeDeriveOwn: "{n}% der {amount} dieses Platzes = {own}",
   prizeDeriveRest: "{n}% des Topfs {pool}, geteilt durch {players} = {each}",
   prizeDeriveShare: "Auf {unit} abgerundet: {amount}",
+  prizeBuchholz: "Buchholz",
   prizeUnawarded: "{name}: {points} Punkte, {tie} {value}, weniger als {winner} mit {other}",
   prizeUnawardedOther: "{name}: {points} Punkte, {tie} {value}; {winner} hat {other}",
   prizeUnawardedLevel: "{name}: {points} Punkte, in jeder Feinwertung gleich mit {winner}; Los oder Schiedsrichter",

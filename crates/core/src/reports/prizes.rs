@@ -6,6 +6,7 @@ use super::lists::Context;
 use super::{Cell, Table};
 use crate::prizes::{categories, place_cash, Allocation, Award, SplitMode, Unawarded, OVERALL};
 use crate::standings::Standing;
+use crate::Code;
 
 struct Sheet<'c, 'a> {
     c: &'c Context<'a>,
@@ -147,7 +148,11 @@ impl Sheet<'_, '_> {
         let mut words = vec![("name", self.name(u.player)), ("points", Cell::Number(mine.points).show()), ("winner", self.name(u.winner))];
         let ties = self.c.t.tie_break_list();
         let Some((i, spec)) = u.tie.and_then(|i| Some((i, ties.get(i)?))) else { return self.fill("prize.unawardedLevel", &words) };
-        let mut tie = self.word(&format!("tie.{:?}", spec.code));
+        // Buchholz by its own name, as the players say it (S12-N02).
+        let mut tie = match spec.code {
+            Code::BH => self.word("prize.buchholz"),
+            code => self.word(&format!("tie.{code:?}")),
+        };
         if spec.label().contains('-') {
             tie = format!("{tie} {}", self.word(&format!("modifier.{:?}", spec.modifier)));
         }

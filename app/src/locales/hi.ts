@@ -341,6 +341,7 @@ export const hi: Record<Key, string> = {
   prizeDeriveOwn: "इस स्थान के {amount} का {n}% = {own}",
   prizeDeriveRest: "कोष {pool} का {n}%, {players} में बराबर = {each}",
   prizeDeriveShare: "{unit} तक नीचे पूर्णांकित: {amount}",
+  prizeBuchholz: "बुखहोल्ज़",
   prizeUnawarded: "{name}: {points} अंक, {tie} {value}, {winner} के {other} से कम",
   prizeUnawardedOther: "{name}: {points} अंक, {tie} {value}; {winner} का {other}",
   prizeUnawardedLevel: "{name}: {points} अंक, हर टाई-ब्रेक में {winner} के बराबर; लॉटरी या निर्णायक",
