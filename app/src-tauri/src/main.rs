@@ -8,6 +8,8 @@ mod store;
 use std::{fs, path::Path};
 
 use op_core::{Detail, Ranking, Scoring, Standing, Card, Form, View, ByeRules, ByeType, Repair, Check, Error, GameResult, Info, Player, System, TieBreakSpec, Tournament};
+use op_core::trf::{self, Points};
+use op_core::{file_name, TrfCheck};
 use store::Store;
 use tauri::{Manager, State, WebviewUrl, WebviewWindowBuilder};
 
@@ -61,6 +63,40 @@ fn import_tournament(store: State<Store>, text: String) -> Reply {
     store.change(|all| {
         let json = text.trim_start_matches('\u{feff}').trim_start().starts_with('{');
         all.push(if json { Tournament::from_json(&text)? } else { Tournament::from_trf(&text)? });
+        Ok(())
+    })
+}
+
+#[tauri::command(async)]
+fn preview_trf(text: String, points: Option<Points>) -> serde_json::Value {
+    match trf::preview(&text, points) {
+        Ok(preview) => serde_json::json!({ "preview": preview }),
+        Err(error) => serde_json::json!({ "error": error }),
+    }
+}
+
+#[tauri::command(async)]
+fn import_trf(store: State<Store>, text: String, points: Option<Points>) -> Reply {
+    store.change(|all| {
+        all.push(trf::read(&text, points).map_err(|_| Error::BadFile)?.tournament);
+        Ok(())
+    })
+}
+
+#[tauri::command(async)]
+fn import_trf_players(store: State<Store>, index: usize, text: String) -> Reply {
+    store.edit(index, |t| t.add_trf_players(&text))
+}
+
+#[tauri::command(async)]
+fn trf_check(store: State<Store>, index: usize) -> Result<TrfCheck, String> {
+    store.read(index, |t| t.trf_check())
+}
+
+#[tauri::command(async)]
+fn generate_latin(store: State<Store>, index: usize) -> Reply {
+    store.edit(index, |t| {
+        t.generate_latin();
         Ok(())
     })
 }
@@ -289,8 +325,9 @@ fn save_card(app: tauri::AppHandle, name: String, extension: String, bytes: Vec<
 fn download(app: &tauri::AppHandle, name: &str, extension: &str, bytes: &[u8]) -> Result<String, String> {
     let safe: String = name.chars().map(|c| if c.is_alphanumeric() || " -_".contains(c) { c } else { '_' }).collect();
     let dir = app.path().download_dir().map_err(|e| e.to_string())?;
+    // Endings such as "_TRF16.txt" follow the name without a dot.
     let path = (1..1000)
-        .map(|n| dir.join(if n == 1 { format!("{safe}.{extension}") } else { format!("{safe} {n}.{extension}") }))
+        .map(|n| dir.join(file_name(&if n == 1 { safe.clone() } else { format!("{safe} {n}") }, extension)))
         .find(|p| !Path::exists(p))
         .ok_or_else(|| "file".to_owned())?;
     fs::write(&path, bytes).map_err(|e| e.to_string())?;
@@ -379,6 +416,11 @@ fn main() {
             redo,
             set_form,
             save_card,
+            preview_trf,
+            import_trf,
+            import_trf_players,
+            trf_check,
+            generate_latin,
             bench_absent,
             create,
             import_tournament,

@@ -10,18 +10,25 @@ pub mod exchange;
 mod byes;
 mod form;
 mod history;
+mod pinyin;
 mod split;
 mod publish;
 pub mod ratings;
 pub mod standings;
+pub mod trf;
 mod view;
 pub use byes::{ByeRules, Entry, Exception, Repair, Score, Source};
-pub use publish::RESULTS_PAGE;
+pub use publish::{file_name, RESULTS_PAGE};
+pub use pinyin::latin_name;
+pub use trf::{TrfCheck, TrfError};
 pub use history::History;
 pub use split::{split, SplitBy};
 pub use form::{Card, Form, Need, Question, FIELDS};
 
 pub use op_pairing::ByeKind;
+
+/// The Swiss rules a newly started event is paired by, as TRF record 192 names them.
+pub const PAIRING_RULES: &str = "FIDE_DUTCH_2026";
 pub use standings::{Code, Detail, Lots, Modifier, Ranking, Scoring, Standing, TieBreakSpec, MAX_TIE_BREAKS};
 pub use view::{views, View};
 
@@ -89,6 +96,10 @@ pub enum ByeType {
 #[serde(default, rename_all = "camelCase")]
 pub struct Player {
     pub name: String,
+    /// The name in Latin letters ("Surname, Given"), for reports, when `name`
+    /// is written otherwise.
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub latin_name: String,
     pub rating: Option<u32>,
     pub fide_id: Option<u64>,
     pub title: String,
@@ -205,6 +216,11 @@ pub struct Info {
     pub time_control: String,
     /// What can be won, in the organizer’s own words.
     pub prizes: String,
+    pub arbiter_fide_id: String,
+    /// One per line, name and FIDE ID.
+    pub deputy_arbiters: String,
+    /// The day of each round, separated by commas.
+    pub round_dates: String,
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
@@ -245,6 +261,9 @@ pub struct Tournament {
     pub rate_special: bool,
     /// Called off: kept and readable, but nothing new is paired or registered.
     pub cancelled: bool,
+    /// The rules the event was started under; empty before round 1.
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub pairing_rules: String,
 }
 
 /// One line of the arbiter's pairing checklist.
@@ -281,6 +300,10 @@ pub enum Error {
     Full,
     /// The tournament was called off.
     Cancelled,
+    /// A report takes Latin letters and a name has none.
+    NotLatin,
+    /// The report does not read back as the event is.
+    ReportMismatch,
     /// One group is larger than the engine can pair.
     TooManyPlayers,
     /// The list does not cut into two or more groups of at least two.
@@ -491,6 +514,9 @@ impl Tournament {
         }
         if self.rounds.is_empty() {
             self.accelerated_group = self.players.len().div_ceil(4) as u32 * 2;
+            if self.system == System::Swiss {
+                self.pairing_rules = PAIRING_RULES.to_owned();
+            }
         }
         let round = match self.system {
             System::RoundRobin => self.round_robin_round(),
@@ -579,26 +605,45 @@ impl Tournament {
         (0..self.players.len()).map(|i| if i < group { points.clone() } else { Vec::new() }).collect()
     }
 
+    /// What the engine is told besides the games played.
+    fn constraints(&self, absent: Vec<(u32, ByeKind)>) -> Constraints {
+        let mut clubs: BTreeMap<&str, Vec<u32>> = BTreeMap::new();
+        if self.protect_club {
+            for (player, number) in self.players.iter().zip(1..) {
+                if !player.club.is_empty() {
+                    clubs.entry(player.club.as_str()).or_default().push(number);
+                }
+            }
+        }
+        Constraints {
+            absent,
+            forbidden: clubs.into_values().collect(),
+            acceleration: self.acceleration(self.rounds.len() as u32 + 1),
+            points: self.scoring.pairing(),
+        }
+    }
+
+    /// What the engine was given for the next round and what it answered, for
+    /// whoever has to find out why. Players are numbers only.
+    pub fn diagnostics(&self) -> String {
+        let absent = (1..=self.players.len() as u32).filter_map(|n| self.absence(n)).map(|b| (b.player, self.bye_kind(b.kind))).collect();
+        let constraints = self.constraints(absent);
+        let history = self.histories();
+        let first = if self.black_first { Color::Black } else { Color::White };
+        let answer = match op_pairing::pair_next(&history, &constraints, self.rounds_planned, first) {
+            Ok(pairs) => format!("{} boards", pairs.len()),
+            Err(error) => format!("{error:?}").replace(['\r', '\n'], " "),
+        };
+        format!("{}### engine: {answer}\n", op_pairing::report(&history, &constraints, self.rounds_planned, first))
+    }
+
     fn swiss_round(&self) -> Result<Round, Error> {
         let numbers = 1..=self.players.len() as u32;
         let absent: Vec<Bye> = numbers.clone().filter_map(|n| self.absence(n)).collect();
         if self.players.len() - absent.len() < 2 {
             return Err(Error::TooFewPlayers);
         }
-        let mut clubs: BTreeMap<&str, Vec<u32>> = BTreeMap::new();
-        if self.protect_club {
-            for (player, number) in self.players.iter().zip(numbers.clone()) {
-                if !player.club.is_empty() {
-                    clubs.entry(player.club.as_str()).or_default().push(number);
-                }
-            }
-        }
-        let constraints = Constraints {
-            absent: absent.iter().map(|b| (b.player, self.bye_kind(b.kind))).collect(),
-            forbidden: clubs.into_values().collect(),
-            acceleration: self.acceleration(self.rounds.len() as u32 + 1),
-            points: self.scoring.pairing(),
-        };
+        let constraints = self.constraints(absent.iter().map(|b| (b.player, self.bye_kind(b.kind))).collect());
         let history = self.histories();
         let first = if self.black_first { Color::Black } else { Color::White };
         let pairs = op_pairing::pair_next(&history, &constraints, self.rounds_planned, first)

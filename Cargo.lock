@@ -2025,6 +2025,9 @@ dependencies = [
 name = "open-pairing-engine"
 version = "0.4.1"
 source = "git+https://github.com/0x1428571429/open-pairing-engine?tag=v0.4.1#a18e5bcffb0fb1be0acfaa66e962a181773c3081"
+dependencies = [
+ "cc",
+]
 
 [[package]]
 name = "option-ext"
