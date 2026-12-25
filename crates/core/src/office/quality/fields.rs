@@ -24,9 +24,12 @@ pub fn title_code(text: &str) -> Option<&'static str> {
     TITLES.iter().copied().find(|t| t.eq_ignore_ascii_case(text.trim()))
 }
 
-/// Only a FIDE title is stored as one; anything else is a national category (S34 T-Q-16).
+/// Only a FIDE title is stored as one; anything else is a national category
+/// (S34 T-Q-16). Whatever the numbering ranks, the TRF codes too, and the Arena
+/// titles stay where they are.
 pub(crate) fn category_from_title(p: &mut crate::Player) {
-    if p.title.trim().is_empty() || title_code(&p.title).is_some() {
+    let arena = ["AGM", "AIM", "AFM", "ACM"].iter().any(|t| t.eq_ignore_ascii_case(p.title.trim()));
+    if p.title.trim().is_empty() || arena || title_code(&p.title).is_some() || crate::Player::title_place(&p.title) < 8 {
         return;
     }
     let other = std::mem::take(&mut p.title);

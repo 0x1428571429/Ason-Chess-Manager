@@ -182,3 +182,15 @@ test('S34 T-Q-16 an imported national category is not kept as a title', async ()
   b.change('organize', { call: { call: 'import', index: 0, bytes: Array.from(new TextEncoder().encode('name,title\nTesta Ana,3N\nTestb Bo,FM\n')), options: { fill: false, year: 2026, choices: {} } } });
   expect(b.all[0]!.players.map((p) => [p.name, p.title, p.level ?? '']).sort()).toEqual([['Testa Ana', '', '3N'], ['Testb Bo', 'FM', '']]);
 });
+
+test('S34 T-Q-16 a pasted national category is not kept as a title either', async () => {
+  const b = await played(0, 0);
+  b.change('add_players', { index: 0, players: [], text: 'name,title\nTesta Ana,KMS\nTestb Bo,wg\nTestc Cy,AGM' });
+  expect(b.all[0]!.players.map((p) => [p.name, p.title, p.level ?? '']).sort()).toEqual([['Testa Ana', '', 'KMS'], ['Testb Bo', 'wg', ''], ['Testc Cy', 'AGM', '']]);
+});
+
+test('S34 T-Q-16 an imported title in its report spelling stays a title', async () => {
+  const b = await played(0, 0);
+  b.change('organize', { call: { call: 'import', index: 0, bytes: Array.from(new TextEncoder().encode('name,title\nTesta Ana,g\nTestb Bo,WM\n')), options: { fill: false, year: 2026, choices: {} } } });
+  expect(b.all[0]!.players.map((p) => [p.name, p.title, p.level ?? '']).sort()).toEqual([['Testa Ana', 'g', ''], ['Testb Bo', 'WM', '']]);
+});

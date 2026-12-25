@@ -113,6 +113,10 @@ impl Tournament {
 
     fn enter(&mut self, mut players: Vec<Player>, late: numbers::Late, at: &str) -> Result<(), Error> {
         for player in &mut players {
+            // A pasted national category is no title (S34 T-Q-16).
+            if self.discipline == crate::Discipline::default() {
+                crate::office::quality::fields::category_from_title(player);
+            }
             player.name = player.name.trim().to_owned();
             if player.name.is_empty() {
                 return Err(Error::EmptyName);

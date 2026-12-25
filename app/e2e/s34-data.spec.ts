@@ -102,6 +102,17 @@ test('S34 T-Q-P45-N invisible characters are said to be removed, with a way back
   await expect(page.locator('.quality-saved').getByRole('button', { name: zh.qcUndo })).toBeVisible();
 });
 
+test('S34 4.4 two saves with the same thing within ten seconds are one note', async ({ page }) => {
+  await seeded(page, () => {}, 0);
+  await tab(page, '棋手');
+  for (const name of ['Testz\u200B, Ana', 'Testy\u200B, Bo']) {
+    await page.locator('.paste textarea').fill(name);
+    await page.locator('.paste').getByRole('button', { name: '添加', exact: true }).click();
+    await expect(page.locator('table')).toContainText(name.replace('\u200B', ''));
+  }
+  await expect(page.locator('.quality-saved')).toContainText(fill(zh.qcP45, 2));
+});
+
 test('S34 T-Q-P46-N a report before every result is in says how far it reaches', async ({ page }) => {
   await seeded(page, (t) => { t.rounds[1]!.boards[0]!.result = null; }, 2);
   await page.getByRole('button', { name: '报告', exact: true }).click();

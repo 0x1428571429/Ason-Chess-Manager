@@ -198,7 +198,7 @@ impl Player {
 
     /// Place of the title in FIDE C.04.2 article 2.2.2, the lowest first.
     /// Arena and national titles count as none. The one- and two-letter codes are those of TRF reports.
-    fn title_place(title: &str) -> u8 {
+    pub(crate) fn title_place(title: &str) -> u8 {
         match title.trim().to_ascii_uppercase().as_str() {
             "GM" | "G" => 0,
             "IM" | "M" => 1,
