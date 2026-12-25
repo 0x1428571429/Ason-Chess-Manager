@@ -2,6 +2,7 @@
 //! archive and the recycle bin. No file access: what is to be kept is handed to
 //! the desktop or the browser as lines to append and copies to put away.
 
+pub mod oplog;
 use serde::{Deserialize, Serialize};
 
 use crate::{history::key, Delta, Error, History, Item, Step, Tournament};
@@ -32,6 +33,8 @@ enum Line {
     Label { seq: u64, name: String },
     /// What was noted of an event up to here was the making of it.
     Born { id: String, seq: u64 },
+    /// An entry of the operation log (S31).
+    Op(oplog::Entry),
 }
 
 /// What is waiting to be written.
@@ -51,6 +54,7 @@ pub struct Out {
 pub struct Shelf {
     pub history: History,
     pub snapshots: Vec<Meta>,
+    ops: Vec<oplog::Entry>,
     out: Out,
     /// Part of the journal could not be read; the snapshots still can.
     pub damaged: bool,
@@ -84,6 +88,8 @@ impl Shelf {
                 Ok(Line::Born { id, seq }) => {
                     self.history.born.insert(id, seq);
                 }
+                Ok(Line::Op(entry)) if self.ops.last().is_some_and(|last| last.seq >= entry.seq) => {}
+                Ok(Line::Op(entry)) => self.ops.push(entry),
                 Err(_) => self.damaged |= step,
             }
         }
@@ -210,8 +216,9 @@ impl Shelf {
                 self.take(old, Why::BeforePublish);
             }
         }
-        if self.history.record_as(before, after, said).is_some() {
+        if self.history.record_as(before.clone(), after, said).is_some() {
             self.noted();
+            self.log_step(&before, after);
         }
     }
 
@@ -229,9 +236,11 @@ impl Shelf {
     }
 
     pub fn undo(&mut self, all: &mut Vec<Tournament>) -> bool {
+        let step = self.history.step(self.history.head).cloned();
         let moved = self.history.undo(all);
         if moved {
             self.moved();
+            self.log_moved(step, "undo");
         }
         moved
     }
@@ -240,6 +249,7 @@ impl Shelf {
         let moved = self.history.redo(all);
         if moved {
             self.moved();
+            self.log_moved(self.history.step(self.history.head).cloned(), "redo");
         }
         moved
     }
