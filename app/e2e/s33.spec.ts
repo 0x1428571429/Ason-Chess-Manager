@@ -3,6 +3,7 @@
 import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
 import type { Tournament } from '../src/lib/api';
+import { zh } from '../src/locales/zh';
 import { open } from './event';
 import { at, fx, json, openFx } from './fx';
 
@@ -33,6 +34,7 @@ test('S33 T-C-118 xiangqi speaks of first and second', async ({ page }) => {
   await openFx(page, at(1));
   await tab(page, '设置');
   await page.getByLabel('棋种').selectOption('xiangqi');
+  await expect(page.getByText(zh.gameRulesPending)).toBeVisible();
   await tab(page, '对阵');
   await expect(page.getByRole('columnheader', { name: '先手' }).first()).toBeVisible();
   await expect(page.getByRole('columnheader', { name: '白方' })).toHaveCount(0);
