@@ -99,6 +99,5 @@ export const ar: Record<Key, string> = {
   rpOne_: "خصوم من اتحاد واحد: {n}، بحد أقصى {m}",
   rpTitled_: "خصوم أصحاب ألقاب: {n}، المطلوب {m}",
   rpLevel_: "خصوم بمستوى اللقب: {n}، المطلوب {m}",
-  rpUnrated_: "خصوم غير مصنفين: {n}، بحد أقصى {m}",
   rpPrint: "طباعة",
 };

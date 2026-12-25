@@ -99,6 +99,5 @@ export const es: Record<Key, string> = {
   rpOne_: "Rivales de una misma federación: {n}, máximo {m}",
   rpTitled_: "Rivales titulados: {n}, exige {m}",
   rpLevel_: "Rivales del nivel del título: {n}, exige {m}",
-  rpUnrated_: "Rivales sin rating: {n}, máximo {m}",
   rpPrint: "Imprimir",
 };

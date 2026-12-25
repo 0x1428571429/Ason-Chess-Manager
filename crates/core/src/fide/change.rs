@@ -54,10 +54,13 @@ fn rated_points(result: GameResult) -> Option<(f64, f64)> {
 }
 
 impl Tournament {
-    /// The rating points a game at `own` against `other` brings, with the
-    /// difference counted as at most 400, and the expected score.
+    /// The rating points a game at `own` against `other` brings and the expected
+    /// score. Below 2650 the difference is counted as at most 400.
     fn one_change(own: u32, other: u32, score: f64, k: u32) -> (f64, f64) {
-        let difference = (i64::from(own) - i64::from(other)).clamp(-RULES.cap, RULES.cap);
+        let mut difference = i64::from(own) - i64::from(other);
+        if own < RULES.cap_below {
+            difference = difference.clamp(-RULES.cap, RULES.cap);
+        }
         let expected = probability(difference);
         let hundredths = i64::from(k) * ((score * 100.0).round() as i64 - expected);
         (hundredths as f64 / 100.0, expected as f64 / 100.0)

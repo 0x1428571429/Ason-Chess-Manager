@@ -99,6 +99,5 @@ export const zhHant: Record<Key, string> = {
   rpOne_: "同一協會對手：{n}，上限 {m}",
   rpTitled_: "稱號對手：{n}，要求 {m}",
   rpLevel_: "同級稱號對手：{n}，要求 {m}",
-  rpUnrated_: "未定級對手：{n}，上限 {m}",
   rpPrint: "列印",
 };

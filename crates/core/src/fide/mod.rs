@@ -20,6 +20,8 @@ pub struct Rules {
     /// The year of the regulations these values are from.
     pub version: u32,
     pub cap: i64,
+    /// Only for players rated below this is a difference held to `cap` (B.02 8.3.1).
+    pub cap_below: u32,
     pub min_games: usize,
     pub min_score_percent: usize,
     pub foreign_federations: usize,
@@ -29,7 +31,6 @@ pub struct Rules {
     pub titled_min: [usize; 2],
     pub level_min: [usize; 2],
     pub level_count: usize,
-    pub unrated_max: usize,
     pub unrated_counts: u32,
     pub norms: Vec<Threshold>,
 }

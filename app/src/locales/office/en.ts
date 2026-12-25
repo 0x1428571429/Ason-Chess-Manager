@@ -98,7 +98,6 @@ export const en = {
   rpOne_: "Opponents of one federation: {n}, at most {m}",
   rpTitled_: "Titled opponents: {n}, needs {m}",
   rpLevel_: "Opponents of the title’s level: {n}, needs {m}",
-  rpUnrated_: "Unrated opponents: {n}, at most {m}",
   rpPrint: "Print",
 };
 

@@ -13,7 +13,7 @@ use crate::Tournament;
 #[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct Missed {
     /// games, score, performance, average, foreign, ownFederation,
-    /// oneFederation, titled, level or unrated.
+    /// oneFederation, titled or level.
     pub item: &'static str,
     pub actual: u32,
     pub required: u32,
@@ -91,7 +91,6 @@ fn check(threshold: &Threshold, own: &str, faced: &[Faced], score: f64, left: u3
     let largest = feds.values().copied().max().unwrap_or(0);
     let titled = faced.iter().filter(|f| matches!(f.title.as_str(), "GM" | "IM" | "FM" | "WGM" | "WIM" | "WFM")).count();
     let level = faced.iter().filter(|f| threshold.level.contains(&f.title)).count();
-    let unrated = faced.iter().filter(|f| f.rating.is_none()).count();
     let share = |[top, bottom]: [usize; 2]| (games * top).div_ceil(bottom);
     let under = |[top, bottom]: [usize; 2]| games * top / bottom;
 
@@ -114,7 +113,6 @@ fn check(threshold: &Threshold, own: &str, faced: &[Faced], score: f64, left: u3
     for (item, actual, most) in [
         ("ownFederation", ours, under(RULES.own_federation_max)),
         ("oneFederation", largest, under(RULES.one_federation_max)),
-        ("unrated", unrated, RULES.unrated_max),
     ] {
         if actual > most {
             missed.push(Missed { item, actual: actual as u32, required: most as u32 });

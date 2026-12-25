@@ -99,6 +99,5 @@ export const de: Record<Key, string> = {
   rpOne_: "Gegner eines Verbands: {n}, höchstens {m}",
   rpTitled_: "Titelträger: {n}, nötig {m}",
   rpLevel_: "Gegner des Titelniveaus: {n}, nötig {m}",
-  rpUnrated_: "Ungewertete Gegner: {n}, höchstens {m}",
   rpPrint: "Drucken",
 };

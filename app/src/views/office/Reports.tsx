@@ -7,7 +7,7 @@ import { arbiterNorms, earned, escape, it1, it3, page } from './forms';
 
 const MISSED: Record<string, Key> = {
   games: 'rpGames_', score: 'rpScore_', performance: 'rpPerformance_', average: 'rpAverage_', foreign: 'rpForeign_',
-  ownFederation: 'rpOwn_', oneFederation: 'rpOne_', titled: 'rpTitled_', level: 'rpLevel_', unrated: 'rpUnrated_',
+  ownFederation: 'rpOwn_', oneFederation: 'rpOne_', titled: 'rpTitled_', level: 'rpLevel_',
 };
 
 const reasons = (t: Translate, n: Norm) => [

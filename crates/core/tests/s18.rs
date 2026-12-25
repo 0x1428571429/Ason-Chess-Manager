@@ -116,12 +116,24 @@ fn im(t: &Tournament) -> op_core::fide::Norm {
 }
 
 #[test]
-fn t04_two_foreign_federations_are_not_enough() {
+fn t04_one_foreign_federation_is_not_enough() {
     let three = im(&norm_event(&["FRA", "GER", "ESP"], 9));
     assert!(three.met, "{:?}", three.missed);
+    // B.01 1.4.3: at least two federations other than the applicant's.
     let two = im(&norm_event(&["FRA", "GER", "CHN"], 9));
-    assert!(!two.met);
-    assert_eq!(two.missed, vec![op_core::fide::Missed { item: "foreign", actual: 2, required: 3 }]);
+    assert!(two.met, "{:?}", two.missed);
+    let one = im(&norm_event(&["FRA", "CHN"], 9));
+    assert!(!one.met);
+    assert_eq!(one.missed, vec![op_core::fide::Missed { item: "foreign", actual: 1, required: 2 }]);
+}
+
+#[test]
+fn t02_from_2650_the_whole_difference_counts() {
+    let below = row(&game(2649, 2149, 10, GameResult::Draw), "Alpha").change;
+    let above = row(&game(2650, 2150, 10, GameResult::Draw), "Alpha").change;
+    // 500 apart: 400 expects 0.92, 500 expects 0.96.
+    assert_eq!(below, Some(-4.2));
+    assert_eq!(above, Some(-4.6));
 }
 
 #[test]

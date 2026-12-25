@@ -99,6 +99,5 @@ export const zh: Record<Key, string> = {
   rpOne_: "同一协会对手：{n}，上限 {m}",
   rpTitled_: "称号对手：{n}，要求 {m}",
   rpLevel_: "同级称号对手：{n}，要求 {m}",
-  rpUnrated_: "未定级对手：{n}，上限 {m}",
   rpPrint: "打印",
 };
