@@ -116,7 +116,7 @@ fn result_for(board: usize, round: usize) -> (&'static str, GameResult) {
 /// The whole of a 40 player, 7 round event from the command line, against the
 /// same steps made on the core as the window makes them.
 #[test]
-fn an_event_run_from_the_command_line_is_the_same_event() {
+fn t_c_154_an_event_run_from_the_command_line_is_the_same_event() {
     let folder = Folder::new("flow");
     let list = name_list(40);
     std::fs::write(folder.path().join("list.csv"), &list).unwrap();
@@ -170,3 +170,84 @@ fn pairing_and_checking_work_on_trf_alone() {
     let made = Tournament::from_trf(&std::fs::read_to_string(folder.path().join("r3.trf")).unwrap()).unwrap();
     assert_eq!(made.rounds.len(), 3);
 }
+
+#[test]
+fn t_c_154_every_remaining_command_has_its_golden_output() {
+    let folder = Folder::new("golden-rest");
+    std::fs::write(folder.path().join("list.csv"), name_list(6)).unwrap();
+    folder.ok(&["new", "e.json", "--name", "Club Open", "--rounds", "3"]);
+    folder.ok(&["players", "import", "e.json", "--in", "list.csv"]);
+    folder.ok(&["pair", "e.json"]);
+    folder.ok(&["export-state", "e.json", "--out", "s.osm"]);
+
+    let mut seen = Vec::new();
+    for args in [
+        &["merge-state", "e.json", "--in", "s.osm"][..],
+        &["export-sm-xml", "e.json", "--out", "x.xml"],
+        &["chess-results", "export-xml", "e.json", "--out", "y.xml"],
+        &["export-trf", "e.json", "--out", "a.trf"],
+        &["validate-pgn", "--in", "g.pgn", "e.json"],
+        &["import-pgn", "e.json", "--in", "g.pgn"],
+        &["adjust-pgn", "e.json", "--in", "g.pgn", "--out", "adj"],
+        &["fuzz", "--count", "3", "--players", "8..8", "--rounds", "3..3", "--failures", "failed"],
+        &["stress", "--players", "8", "--rounds", "3", "--seed", "1", "--failures", "failed"],
+    ] {
+        std::fs::write(folder.path().join("g.pgn"), "[Event \"Club Open\"]\n[Round \"1\"]\n[White \"Player 1\"]\n[Black \"Player 4\"]\n[Result \"1-0\"]\n\n1. e4 e5 1-0\n").unwrap();
+        let out = folder.run(args);
+        seen.push(format!("$ {}\n{} {}{}", args.join(" "), out.status.code().unwrap(), String::from_utf8_lossy(&out.stdout), String::from_utf8_lossy(&out.stderr)));
+    }
+    assert_eq!(seen.join(""), GOLDEN);
+}
+
+/// What `t_c_154_every_remaining_command_has_its_golden_output` prints.
+const GOLDEN: &str = r#"$ merge-state e.json --in s.osm
+0 done
+$ export-sm-xml e.json --out x.xml
+0 written: x.xml
+$ chess-results export-xml e.json --out y.xml
+0 written: y.xml
+$ export-trf e.json --out a.trf
+0 written: a.trf
+$ validate-pgn --in g.pgn e.json
+0 [
+  {
+    "at": null,
+    "black": "Player 4",
+    "import": false,
+    "moves": 2,
+    "paired": null,
+    "problems": [
+      {
+        "kind": "noGame"
+      }
+    ],
+    "result": "1-0",
+    "table": null,
+    "white": "Player 1"
+  }
+]
+$ import-pgn e.json --in g.pgn
+0 [
+  {
+    "at": null,
+    "black": "Player 4",
+    "import": false,
+    "moves": 2,
+    "paired": null,
+    "problems": [
+      {
+        "kind": "noGame"
+      }
+    ],
+    "result": "1-0",
+    "table": null,
+    "white": "Player 1"
+  }
+]
+$ adjust-pgn e.json --in g.pgn --out adj
+0 written: adj
+$ fuzz --count 3 --players 8..8 --rounds 3..3 --failures failed
+0 events 3, rounds 9, largest colour difference 1, three colours running 0, seat problems 0, rounds unlike bbp 0
+$ stress --players 8 --rounds 3 --seed 1 --failures failed
+0 events 1, rounds 3, largest colour difference 1, three colours running 0, seat problems 0, rounds unlike bbp 0
+"#;
