@@ -404,3 +404,23 @@ test('S01-N03: before anything has been done the list says there is nothing to t
   await entry(page).getByRole('button', { name: '撤销列表' }).click();
   await expect(page.getByRole('dialog', { name: '撤销列表' }).getByText('还没有可撤销的操作。')).toBeVisible();
 });
+
+test('S01 T20: under 3/1/0 scoring keys 1, 2 and 4 give 3/0, 1/1 and 3/0, and the game not played moves no rating', async ({ page }) => {
+  const made = await fx({ ...at(4), scoring: { win: 6, draw: 2, loss: 0 } } as unknown as Tournament, { next: true });
+  const before = made.send<Listed[]>('list')[0]!.standings;
+  await open(page, made);
+  await f7(page);
+  await press(page, ['1', '2', '4']);
+  await expect.poll(async () => (await kept(page)).rounds[4]!.boards.slice(0, 3).map((b) => b.result)).toEqual(['whiteWins', 'draw', 'whiteForfeitWin']);
+  const event = await kept(page) as Listed;
+  made.send('load', { all: [event] });
+  const [listed] = made.send<Listed[]>('list');
+  const boards = event.rounds[4]!.boards.slice(0, 3);
+  const points = (number: number) => listed!.standings.find((s) => s.number === number)!.points - before.find((s) => s.number === number)!.points;
+  expect(boards.map((b) => [points(b.white), points(b.black)])).toEqual([[3, 0], [1, 1], [3, 0]]);
+  const { changes } = made.send<{ changes: { number: number; rounds: { round: number; counted: boolean; change: number | null }[] }[] }>('post_report', { index: 0 });
+  const gameOf = (number: number) => changes.find((c) => c.number === number)!.rounds.find((g) => g.round === 5)!;
+  for (const number of [boards[2]!.white, boards[2]!.black]) expect([gameOf(number).counted, gameOf(number).change ?? 0]).toEqual([false, 0]);
+  // The game played does move them.
+  expect(gameOf(boards[0]!.white).change).not.toBe(0);
+});
