@@ -1,0 +1,6 @@
+{
+  "players": 16,
+  "keys": ["1", "0", "2", "3", "4", "5", "6", "ArrowUp", "1", "Delete"],
+  "results": ["whiteWins", null, "draw", "blackWins", "whiteForfeitWin", "blackForfeitWin", "whiteWins", null],
+  "focus": 8
+}

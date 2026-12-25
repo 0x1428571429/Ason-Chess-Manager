@@ -137,3 +137,27 @@ test('the engine input of a round is saved, the event unchanged', async ({ page 
   expect(saved.suggestedFilename()).toContain('第3轮_引擎输入');
   expect(readFileSync(await saved.path()).subarray(0, 2).toString()).toBe('PK');
 });
+
+test('T-C-155: the result keys of the window, which the terminal screen shares', async ({ page }) => {
+  // The same keys and results as crates/core/tests/s19_tui.rs.
+  const shared = JSON.parse(readFileSync(new URL('../../crates/core/tests/data/s19-keys.json', import.meta.url), 'utf8')) as { keys: string[]; results: (string | null)[]; focus: number };
+  const made = await fx(at(5), { next: true });
+  await open(page, made);
+  await page.keyboard.press('F7');
+  const window_ = page.getByRole('dialog', { name: '录成绩' });
+  await expect(window_).toBeVisible();
+  for (const key of shared.keys) await page.keyboard.press(key);
+  // What the page has stored.
+  const results = async () => {
+    const all = await page.evaluate(() => JSON.parse(sessionStorage.getItem('open-pairing-demo-zh')!)) as Tournament[];
+    return all[0].rounds[5].boards.map((b) => b.result ?? null);
+  };
+  await expect.poll(async () => (await results()).slice(0, 8)).toEqual(shared.results);
+  await expect(window_.locator('[aria-selected="true"]')).toHaveCount(1);
+  // The focus stops at the last game.
+  const last = (await results()).length - 1;
+  for (let i = shared.focus - 1; i < last; i++) await page.keyboard.press('0');
+  for (const key of ['0', '1', '2']) await page.keyboard.press(key);
+  await expect.poll(async () => (await results())[last]).toBe('draw');
+  expect((await results())[last - 1]).toBeNull();
+});

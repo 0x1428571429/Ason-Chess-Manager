@@ -1,0 +1,14 @@
+ Players [Pairings] Standings    Club Open
+ Bd   White                           Result  Black
+ 1    Player 01                       1 - 0   Player 09
+ 2    Player 10                               Player 02
+ 3    Player 03                       ½ - ½   Player 11
+ 4    Player 12                       0 - 1   Player 04
+ 5    Player 05                       + - -   Player 13
+ 6    Player 14                       - - +   Player 06
+ 7    Player 07                       1 - 0   Player 15
+>8    Player 16                               Player 08
+
+
+
+F5 Standings  F6 Pairings  F7 Result  Tab  1-6  0 ↓  Del ×  q ⏻
