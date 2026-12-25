@@ -160,7 +160,7 @@ fn answer(mut stream: TcpStream, routes: &Routes) -> io::Result<()> {
     };
     let mut shared = true;
     let (status, kind, body) = match (method, path, registration.as_deref()) {
-        (_, path, _) if path == "/r" || path.starts_with("/phone/") => {
+        (_, path, _) if path == "/r" || path.starts_with("/phone/") || path.starts_with("/team/") => {
             // Another site's page gets no leave to read these.
             shared = false;
             let asked = header("content-length").and_then(|v| v.parse::<usize>().ok()).unwrap_or(0);
