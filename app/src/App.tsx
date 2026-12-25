@@ -449,7 +449,7 @@ export function App() {
         {tournament && <StatusBar {...{ t, index, tournament }} go={{ pair: ask, results: () => enterResults(), print: () => openCenter(), standings: () => setTab('standings'), players: () => setTab('players') }} />}
       </main>
       <Saved t={t} />
-      <Help {...{ t, language }} tab={tournament && !adding && !configuring ? tab : undefined} onGo={setTab} />
+      <Help {...{ t, language, index, tournament }} onData={setAll} tab={tournament && !adding && !configuring ? tab : undefined} onGo={setTab} />
       {ratings && tournament && <RatingWindow {...{ t, index, tournament }} open={ratings} onData={() => run('list')} onClose={() => setRatings(null)} />}
       {listing && tournament && <UndoList {...{ t, index, tournament }} onClose={() => setListing(false)} />}
       <OrganizeWindows {...{ t, all, index, onOpened: opened }} open={organizing} onData={setAll} onClose={() => setOrganizing(undefined)} onSaved={() => { setOrganizing(undefined); setError(''); setNotice({ key: 'templateSaved' }); }} />

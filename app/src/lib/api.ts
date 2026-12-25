@@ -45,6 +45,7 @@ export interface ByeRules {
   fullAllowed: boolean; lateHalf: boolean; lateHalfMax: number;
   reasons: { name: string; kind: Exclude<ByeType, 'pairing'> }[];
 }
+export interface Checklist { ticked?: string[]; lateMinutes?: number | null; printed?: string[] }
 export interface Info {
   organizer: string; arbiter: string; city: string; federation: string;
   startDate: string; endDate: string; timeControl: string; prizes: string;
@@ -160,6 +161,8 @@ export interface Tournament {
   prizeTable?: PrizeTable;
   form: Form;
   card: CardStyle;
+  /** What was settled before the start (S32); absent until something is kept. */
+  checklist?: Checklist;
   /** Results sent from phones (S28); absent until switched on. */
   phone?: import('./phone').Phone;
 }

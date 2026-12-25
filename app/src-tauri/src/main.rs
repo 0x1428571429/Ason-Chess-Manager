@@ -294,6 +294,14 @@ fn statistics(store: State<Store>, index: usize, rounds: u32, today: String) -> 
     store.read(index, |t| t.statistics(rounds, &today))
 }
 
+#[tauri::command]
+fn set_checklist(store: State<Store>, index: usize, checklist: op_core::checklist::Checklist) -> Reply {
+    store.edit(index, |t| {
+        t.set_checklist(checklist);
+        Ok(())
+    })
+}
+
 // Not async: saves must land in the order they were made.
 #[tauri::command]
 fn set_form(store: State<Store>, index: usize, form: Form, card: Card) -> Reply {
@@ -344,6 +352,7 @@ fn main() {
             undo,
             redo,
             set_form,
+            set_checklist,
             files::save_card,
             files::reveal_file,
             preview_trf,

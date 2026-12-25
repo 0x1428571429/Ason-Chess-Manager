@@ -95,6 +95,7 @@ enum Call {
     QrCode { text: String },
     BenchAbsent { index: usize },
     SetForm { index: usize, form: Form, card: Card },
+    SetChecklist { index: usize, checklist: op_core::checklist::Checklist },
     Checks { index: usize, known: Known },
     /// S34: what the data checks find, and their one-click corrections.
     Quality { index: usize, today: String, account: String },
@@ -228,12 +229,12 @@ fn run(call: Call, all: &mut Vec<Tournament>) -> Result<Value, Error> {
         Call::MoveNumber { index, number, to, reason, at: time } => at(all, index)?.move_number(number, to, &reason, &time)?,
         Call::UpdatePlayer { index, number, player } => at(all, index)?.update_player(number, player)?,
         Call::RemovePlayer { index, number } => at(all, index)?.remove_player(number)?,
-        Call::SetOptions { index, info, rounds, cycles, protect_club, accelerated, tie_breaks, rate_special } => {
-            at(all, index)?.set_options(info, rounds, cycles, protect_club, accelerated, tie_breaks, rate_special)?
-        }
+        Call::SetOptions { index, info, rounds, cycles, protect_club, accelerated, tie_breaks, rate_special } =>
+            at(all, index)?.set_options(info, rounds, cycles, protect_club, accelerated, tie_breaks, rate_special)?,
         Call::QrCode { text } => return Ok(json!(qr::svg(&text).map_err(|_| Error::BadFile)?)),
         Call::BenchAbsent { index } => at(all, index)?.bench_absent()?,
         Call::SetForm { index, form, card } => at(all, index)?.set_form(form, card),
+        Call::SetChecklist { index, checklist } => at(all, index)?.set_checklist(checklist),
         Call::MarkPaid { index, text } => {
             at(all, index)?.mark_paid(&text);
         }

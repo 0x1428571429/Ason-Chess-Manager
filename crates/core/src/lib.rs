@@ -7,6 +7,7 @@ use serde::{Deserialize, Serialize};
 
 pub mod adjust;
 pub mod categories;
+pub mod checklist;
 pub mod pair_options;
 pub mod engine;
 pub mod fide;
@@ -320,6 +321,8 @@ pub struct Tournament {
     /// What players are asked when they register.
     pub form: Form,
     pub card: Card,
+    #[serde(skip_serializing_if = "checklist::Checklist::is_unused")]
+    pub checklist: checklist::Checklist,
     /// Whether games decided ½-0, 0-½ or 0-0 are reported for rating.
     pub rate_special: bool,
     /// Called off: kept and readable, but nothing new is paired or registered.

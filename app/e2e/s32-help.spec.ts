@@ -2,7 +2,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { event, open } from './event';
 
-const help = (page: Page) => page.locator('dialog.help');
+const help = (page: Page) => page.locator('dialog.manual');
 const tab = (page: Page, name: string) => page.getByRole('tab', { name });
 const close = async (page: Page) => {
   await help(page).getByRole('button', { name: '关闭' }).click();
