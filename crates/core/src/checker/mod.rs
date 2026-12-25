@@ -3,12 +3,14 @@
 //! absolute conditions of C.04. Only facts: the interface puts them into words.
 
 mod absolute;
+mod calls;
 mod input;
 mod replay;
 mod roster;
 mod scale;
 
 pub use absolute::{Absolute, ColourBreak, Repeat, SecondBye};
+pub use calls::Call;
 pub use input::EngineFiles;
 #[cfg(feature = "reference")]
 pub use scale::bbp;

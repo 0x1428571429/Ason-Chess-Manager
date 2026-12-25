@@ -33,6 +33,8 @@ enum Call {
     /// Publication and the chess-results file (S17).
     Online { index: usize, call: op_core::online::Call },
     OnlineRead { index: usize, call: op_core::online::Call },
+    CheckerRead { call: op_core::checker::Call },
+    GenerateEvent { params: op_core::generator::Params, name: String },
     PostReport { index: usize },
     List {},
     Undo {},
@@ -297,6 +299,8 @@ fn run(call: Call, all: &mut Vec<Tournament>) -> Result<Value, Error> {
             return Ok(json!({ "answer": answer, "all": views(all) }));
         }
         Call::OnlineRead { index, call } => return Ok(op_core::online::call(&mut at(all, index)?.clone(), call)),
+        Call::CheckerRead { call } => return call.run(all),
+        Call::GenerateEvent { params, name } => all.push(op_core::generator::generate(&params, &name)?),
         Call::PostReport { index } => return Ok(json!(at(all, index)?.post_report())),
         Call::Export { index, kind } => {
             let t = at(all, index)?;

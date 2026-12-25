@@ -282,6 +282,11 @@ impl Client {
         if account.trim().is_empty() {
             return json!({ "refused": "needLogin" });
         }
+        // A generated event is for trying the program out (S19); a round with
+        // someone left out or seated twice is put right first.
+        if t.test || !t.seats_in_order() {
+            return json!({ "refused": if t.test { "testEvent" } else { "seatsBroken" } });
+        }
         if self.offline {
             // The title cannot be checked, so no number is taken until later.
             let mut snapshot = t.snapshot();
