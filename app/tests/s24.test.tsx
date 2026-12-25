@@ -29,7 +29,7 @@ test('S24-N01 every row cites a case that some spec defines', () => {
 
 test('S24 T01 the compliance job runs the checks of section 3 and writes a report', () => {
   const job = readFileSync(new URL('../../.github/workflows/compliance.yml', import.meta.url), 'utf8');
-  for (const step of ['cargo test --release -p op-core', 'bun test tests pages', 'playwright test --project=window', 's24_b01', '--test fide_c07_exercises', 'S24_EVENTS', 'bun run compliance', 'GITHUB_STEP_SUMMARY']) expect(job).toContain(step);
+  for (const step of ['cargo test --release -p op-core', 'bun test tests pages', 'playwright test --project=window', 's24_b01', '--test fide_c07_exercises', '--test s19_scale -- --ignored', 'S24_EVENTS', 'bun run compliance', 'GITHUB_STEP_SUMMARY']) expect(job).toContain(step);
   expect(report().failed).toBe(false);
   expect(report().text).toContain('| C.07 | 2026-03-01 |');
 });

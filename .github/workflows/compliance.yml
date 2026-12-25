@@ -18,6 +18,8 @@ jobs:
       - uses: Swatinem/rust-cache@v2
       - uses: oven-sh/setup-bun@v2
       - run: cargo test --release -p op-core -p open-pairing
+      - name: Cited long cases (S19 T05, T-C-156)
+        run: cargo test --release -p op-core --test s19_scale -- --ignored --nocapture
       - name: C.07 official exercises
         run: cargo test --release -p op-core --test fide_c07_exercises
       - run: |

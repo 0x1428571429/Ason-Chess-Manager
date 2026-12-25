@@ -3,14 +3,15 @@ import { expect, test, type Page } from '@playwright/test';
 import { zh } from '../src/locales/filing/zh';
 import { zh as office } from '../src/locales/office/zh';
 import type { Tournament } from '../src/lib/api';
-import { event, open, passChecks } from './event';
+import { confirmPair, event, open, passChecks } from './event';
 
 const fill = (text: string, ...values: unknown[]) => values.reduce<string>((s, v) => s.replace(/\{\w\}/, String(v)), text);
 const day = (back: number) => new Date(Date.now() - back * 86_400_000).toLocaleDateString('sv-SE');
 
 /** An event with `rounds` paired, the last one open, and every player complete. */
-async function made(rounds: number, players: number, change: (t: Tournament) => void = () => {}) {
+async function made(rounds: number, players: number, change: (t: Tournament) => void = () => {}, played = false) {
   const built = await event(rounds, players, Math.max(rounds, 7));
+  if (played) for (let board = 1; board <= players / 2; board++) built.set(rounds, board, 'draw');
   const all = built.saved() as unknown as Tournament[];
   all[0]!.players.forEach((p, i) => Object.assign(p, { birth: '1990', sex: 'm', nationalId: `0000${1000 + i}` }));
   change(all[0]!);
@@ -100,12 +101,20 @@ test('S22 S22-E02 four things the KNSB asks for are listed and may be overridden
 });
 
 test('S22 T-R2-27 an expired membership is marked in orange with its date', async ({ page }) => {
-  await open(page, await made(1, 8));
+  await open(page, await made(1, 8, () => {}, true));
   const dialog = await filing(page);
   await dialog.getByLabel(zh.flExpiryLoad).setInputFiles({ name: 'members.csv', mimeType: 'text/csv', buffer: Buffer.from('ID;Expires\n00001000;2020-01-31\n') });
   await close(page);
   await page.getByRole('tab', { name: '选手' }).click();
   await expect(page.getByText(zh.flExpired, { exact: true })).toHaveAttribute('title', fill(zh.flExpiredOn, '2020-01-31'));
+  // The checklist before the next pairing names the member, and pairing goes on.
+  await page.getByRole('tab', { name: '对阵' }).click();
+  await page.getByRole('button', { name: '编排核对表', exact: true }).click();
+  await expect(page.getByRole('alert').filter({ hasText: zh.flExpired })).toContainText('(2020-01-31)');
+  await page.getByRole('button', { name: '‹' }).click();
+  await page.getByRole('button', { name: '编排第 2 轮', exact: true }).click();
+  await confirmPair(page);
+  await expect(page.getByText('第 2 轮').first()).toBeVisible();
 });
 
 async function office_(page: Page) {
