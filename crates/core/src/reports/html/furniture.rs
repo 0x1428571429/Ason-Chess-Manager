@@ -132,7 +132,8 @@ pub(super) fn foot(t: &Tournament, r: &Request, table: &Table, item: &Item, page
         out += &format!("<div class=\"sign\">{lines}</div>");
     }
     // Which program and which engine paired which rounds (R27).
-    if layout.generated_by && t.system == crate::System::Swiss {
+    let ranked = matches!(table.list, List::Pairings | List::AlphaPairings | List::Standings | List::CrossTable);
+    if ranked && layout.generated_by && t.system == crate::System::Swiss {
         for used in t.versions_used() {
             let rounds = if used.from == used.to { used.from.to_string() } else { format!("{}–{}", used.from, used.to) };
             let line = r.fill("footer.engine", &[("n", used.program), ("m", used.engine), ("k", rounds)]);
