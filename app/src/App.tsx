@@ -38,6 +38,7 @@ import { Banners } from './views/shelf/Banners';
 import { TournamentList } from './views/shelf/Sidebar';
 import { useShelf } from './views/shelf/useShelf';
 import { useSwitch } from './views/shelf/useSwitch';
+import { OfficeButtons } from './views/office/Office';
 import { change } from './lib/shelf';
 import { firstLive, publishing, recentEvents } from './lib/shelfState';
 
@@ -357,6 +358,7 @@ export function App() {
               <Btn variant="ghost" className="icon" label={t('redo')} onClick={() => void step('redo')}><RedoIcon /></Btn>
               <Btn variant="ghost" onClick={() => setListing(true)}>{t('undoList')}</Btn>
               <ShelfButtons t={t} index={index} tournament={shown} onOpen={setDrawer} onData={setAll} fail={setError} />
+              <OfficeButtons key={shown.id} t={t} index={index} tournament={shown} onData={setAll} exportFile={exportFile} onSettings={() => setTab('settings')} fail={setError} />
               <Btn variant="ghost" onClick={() => setOrganizing('saveTemplate')}>{t('saveAsTemplate')}</Btn>
               <Btn variant="ghost" onClick={() => setCenter({ lists: LISTS, list: 'startingList' })}>{t('allLists')}</Btn>
               {!over(shown) && !next(shown).pair && (

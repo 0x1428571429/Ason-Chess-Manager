@@ -121,6 +121,8 @@ export interface CategoryView {
 export type RoundState = 'notPaired' | 'draft' | 'reviewed' | 'published' | 'complete';
 
 export interface Tournament {
+  /** Report details and publication (S17, S18). */
+  office?: import('./office').Office;
   /** A team event (S15). */
   teams?: import('./team').TeamEvent;
   categories?: Categories;

@@ -2,9 +2,18 @@ import { useEffect, useState } from 'react';
 import { invoke, points, type Card, type Tournament } from '../lib/api';
 import { crossText } from '../lib/cells';
 import type { Translate } from '../lib/i18n';
+import { postReport, rated, signed, type Changed } from '../lib/office';
 import { Btn } from '../components/ui';
 
 const BYES = { pairing: 'bye', full: 'byeFull', half: 'byeHalf', zero: 'byeZero' } as const;
+
+/** A game that does not count says so, rather than showing nothing gained. */
+function gameChange(t: Translate, changed: Changed, round: number) {
+  const game = changed.rounds.find((g) => g.round === round);
+  if (!game) return '';
+  if (!game.counted) return game.score === null && game.opponent !== null ? '' : t('rpNotCounted');
+  return signed(game.change);
+}
 
 /** One player's rounds. The rating change has its column once ratings are
  *  worked out (S18). PageUp and PageDown go through the ranking. */
@@ -19,6 +28,15 @@ export function PlayerCard({ t, index, tournament, number, onNumber, onPrint, on
     void invoke<Card>('player_card', { index, number, rounds }).then((made) => { if (current) setCard(made); });
     return () => { current = false; };
   }, [index, number, rounds, tournament]);
+  // The estimate of what the event does to the rating (S18), where it is rated.
+  const counts = rated(tournament);
+  const [changed, setChanged] = useState<Changed>();
+  useEffect(() => {
+    let current = true;
+    if (counts) void postReport(index).then((made) => { if (current) setChanged(made.changes.find((c) => c.number === number)); });
+    return () => { current = false; };
+  }, [index, number, counts, tournament]);
+  const estimate = counts && changed?.number === number ? changed : undefined;
   // Someone struck out of a round robin has no place, and comes last.
   const ranked = tournament.standings.map((s) => s.number);
   const order = [...ranked, ...tournament.players.map((_, i) => i + 1).filter((n) => !ranked.includes(n))];
@@ -52,6 +70,7 @@ export function PlayerCard({ t, index, tournament, number, onNumber, onPrint, on
               <tr>
                 <th>{t('roundColumn')}</th><th>{t('board')}</th><th>{t('colour')}</th><th>{t('opponent')}</th><th>{t('rating')}</th>
                 <th>{t('result')}</th><th>{t('opponentPoints')}</th>
+                {estimate && <th>{t('rpChange')}</th>}
               </tr>
             </thead>
             <tbody>
@@ -66,6 +85,7 @@ export function PlayerCard({ t, index, tournament, number, onNumber, onPrint, on
                     <td>{other && (other.rating ?? '—')}</td>
                     <td>{other ? row.score : crossText({ opponent: null, color: '', score: '', bye: row.bye! }, 0, tournament)}</td>
                     <td>{row.opponentPoints === null ? '' : points(row.opponentPoints)}</td>
+                    {estimate && <td>{gameChange(t, estimate, row.round)}</td>}
                   </tr>
                 );
               })}
@@ -79,6 +99,11 @@ export function PlayerCard({ t, index, tournament, number, onNumber, onPrint, on
               mine.performance && `${t('colPerformance')} ${Math.round(mine.performance)}`,
               `${t('colours')} ${mine.colours}`,
             ].filter(Boolean).join(' · ')}
+          </p>
+        )}
+        {estimate && estimate.games > 0 && (
+          <p className="summary estimate">
+            {`${t('rpGames')} ${estimate.games} · ${t('rpScore')} ${points(estimate.score)} · ${t('rpPerf')} ${estimate.performance ?? '—'} · ${t('rpChange')} ${signed(estimate.change)}`}
           </p>
         )}
         <div className="row">
