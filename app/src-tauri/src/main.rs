@@ -3,6 +3,7 @@
 mod download;
 mod files;
 mod live;
+mod online;
 mod organize;
 mod team;
 mod pgn;
@@ -312,6 +313,9 @@ fn main() {
         })
         .invoke_handler(tauri::generate_handler![
             list,
+            online::online,
+            online::online_read,
+            online::post_report,
             shelf::shelf,
             shelf::shelf_read,
             shelf::save_status,

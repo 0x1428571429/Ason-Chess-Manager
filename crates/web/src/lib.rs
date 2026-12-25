@@ -30,6 +30,10 @@ static SHELF: std::sync::LazyLock<Mutex<Shelf>> = std::sync::LazyLock::new(Mutex
 // `Player::requested`.
 #[serde(rename_all = "snake_case", rename_all_fields = "camelCase")]
 enum Call {
+    /// Publication and the chess-results file (S17).
+    Online { index: usize, call: op_core::online::Call },
+    OnlineRead { index: usize, call: op_core::online::Call },
+    PostReport { index: usize },
     List {},
     Undo {},
     Changes { index: usize },
@@ -201,11 +205,17 @@ fn run(call: Call, all: &mut Vec<Tournament>) -> Result<Value, Error> {
         Call::MarkPaid { index, text } => {
             at(all, index)?.mark_paid(&text);
         }
-        Call::Pair { index, ignored, at: time, options } => at(all, index)?.pair_with(options.as_ref(), &ignored, &time)?,
+        Call::Pair { index, ignored, at: time, options } => {
+            at(all, index)?.pair_with(options.as_ref(), &ignored, &time)?;
+            at(all, index)?.note_versions();
+        }
         Call::PairPreview { index } => return Ok(json!(at(all, index)?.pair_preview())),
         Call::PairConflicts { index } => return Ok(json!(at(all, index)?.pair_conflicts())),
         Call::SetSystem { index, system } => at(all, index)?.set_system(system)?,
-        Call::PairByHand { index, boards, byes } => at(all, index)?.pair_by_hand(&boards, &byes)?,
+        Call::PairByHand { index, boards, byes } => {
+            at(all, index)?.pair_by_hand(&boards, &byes)?;
+            at(all, index)?.note_versions();
+        }
         Call::RenameTournament { index, name } => at(all, index)?.rename(&name)?,
         Call::SetCancelled { index, cancelled } => at(all, index)?.cancelled = cancelled,
         Call::DeleteTournament { index } => {
@@ -218,7 +228,10 @@ fn run(call: Call, all: &mut Vec<Tournament>) -> Result<Value, Error> {
         }
         Call::TeamChange { index, change } => at(all, index)?.change_teams(change)?,
         Call::TeamView { index } => return Ok(json!(at(all, index)?.team_view()?)),
-        Call::PairAgain { index } => at(all, index)?.pair_again()?,
+        Call::PairAgain { index } => {
+            at(all, index)?.pair_again()?;
+            at(all, index)?.note_versions();
+        }
         Call::DeleteLastRound { index } => {
             at(all, index)?.delete_last_round();
         }
@@ -279,6 +292,12 @@ fn run(call: Call, all: &mut Vec<Tournament>) -> Result<Value, Error> {
         Call::PlayerCard { index, number, rounds } => return Ok(json!(at(all, index)?.player_card(number, rounds))),
         Call::Statistics { index, rounds, today } => return Ok(json!(at(all, index)?.statistics(rounds, &today))),
         Call::Report { index, request, format } => return Ok(json!(at(all, index)?.report(&request, format))),
+        Call::Online { index, call } => {
+            let answer = op_core::online::call(at(all, index)?, call);
+            return Ok(json!({ "answer": answer, "all": views(all) }));
+        }
+        Call::OnlineRead { index, call } => return Ok(op_core::online::call(&mut at(all, index)?.clone(), call)),
+        Call::PostReport { index } => return Ok(json!(at(all, index)?.post_report())),
         Call::Export { index, kind } => {
             let t = at(all, index)?;
             let (text, extension) = t.export(&kind)?;

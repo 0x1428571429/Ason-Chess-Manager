@@ -24,6 +24,7 @@ pub fn pair(store: State<Store>, index: usize, ignored: Option<Vec<String>>, at:
     STOPPED.store(false, Ordering::SeqCst);
     store.edit(index, |t| {
         t.pair_with(options.as_ref(), &ignored.unwrap_or_default(), &at.unwrap_or_default())?;
+        t.note_versions();
         // The engine cannot be interrupted; a cancelled round is thrown away.
         if STOPPED.load(Ordering::SeqCst) { Err(Error::PairingStopped) } else { Ok(()) }
     })
@@ -53,7 +54,7 @@ pub fn set_system(store: State<Store>, index: usize, system: System) -> Reply {
 
 #[tauri::command(async)]
 pub fn pair_by_hand(store: State<Store>, index: usize, boards: Vec<(u32, u32)>, byes: Vec<(u32, ByeType)>) -> Reply {
-    store.edit(index, |t| t.pair_by_hand(&boards, &byes))
+    store.edit(index, |t| t.pair_by_hand(&boards, &byes).map(|()| t.note_versions()))
 }
 
 #[tauri::command(async)]
@@ -66,7 +67,7 @@ pub fn delete_last_round(store: State<Store>, index: usize) -> Reply {
 
 #[tauri::command(async)]
 pub fn pair_again(store: State<Store>, index: usize) -> Reply {
-    store.edit(index, |t| t.pair_again())
+    store.edit(index, |t| t.pair_again().map(|()| t.note_versions()))
 }
 
 #[tauri::command(async)]

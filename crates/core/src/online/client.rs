@@ -44,6 +44,8 @@ pub enum Call {
     /// The group's list of events.
     Overview { number: String },
     Follow { number: String, players: Vec<u32> },
+    /// What chess-results and the federation reports ask about the event.
+    Event { fide_event: String, rated_fide: Option<bool>, rated_national: Option<bool> },
     /// The chess-results file, after the same checks as before publishing.
     Export { account: String, at: u64 },
     /// The number chess-results gave, or a link to the event there.
@@ -152,6 +154,22 @@ impl Client {
                 (online.auto, online.birth_year, online.minor_initials) = (auto, birth_year, minor_initials);
                 Value::Null
             }
+            Call::Event { fide_event, rated_fide, rated_national } => {
+                let office = &mut t.office;
+                (office.fide_event, office.rated_fide, office.rated_national) = (fide_event.trim().to_owned(), rated_fide, rated_national);
+                Value::Null
+            }
+            // By hand, so no publish service is needed (S17, 12-24).
+            Call::Export { account, at } => self.export(t, &account, at),
+            Call::ChessResults { account, number, at } => {
+                let found = super::chess_results::number_in(&number);
+                t.office.chess_results_for = t.id.clone();
+                t.office.chess_results = found.clone();
+                if !found.is_empty() {
+                    self.uploads.push(Uploaded { account, title: normalise(&t.name), number: found, at });
+                }
+                Value::Null
+            }
             other => {
                 if self.service.is_none() {
                     return json!({ "refused": "noService" });
@@ -232,17 +250,7 @@ impl Client {
                 };
                 done.map_or_else(|r| refused(&r), |number| json!({ "number": number }))
             }
-            Call::Export { account, at } => self.export(t, &account, at),
-            Call::ChessResults { account, number, at } => {
-                let found = super::chess_results::number_in(&number);
-                t.office.chess_results_for = t.id.clone();
-                t.office.chess_results = found.clone();
-                if !found.is_empty() {
-                    self.uploads.push(Uploaded { account, title: normalise(&t.name), number: found, at });
-                }
-                Value::Null
-            }
-            Call::Connect | Call::Reset | Call::Network { .. } | Call::Set { .. } => Value::Null,
+            Call::Connect | Call::Reset | Call::Network { .. } | Call::Set { .. } | Call::Event { .. } | Call::Export { .. } | Call::ChessResults { .. } => Value::Null,
         }
     }
 
