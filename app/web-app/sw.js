@@ -14,5 +14,12 @@ self.addEventListener('activate', (event) => {
 
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
-  event.respondWith(caches.match(event.request, { ignoreSearch: true, ignoreVary: true, cacheName: CACHE }).then((kept) => kept ?? fetch(event.request)));
+  event.respondWith(caches.match(event.request, { ignoreSearch: true, ignoreVary: true, cacheName: CACHE }).then((kept) => kept ?? fetch(event.request).then((got) => {
+    // The print fonts are large: each is kept from the first time a page needs it, not before.
+    if (got.ok && new URL(event.request.url).pathname.includes('/fonts/')) {
+      const copy = got.clone();
+      event.waitUntil(caches.open(CACHE).then((cache) => cache.put(event.request, copy)));
+    }
+    return got;
+  })));
 });

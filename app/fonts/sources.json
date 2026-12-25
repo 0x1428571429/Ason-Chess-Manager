@@ -1,0 +1,284 @@
+{
+ "fonts": [
+  {
+   "file": "NotoSans-Condensed.ttf",
+   "url": "https://github.com/notofonts/notofonts.github.io/raw/1409e184a48efb0d93ce4513f9ae5b4e07716afd/fonts/NotoSans/hinted/ttf/NotoSans-Condensed.ttf",
+   "size": 617784,
+   "sha256": "806816f70ef268abf388acdacf6b2e169f58f70c9f063515eef16a1f256eace6"
+  },
+  {
+   "file": "NotoSans-CondensedBold.ttf",
+   "url": "https://github.com/notofonts/notofonts.github.io/raw/1409e184a48efb0d93ce4513f9ae5b4e07716afd/fonts/NotoSans/hinted/ttf/NotoSans-CondensedBold.ttf",
+   "size": 627132,
+   "sha256": "d2b9ba877a743185a4123c6a82bf22e8b5c1d79bf7c6227d8f1df1857f71159e"
+  },
+  {
+   "file": "NotoSans-CondensedSemiBold.ttf",
+   "url": "https://github.com/notofonts/notofonts.github.io/raw/1409e184a48efb0d93ce4513f9ae5b4e07716afd/fonts/NotoSans/hinted/ttf/NotoSans-CondensedSemiBold.ttf",
+   "size": 620208,
+   "sha256": "55ebf2188d1b9ff6b09affe3783c7704f8bd627586bf0a097ea4f6a8842f8cce"
+  },
+  {
+   "file": "NotoSans-SemiCondensed.ttf",
+   "url": "https://github.com/notofonts/notofonts.github.io/raw/1409e184a48efb0d93ce4513f9ae5b4e07716afd/fonts/NotoSans/hinted/ttf/NotoSans-SemiCondensed.ttf",
+   "size": 621792,
+   "sha256": "08197b0404ba2c8cec3c75ed58a94ee80f8101ceb358d976329a5e55499c30a4"
+  },
+  {
+   "file": "NotoSans-SemiCondensedBold.ttf",
+   "url": "https://github.com/notofonts/notofonts.github.io/raw/1409e184a48efb0d93ce4513f9ae5b4e07716afd/fonts/NotoSans/hinted/ttf/NotoSans-SemiCondensedBold.ttf",
+   "size": 629220,
+   "sha256": "39356e3bbeb467f7a6994b0c98d2ff0a5cdc3485b1654c14c2ee1b000589f37b"
+  },
+  {
+   "file": "NotoSans-SemiCondensedSemiBold.ttf",
+   "url": "https://github.com/notofonts/notofonts.github.io/raw/1409e184a48efb0d93ce4513f9ae5b4e07716afd/fonts/NotoSans/hinted/ttf/NotoSans-SemiCondensedSemiBold.ttf",
+   "size": 643992,
+   "sha256": "93b4a7a5fa59470285b4c189366eb7cc3ab5c9ebb738e592292ac5ea86ad6874"
+  },
+  {
+   "file": "NotoSansArabic-SemiCondensed.ttf",
+   "url": "https://github.com/notofonts/notofonts.github.io/raw/1409e184a48efb0d93ce4513f9ae5b4e07716afd/fonts/NotoSansArabic/hinted/ttf/NotoSansArabic-SemiCondensed.ttf",
+   "size": 244936,
+   "sha256": "8d4f48b8ebedabfb4757bc54e5a9d99db2b7e0ef18704dde9c45343668422418"
+  },
+  {
+   "file": "NotoSansArabic-SemiCondensedBold.ttf",
+   "url": "https://github.com/notofonts/notofonts.github.io/raw/1409e184a48efb0d93ce4513f9ae5b4e07716afd/fonts/NotoSansArabic/hinted/ttf/NotoSansArabic-SemiCondensedBold.ttf",
+   "size": 256936,
+   "sha256": "eb461341ce67b9e2b473bbbd77ea2b1e116c235bda6310c5baaffb40dee99b19"
+  },
+  {
+   "file": "NotoSansArabic-SemiCondensedSemiBold.ttf",
+   "url": "https://github.com/notofonts/notofonts.github.io/raw/1409e184a48efb0d93ce4513f9ae5b4e07716afd/fonts/NotoSansArabic/hinted/ttf/NotoSansArabic-SemiCondensedSemiBold.ttf",
+   "size": 255168,
+   "sha256": "65d1eee18072f2a63fc04ea9fe75c06efdb89109f477777496fae1cede459233"
+  },
+  {
+   "file": "NotoSansArmenian-SemiCondensed.ttf",
+   "url": "https://github.com/notofonts/notofonts.github.io/raw/1409e184a48efb0d93ce4513f9ae5b4e07716afd/fonts/NotoSansArmenian/hinted/ttf/NotoSansArmenian-SemiCondensed.ttf",
+   "size": 30648,
+   "sha256": "a86b30034edfcf6bf36fa8e4ff50a6da6d2692550771599711297d01b298b862"
+  },
+  {
+   "file": "NotoSansArmenian-SemiCondensedBold.ttf",
+   "url": "https://github.com/notofonts/notofonts.github.io/raw/1409e184a48efb0d93ce4513f9ae5b4e07716afd/fonts/NotoSansArmenian/hinted/ttf/NotoSansArmenian-SemiCondensedBold.ttf",
+   "size": 30764,
+   "sha256": "1163835203b7bceff84c9e8fbbdef8aee7910173d9609bbd80a643cef185dcbe"
+  },
+  {
+   "file": "NotoSansArmenian-SemiCondensedSemiBold.ttf",
+   "url": "https://github.com/notofonts/notofonts.github.io/raw/1409e184a48efb0d93ce4513f9ae5b4e07716afd/fonts/NotoSansArmenian/hinted/ttf/NotoSansArmenian-SemiCondensedSemiBold.ttf",
+   "size": 31248,
+   "sha256": "61ebbf4258bb40d24ee1d2a8b2793dec309bde507aa81cc7fea64bef61a54a9a"
+  },
+  {
+   "file": "NotoSansBengali-SemiCondensed.ttf",
+   "url": "https://github.com/notofonts/notofonts.github.io/raw/1409e184a48efb0d93ce4513f9ae5b4e07716afd/fonts/NotoSansBengali/hinted/ttf/NotoSansBengali-SemiCondensed.ttf",
+   "size": 142076,
+   "sha256": "69633529ba446f5a5fa43a80c212cff90ff0e7eac28f728dd89136c34f6b2101"
+  },
+  {
+   "file": "NotoSansBengali-SemiCondensedBold.ttf",
+   "url": "https://github.com/notofonts/notofonts.github.io/raw/1409e184a48efb0d93ce4513f9ae5b4e07716afd/fonts/NotoSansBengali/hinted/ttf/NotoSansBengali-SemiCondensedBold.ttf",
+   "size": 144532,
+   "sha256": "7708878a9fba3849fdc37e3dd1b9317d85fc54230d0c1f4021f27c665ffa4e90"
+  },
+  {
+   "file": "NotoSansBengali-SemiCondensedSemiBold.ttf",
+   "url": "https://github.com/notofonts/notofonts.github.io/raw/1409e184a48efb0d93ce4513f9ae5b4e07716afd/fonts/NotoSansBengali/hinted/ttf/NotoSansBengali-SemiCondensedSemiBold.ttf",
+   "size": 147200,
+   "sha256": "4e745d2f16506e34a1d87fbeba64f107ba47d69468d3a1b98460a469b1ed0585"
+  },
+  {
+   "file": "NotoSansDevanagari-SemiCondensed.ttf",
+   "url": "https://github.com/notofonts/notofonts.github.io/raw/1409e184a48efb0d93ce4513f9ae5b4e07716afd/fonts/NotoSansDevanagari/hinted/ttf/NotoSansDevanagari-SemiCondensed.ttf",
+   "size": 239592,
+   "sha256": "554b2ff0395042bbbea366c3e02b1784db76280ad434e5489d8e8d8586a568fc"
+  },
+  {
+   "file": "NotoSansDevanagari-SemiCondensedBold.ttf",
+   "url": "https://github.com/notofonts/notofonts.github.io/raw/1409e184a48efb0d93ce4513f9ae5b4e07716afd/fonts/NotoSansDevanagari/hinted/ttf/NotoSansDevanagari-SemiCondensedBold.ttf",
+   "size": 251408,
+   "sha256": "9666ba40435858c95c5fb0d8a2812d07b9fc79ec7c09b40b400883421003b7ae"
+  },
+  {
+   "file": "NotoSansDevanagari-SemiCondensedSemiBold.ttf",
+   "url": "https://github.com/notofonts/notofonts.github.io/raw/1409e184a48efb0d93ce4513f9ae5b4e07716afd/fonts/NotoSansDevanagari/hinted/ttf/NotoSansDevanagari-SemiCondensedSemiBold.ttf",
+   "size": 243808,
+   "sha256": "495e126e9a753ab0f0541f067fc43657a8e9a9d22492e338c4c37cf5f4352c74"
+  },
+  {
+   "file": "NotoSansGeorgian-SemiCondensed.ttf",
+   "url": "https://github.com/notofonts/notofonts.github.io/raw/1409e184a48efb0d93ce4513f9ae5b4e07716afd/fonts/NotoSansGeorgian/hinted/ttf/NotoSansGeorgian-SemiCondensed.ttf",
+   "size": 52948,
+   "sha256": "1839a1ca8eb5dc8a6bf750d061791caec8eb0cdbe483153ce631f7acc1393847"
+  },
+  {
+   "file": "NotoSansGeorgian-SemiCondensedBold.ttf",
+   "url": "https://github.com/notofonts/notofonts.github.io/raw/1409e184a48efb0d93ce4513f9ae5b4e07716afd/fonts/NotoSansGeorgian/hinted/ttf/NotoSansGeorgian-SemiCondensedBold.ttf",
+   "size": 55196,
+   "sha256": "cc43fab852550cef0e69c1078a33ef31f42092748e0094f2e6f8772ad27fb434"
+  },
+  {
+   "file": "NotoSansGeorgian-SemiCondensedSemiBold.ttf",
+   "url": "https://github.com/notofonts/notofonts.github.io/raw/1409e184a48efb0d93ce4513f9ae5b4e07716afd/fonts/NotoSansGeorgian/hinted/ttf/NotoSansGeorgian-SemiCondensedSemiBold.ttf",
+   "size": 54828,
+   "sha256": "888d7662e4ececf6d6ecd729c8759d2e166b8b41db2a3ab97a1dba2a6ba80087"
+  },
+  {
+   "file": "NotoSansHebrew-SemiCondensed.ttf",
+   "url": "https://github.com/notofonts/notofonts.github.io/raw/1409e184a48efb0d93ce4513f9ae5b4e07716afd/fonts/NotoSansHebrew/hinted/ttf/NotoSansHebrew-SemiCondensed.ttf",
+   "size": 27088,
+   "sha256": "fa2aae6ff1fea39bf1bd2dd5feff0bb89a915edeaf4bbf1d23cb1be32682691e"
+  },
+  {
+   "file": "NotoSansHebrew-SemiCondensedBold.ttf",
+   "url": "https://github.com/notofonts/notofonts.github.io/raw/1409e184a48efb0d93ce4513f9ae5b4e07716afd/fonts/NotoSansHebrew/hinted/ttf/NotoSansHebrew-SemiCondensedBold.ttf",
+   "size": 27196,
+   "sha256": "c156a4a1eb7f43eb780ff18f7b3faa32c7512ac38328633e8692485f42f51266"
+  },
+  {
+   "file": "NotoSansHebrew-SemiCondensedSemiBold.ttf",
+   "url": "https://github.com/notofonts/notofonts.github.io/raw/1409e184a48efb0d93ce4513f9ae5b4e07716afd/fonts/NotoSansHebrew/hinted/ttf/NotoSansHebrew-SemiCondensedSemiBold.ttf",
+   "size": 27296,
+   "sha256": "7c82958f2e210b506555de47879cb48ac369ae81da8bfa8cb9720c639653813f"
+  },
+  {
+   "file": "NotoSansTamil-SemiCondensed.ttf",
+   "url": "https://github.com/notofonts/notofonts.github.io/raw/1409e184a48efb0d93ce4513f9ae5b4e07716afd/fonts/NotoSansTamil/hinted/ttf/NotoSansTamil-SemiCondensed.ttf",
+   "size": 73532,
+   "sha256": "ef99ccac7b2a4b1085ededee0cd4ee7427a2017b07a7e085d0e6e5f74f03b9ac"
+  },
+  {
+   "file": "NotoSansTamil-SemiCondensedBold.ttf",
+   "url": "https://github.com/notofonts/notofonts.github.io/raw/1409e184a48efb0d93ce4513f9ae5b4e07716afd/fonts/NotoSansTamil/hinted/ttf/NotoSansTamil-SemiCondensedBold.ttf",
+   "size": 77268,
+   "sha256": "99d1fe3a15c6390a3c1884d81ae42bfead2b8e80493ff0ebce56818bd40b14b0"
+  },
+  {
+   "file": "NotoSansTamil-SemiCondensedSemiBold.ttf",
+   "url": "https://github.com/notofonts/notofonts.github.io/raw/1409e184a48efb0d93ce4513f9ae5b4e07716afd/fonts/NotoSansTamil/hinted/ttf/NotoSansTamil-SemiCondensedSemiBold.ttf",
+   "size": 77004,
+   "sha256": "d5edcc8d034c1f0ad2732adbeed68754ff9552eb4229eb63a17fce57ebd8dea5"
+  },
+  {
+   "file": "NotoSansThai-SemiCondensed.ttf",
+   "url": "https://github.com/notofonts/notofonts.github.io/raw/1409e184a48efb0d93ce4513f9ae5b4e07716afd/fonts/NotoSansThai/hinted/ttf/NotoSansThai-SemiCondensed.ttf",
+   "size": 37520,
+   "sha256": "3fb3c7afc952094fae5ac2b84150a5978269daeb98fdc55a431188869cba3cd7"
+  },
+  {
+   "file": "NotoSansThai-SemiCondensedBold.ttf",
+   "url": "https://github.com/notofonts/notofonts.github.io/raw/1409e184a48efb0d93ce4513f9ae5b4e07716afd/fonts/NotoSansThai/hinted/ttf/NotoSansThai-SemiCondensedBold.ttf",
+   "size": 37712,
+   "sha256": "91a419be1cecf95959c176255b686d6255cc61c646db23a506d65e656458d160"
+  },
+  {
+   "file": "NotoSansThai-SemiCondensedSemiBold.ttf",
+   "url": "https://github.com/notofonts/notofonts.github.io/raw/1409e184a48efb0d93ce4513f9ae5b4e07716afd/fonts/NotoSansThai/hinted/ttf/NotoSansThai-SemiCondensedSemiBold.ttf",
+   "size": 38304,
+   "sha256": "c5648dc2eda1bad77a477e5404af9366da9d02696d900017e0c3dac955da36a7"
+  }
+ ],
+ "variable": [
+  {
+   "file": "NotoSansSC-VF.ttf",
+   "url": "https://github.com/notofonts/noto-cjk/raw/523d033d6cb47f4a80c58a35753646f5c3608a78/Sans/Variable/TTF/Subset/NotoSansSC-VF.ttf",
+   "size": 17773132,
+   "sha256": "d68bafcb48a2707749396aa12bbbd833cb70401f3a9a689fd2902c7e0d295964"
+  },
+  {
+   "file": "NotoSansTC-VF.ttf",
+   "url": "https://github.com/notofonts/noto-cjk/raw/523d033d6cb47f4a80c58a35753646f5c3608a78/Sans/Variable/TTF/Subset/NotoSansTC-VF.ttf",
+   "size": 11942800,
+   "sha256": "ac091cc8cd19e848202afc8fe6d3809b4526c8fdbdb4be82da20c4f785949591"
+  },
+  {
+   "file": "NotoSansJP-VF.ttf",
+   "url": "https://github.com/notofonts/noto-cjk/raw/523d033d6cb47f4a80c58a35753646f5c3608a78/Sans/Variable/TTF/Subset/NotoSansJP-VF.ttf",
+   "size": 9590732,
+   "sha256": "f4b373b226668ee33a6e54b02823dcd2d1209f17159f777421ae8c2275160369"
+  },
+  {
+   "file": "NotoSansKR-VF.ttf",
+   "url": "https://github.com/notofonts/noto-cjk/raw/523d033d6cb47f4a80c58a35753646f5c3608a78/Sans/Variable/TTF/Subset/NotoSansKR-VF.ttf",
+   "size": 10415420,
+   "sha256": "9e1d729e7e2b36f9ef439da102f8c134c10aabe46f1c843bf0aca5c043b86f76"
+  }
+ ],
+ "instances": [
+  {
+   "file": "NotoSansSC-Regular.ttf",
+   "from": "NotoSansSC-VF.ttf",
+   "weight": 400,
+   "family": "Noto Sans SC",
+   "style": "Regular",
+   "size": 10957304,
+   "sha256": "a477ca5cca1c0336e61822604aef1636bcbdf3b251cbc74f7133a2489eba185a"
+  },
+  {
+   "file": "NotoSansSC-SemiBold.ttf",
+   "from": "NotoSansSC-VF.ttf",
+   "weight": 600,
+   "family": "Noto Sans SC",
+   "style": "SemiBold",
+   "size": 10946212,
+   "sha256": "81423662fec30311718dfe3b12a0d51bf9cc84c7af70eba23b400bf0bfb3ab71"
+  },
+  {
+   "file": "NotoSansTC-Regular.ttf",
+   "from": "NotoSansTC-VF.ttf",
+   "weight": 400,
+   "family": "Noto Sans TC",
+   "style": "Regular",
+   "size": 7403096,
+   "sha256": "a9d19007049ec4b722581911683bdf5873524c97f41f572ea27d5f76caedb9d0"
+  },
+  {
+   "file": "NotoSansTC-SemiBold.ttf",
+   "from": "NotoSansTC-VF.ttf",
+   "weight": 600,
+   "family": "Noto Sans TC",
+   "style": "SemiBold",
+   "size": 7396352,
+   "sha256": "201d6dc959a39e73d63afa8b4aae31b97a8b8253960621e0b8c64ebc1df76142"
+  },
+  {
+   "file": "NotoSansJP-Regular.ttf",
+   "from": "NotoSansJP-VF.ttf",
+   "weight": 400,
+   "family": "Noto Sans JP",
+   "style": "Regular",
+   "size": 5968676,
+   "sha256": "a7965105eddae772333753faa4ff095b75b17933b093ff2d53aacd43fe63a3a1"
+  },
+  {
+   "file": "NotoSansJP-SemiBold.ttf",
+   "from": "NotoSansJP-VF.ttf",
+   "weight": 600,
+   "family": "Noto Sans JP",
+   "style": "SemiBold",
+   "size": 5962208,
+   "sha256": "b9e559317dfde889db2547edae9e2df98d4cb25688cdb06e81506d735a247e63"
+  },
+  {
+   "file": "NotoSansKR-Regular.ttf",
+   "from": "NotoSansKR-VF.ttf",
+   "weight": 400,
+   "family": "Noto Sans KR",
+   "style": "Regular",
+   "size": 6413000,
+   "sha256": "3b2868a15753ee8306c9c0e9b122af920c5c5265a303bd53124e4064eef2aa74"
+  },
+  {
+   "file": "NotoSansKR-SemiBold.ttf",
+   "from": "NotoSansKR-VF.ttf",
+   "weight": 600,
+   "family": "Noto Sans KR",
+   "style": "SemiBold",
+   "size": 6408632,
+   "sha256": "5b40875e0360a4c9e8f0fe7bcdd08444355dc9eba5b285fc26b083905bdc58b8"
+  }
+ ]
+}

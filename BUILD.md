@@ -13,6 +13,14 @@ No C++ compiler is needed.
 git clone https://github.com/0x1428571429/Ason-Chess-Manager
 ```
 
+## Fonts
+
+Printed pages are set in the Noto fonts (OFL 1.1, `app/public/LICENSES/`), which
+are too big for the repository. `bun run fonts` in `app/` fetches them once from
+the pinned addresses in `app/fonts/sources.json`, checks every SHA-256, and makes
+the CJK weights from the upstream variable fonts. `dev` and `build` run it; the
+installers carry the fonts, so the desktop app prints without a network.
+
 ## Per platform
 
 ### macOS

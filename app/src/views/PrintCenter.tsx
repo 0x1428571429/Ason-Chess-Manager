@@ -1,3 +1,4 @@
+import { fontFaces } from '../lib/fonts';
 import { CategoryPick } from './CategoryPick';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Tournament } from '../lib/api';
@@ -90,7 +91,7 @@ export function Preview({ t, made, page, onPage }: { t: Translate; made?: Made; 
     if (!made) return '';
     const widths = [...made.text.matchAll(/<section[^>]*?width:([\d.]+)mm/g)];
     const zoom = Math.min(1, 440 / ((Number(widths.at(-1)?.[1]) || 210) * 96 / 25.4));
-    return made.text.replace('</head>', `<style>body{background:#fff}.page{zoom:${zoom.toFixed(3)}}.page:not(:last-of-type){display:none}</style></head>`);
+    return made.text.replace('</head>', `<style>${fontFaces(document.documentElement.lang)}body{background:#fff}.page{zoom:${zoom.toFixed(3)}}.page:not(:last-of-type){display:none}</style></head>`);
   }, [made]);
   const pages = made?.pages ?? 1;
   return (

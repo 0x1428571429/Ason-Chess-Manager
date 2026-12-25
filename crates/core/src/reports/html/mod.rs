@@ -31,7 +31,13 @@ fn ems(text: &str) -> f64 {
 }
 
 const MM_PER_PT: f64 = 0.352_778;
-const FONTS: &str = r#""Source Han Sans SC","Noto Sans CJK SC","Noto Sans SC","PingFang SC","Hiragino Sans GB","Microsoft YaHei",system-ui,sans-serif"#;
+/// The Noto fonts the app brings (S13 F2; `app/src/lib/fonts.ts` declares them),
+/// the Latin one at `latin`'s width. A system font only where those are not had.
+fn fonts(latin: &str) -> String {
+    let rest = ["Arabic", "Hebrew", "Devanagari", "Thai", "Georgian", "Armenian", "Bengali", "Tamil", "CJK 1", "CJK 2", "CJK 3", "CJK 4"];
+    let rest: String = rest.iter().map(|script| format!(",\"OP {script}\"")).collect();
+    format!("\"OP {latin}\"{rest},\"Noto Sans\",system-ui,sans-serif")
+}
 const SERIF: &str = r#""Source Han Serif SC","Noto Serif CJK SC","Noto Serif SC","Songti SC",SimSun,"Times New Roman",serif"#;
 const LOOK: &str = include_str!("look.css");
 
@@ -83,7 +89,7 @@ pub(super) fn document(t: &Tournament, r: &Request, tables: &[Table]) -> (String
     for (n, (table, item)) in tables.iter().zip(&r.items).enumerate() {
         let layout = &item.layout;
         let fitted = fit(table, item);
-        let Fit { sheet, size, tight, .. } = fitted;
+        let Fit { sheet, size, tight, narrow, .. } = fitted;
         let kind = sheets.iter().position(|s| *s == sheet).unwrap_or_else(|| {
             sheets.push(sheet);
             sheets.len() - 1
@@ -104,7 +110,7 @@ pub(super) fn document(t: &Tournament, r: &Request, tables: &[Table]) -> (String
                 if layout.poster { " poster" } else { "" }, if tight { " tight" } else { "" }, name_of(table.list),
                 if sheet.width > sheet.height { "landscape" } else { "portrait" },
                 sheet.width, sheet.height - 0.4, m.top, m.right, m.bottom, m.left,
-                escape(if layout.serif { SERIF } else { FONTS }), line_height(table),
+                escape(&if layout.serif { SERIF.to_owned() } else { fonts(if narrow { "Condensed" } else { "Sans" }) }), line_height(table),
             )
         };
         for (i, (body, part)) in bodies.into_iter().enumerate() {

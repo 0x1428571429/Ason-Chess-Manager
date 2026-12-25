@@ -15,7 +15,7 @@ export default defineConfig({
     { name: 'perf', testMatch: /perf/ },
   ],
   webServer: {
-    command: `bunx vite build --mode web --outDir e2e/dist && bunx vite preview --mode web --outDir e2e/dist --port ${port} --strictPort --bypass-lock`,
+    command: `bun scripts/fonts.ts && bunx vite build --mode web --outDir e2e/dist && bunx vite preview --mode web --outDir e2e/dist --port ${port} --strictPort --bypass-lock`,
     url: `http://localhost:${port}`,
     timeout: 120_000,
   },
