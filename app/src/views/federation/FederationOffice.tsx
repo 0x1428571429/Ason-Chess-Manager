@@ -71,7 +71,7 @@ export function FederationOffice({ t, onClose }: { t: Translate; onClose: () => 
           </form>
         )}
         <label className="row">{t('fdPeriod')}<input value={period} onChange={(e) => setPeriod(e.target.value)} /></label>
-        <h3>{filled(t('fdHeader'), { n: book?.code || '—', m: period })}</h3>
+        <h3>{filled(t, 'fdHeader', { n: book?.code || '—', m: period })}</h3>
         {(['fdMembers', 'fdUpload'] as const).map((kind) => (
           <label key={kind} className="row">{t(kind)}
             <span className="file button button--sm button--secondary">{t('openFile')}
@@ -84,7 +84,7 @@ export function FederationOffice({ t, onClose }: { t: Translate; onClose: () => 
           </label>
         ))}
         <div className="row">
-          <span>{filled(t('fdCounts'), { n: seen?.pending ?? 0, m: seen?.accepted ?? 0, k: seen?.rejected ?? 0 })}</span>
+          <span>{filled(t, 'fdCounts', { n: seen?.pending ?? 0, m: seen?.accepted ?? 0, k: seen?.rejected ?? 0 })}</span>
           <Btn disabled={!reports.length || !!seen?.locked} onClick={compute}>{t('fdCompute')}</Btn>
           <Btn variant="primary" disabled={!reports.length || !!seen?.pending || !!seen?.locked} onClick={() => setConfirming(true)}>{t('fdPublish')}</Btn>
         </div>
@@ -119,7 +119,7 @@ export function FederationOffice({ t, onClose }: { t: Translate; onClose: () => 
                 </li>
               ))}
             </ul>
-            <ul>{seen!.twice.filter((w) => w.submission === report.id).map((w, i) => <li key={i}>{filled(t('fdTwiceLine'), { n: w.round, m: w.white, k: w.black })}</li>)}</ul>
+            <ul>{seen!.twice.filter((w) => w.submission === report.id).map((w, i) => <li key={i}>{filled(t, 'fdTwiceLine', { n: w.round, m: w.white, k: w.black })}</li>)}</ul>
             {report.status !== 'rated' && (
               <div className="row">
                 <Btn onClick={() => void act({ do: 'accept', submission: report.id })}>{t('fdAccept')}</Btn>

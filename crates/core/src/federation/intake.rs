@@ -106,7 +106,7 @@ impl Book {
         }
     }
 
-    pub(super) fn upload(&mut self, period: &str, trf: &str, ids: &BTreeMap<u32, String>, by: &str, at: &str) -> Result<u32, &'static str> {
+    pub(super) fn upload(&mut self, period: &str, trf: &str, ids: &BTreeMap<String, String>, by: &str, at: &str) -> Result<u32, &'static str> {
         self.open(period)?;
         let event = Tournament::from_trf(trf).map_err(|_| "badFile")?;
         let players = event
@@ -116,7 +116,7 @@ impl Book {
             .map(|(i, p)| {
                 let number = i as u32 + 1;
                 let mut reported = Reported { number, name: p.name.clone(), fide_id: p.fide_id, birth: p.birth.replace('/', "-"), national_id: None };
-                reported.national_id = self.matched(&reported, ids.get(&number));
+                reported.national_id = self.matched(&reported, ids.get(&number.to_string()));
                 reported
             })
             .collect();

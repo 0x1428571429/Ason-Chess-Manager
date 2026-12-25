@@ -181,7 +181,7 @@ fn t09_ten_thousand_members_and_a_thousand_events_in_thirty_seconds() {
     let trf = report("Batch", &seats, "2027/01/05");
     let start = std::time::Instant::now();
     for event in 0..1000u32 {
-        let ids = (1..=10).map(|n| (n, format!("M{}", (event * 10 + n - 1) % 10_000))).collect();
+        let ids = (1..=10).map(|n| (n.to_string(), format!("M{}", (event * 10 + n - 1) % 10_000))).collect();
         let sent = Request::Upload { period: "2027-01".into(), trf: trf.clone(), ids, by: "a".into(), at: "b".into() };
         let id = book.handle(sent).unwrap().as_u64().unwrap() as u32;
         book.handle(Request::Accept { submission: id }).unwrap();
@@ -189,4 +189,11 @@ fn t09_ten_thousand_members_and_a_thousand_events_in_thirty_seconds() {
     book.handle(Request::Overview { period: "2027-01".into() }).unwrap();
     assert_eq!(book.compute("2027-01").unwrap().len(), 10_000);
     assert!(start.elapsed().as_secs() < 30, "{:?}", start.elapsed());
+}
+
+/// The request as the screens send it: the member numbers arrive under text keys.
+#[test]
+fn s22_n01_an_upload_from_the_screen_is_read() {
+    let sent = serde_json::json!({ "do": "upload", "period": "2027-01", "trf": "", "ids": { "1": "M1" }, "by": "", "at": "" });
+    assert!(serde_json::from_value::<Request>(sent).is_ok());
 }

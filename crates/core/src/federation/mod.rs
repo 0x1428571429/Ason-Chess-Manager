@@ -69,7 +69,8 @@ pub enum Request {
     Member { member: Member },
     /// A report: a TRF file and, if the sender knows them, national IDs by
     /// starting number.
-    Upload { period: String, trf: String, #[serde(default)] ids: BTreeMap<u32, String>, by: String, at: String },
+    Upload { period: String, trf: String, /// Member number by starting number; keys are text, as JSON has them.
+        #[serde(default)] ids: BTreeMap<String, String>, by: String, at: String },
     Assign { submission: u32, number: u32, national_id: String },
     NewMember { submission: u32, number: u32, national_id: String },
     Accept { submission: u32 },

@@ -39,7 +39,7 @@ test('S22 T-C-12 three missing birth years are marked and can be seen alone', as
   await open(page, await made(1, 8, (t) => { for (const i of [1, 3, 4]) t.players[i]!.birth = ''; }));
   await filing(page, 'FIDE');
   await close(page);
-  await page.getByRole('tab', { name: '选手' }).click();
+  await page.getByRole('tab', { name: '棋手' }).click();
   await expect(page.locator('td.lacking')).toHaveCount(3);
   await page.getByRole('button', { name: '上报 FIDE 还缺 3 人的出生日期 [只看这些人]' }).click();
   await expect(page.locator('table.players tbody tr')).toHaveCount(3);
@@ -68,7 +68,7 @@ test('S22 T-C-106 S22 T-R2-26 packs follow the submitted rounds; S22-E01 none is
   await expect(dialog.getByRole('table', { name: zh.flLog })).toContainText(fill(zh.flSubmittedOn, day(0)));
   await dialog.getByLabel(zh.flFrom).fill('3');
   await dialog.getByRole('button', { name: zh.flExport, exact: true }).click();
-  const [year, month] = (await dialog.getByLabel(zh.flPeriod).inputValue()).split('-');
+  const [year, month] = (await dialog.getByLabel(zh.flPeriod, { exact: true }).inputValue()).split('-');
   await expect(dialog.locator('p.overdue')).toHaveText(fill(zh.flAlready, 1, 4, day(0).slice(5), year, Number(month)));
   await expect(dialog.getByRole('table', { name: zh.flLog }).locator('tbody tr')).toHaveCount(1);
   await dialog.getByLabel(zh.flFrom).fill('5');
@@ -82,7 +82,7 @@ test('S22 T-C-107 eight days after the event, day five shows three left here and
   await expect(dialog).toContainText(zh.flNoRule);
   await dialog.getByLabel(zh.flRule).selectOption('daysAfter');
   await dialog.getByLabel(zh.flNumber).fill('8');
-  await dialog.getByLabel(zh.flPeriod).focus();
+  await dialog.getByLabel(zh.flPeriod, { exact: true }).focus();
   await expect(dialog).toContainText(fill(zh.flDue, 3));
   await close(page);
   await expect(page.locator('footer.statusbar')).toContainText(fill(zh.flDue, 3));
@@ -105,7 +105,7 @@ test('S22 T-R2-27 an expired membership is marked in orange with its date', asyn
   const dialog = await filing(page);
   await dialog.getByLabel(zh.flExpiryLoad).setInputFiles({ name: 'members.csv', mimeType: 'text/csv', buffer: Buffer.from('ID;Expires\n00001000;2020-01-31\n') });
   await close(page);
-  await page.getByRole('tab', { name: '选手' }).click();
+  await page.getByRole('tab', { name: '棋手' }).click();
   await expect(page.getByText(zh.flExpired, { exact: true })).toHaveAttribute('title', fill(zh.flExpiredOn, '2020-01-31'));
   // The checklist before the next pairing names the member, and pairing goes on.
   await page.getByRole('tab', { name: '对阵' }).click();

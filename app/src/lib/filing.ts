@@ -37,28 +37,29 @@ const fill = (text: string, values: Record<string, string | number>) => text.rep
 /** One problem in words, such as "No. 12 Ana: KNSB member number missing". */
 export function problemText(t: Translate, federation: string, p: Problem) {
   const field = t(FIELDS[p.field] ?? 'flName');
-  if (p.number === 0) return fill(t('flEventShape'), { k: field });
+  if (p.number === 0) return filled(t, 'flEventShape', { k: field });
   const values = { n: p.number, m: p.name, k: p.field === 'nationalId' && p.kind === 'missing' ? federation : field };
   const key: Key = p.kind === 'letters' ? 'flLetters' : p.kind === 'shape' ? 'flShape'
     : p.field !== 'nationalId' ? 'flMissing' : federation === 'KNSB' ? 'flMissingKnsb' : 'flMissingId';
-  return fill(t(key), values);
+  return filled(t, key, values);
 }
 
 export function alreadyText(t: Translate, federation: string, r: { from: number; to: number; at: string; period: string }) {
   const [y = '', month = ''] = r.period.split('-');
   const at = r.at.slice(0, 10).replace(/^\d{4}-/, '');
-  return fill(t(federation === 'FIDE' ? 'flAlready' : 'flAlreadyOther'), { n: r.from, m: r.to, k: at, y, o: month.replace(/^0/, ''), f: federation });
+  return filled(t, federation === 'FIDE' ? 'flAlready' : 'flAlreadyOther', { n: r.from, m: r.to, k: at, y, o: month.replace(/^0/, ''), f: federation });
 }
 
 export function deadlineText(t: Translate, federation: string, days: number) {
-  if (days < 0) return fill(t('flPast'), { m: federation, n: -days });
-  return federation === 'FIDE' ? fill(t('flDue'), { n: days }) : fill(t('flDueOther'), { m: federation, n: days });
+  if (days < 0) return filled(t, 'flPast', { m: federation, n: -days });
+  return federation === 'FIDE' ? filled(t, 'flDue', { n: days }) : filled(t, 'flDueOther', { m: federation, n: days });
 }
 
 export const overrideText = (t: Translate, federation: string, count: number) =>
-  fill(t(federation === 'KNSB' ? 'flOverrideKnsb' : 'flOverride'), { n: count, m: federation });
+  filled(t, federation === 'KNSB' ? 'flOverrideKnsb' : 'flOverride', { n: count, m: federation });
 
-export const filled = fill;
+/** `t` puts only {n}, {m} and {k} in, and drops those it is not given: here all stay for `fill`. */
+export const filled = (t: Translate, key: Key, values: Parameters<typeof fill>[1]) => fill(t(key, '{n}', '{m}', '{k}'), values);
 
 /** The month after today's, the usual rating period of a report sent now. */
 export function nextPeriod(day = today()) {

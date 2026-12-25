@@ -133,7 +133,7 @@ export function FilingWindow({ t, index, tournament, onData, onGo, onClose, fail
               ))}
               <Btn variant="primary" onClick={exportNow}>{t('flExport')}</Btn>
             </div>
-            {view.complete < view.paired && <p role="alert">{filled(t('flLeftOut'), { n: view.paired - view.complete, m: view.complete })}</p>}
+            {view.complete < view.paired && <p role="alert">{filled(t, 'flLeftOut', { n: view.paired - view.complete, m: view.complete })}</p>}
             {view.plain.length > 0 && problems.some((p) => p.kind === 'letters') && (
               converting ? (
                 <div>
@@ -160,7 +160,7 @@ export function FilingWindow({ t, index, tournament, onData, onGo, onClose, fail
               </div>
             )}
             {saved && <p role="status">{t('ofSaved', saved)}</p>}
-            {saved && leftOut > 0 && <p role="alert">{filled(t('flLeftOut'), { n: leftOut, m: view.complete })}</p>}
+            {saved && leftOut > 0 && <p role="alert">{filled(t, 'flLeftOut', { n: leftOut, m: view.complete })}</p>}
             {!!filing?.log.length && (
               <div className="scroll">
                 <table aria-label={t('flLog')}>

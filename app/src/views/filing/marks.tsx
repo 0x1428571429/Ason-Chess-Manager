@@ -25,7 +25,7 @@ export function FilingBanner({ t, view, federation, onOnly }: { t: Translate; vi
   return (
     <p role="alert">
       <button type="button" className="statusbar-link" onClick={() => onOnly(who)}>
-        {federation === 'FIDE' && births ? t('flBanner', who.length) : filled(t('flBannerOther'), { m: federation, n: who.length })}
+        {federation === 'FIDE' && births ? t('flBanner', who.length) : filled(t, 'flBannerOther', { m: federation, n: who.length })}
       </button>
     </p>
   );
