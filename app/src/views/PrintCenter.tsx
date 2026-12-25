@@ -238,7 +238,7 @@ export function PrintCenter({ t, language, index, tournament, ask, onClose, onOu
 
   return (
     <div className="ask">
-      <div ref={dialog} className="print-center" role="dialog" aria-modal="true" aria-label={t('printExport')}
+      <div ref={dialog} className="print-center" data-help="print" role="dialog" aria-modal="true" aria-label={t('printExport')}
         onKeyDown={(e) => { if (e.key === 'Escape') onClose(); }}>
         <h2>{t('printExport')}</h2>
         <div className="print-body">

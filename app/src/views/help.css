@@ -1,0 +1,29 @@
+/* Help (S32). */
+.help-mark { position: absolute; inset-inline-end: 0.5rem; top: 0.5rem; width: 1.6rem; height: 1.6rem; border-radius: 50%; border: 1px solid #8886; background: transparent; color: inherit; cursor: pointer; display: grid; place-items: center; text-decoration: none; }
+.manual { width: min(46rem, calc(100vw - 2rem)); height: min(32rem, calc(100vh - 2rem)); margin: auto; padding: 1rem; border-radius: 0.75rem; border: 1px solid #8886; background: Canvas; color: CanvasText; }
+.manual[open] { display: flex; flex-direction: column; gap: 0.75rem; }
+.manual header { display: flex; justify-content: space-between; align-items: center; }
+.manual > input { padding: 0.4rem 0.6rem; border: 1px solid #8886; border-radius: 0.4rem; background: transparent; }
+.manual > div { display: flex; gap: 1rem; flex: 1; min-height: 0; }
+.manual nav { display: flex; flex-direction: column; overflow: auto; min-width: 12rem; }
+.manual nav button { text-align: start; padding: 0.35rem 0.5rem; border-radius: 0.4rem; cursor: pointer; }
+.manual nav button[aria-current="true"] { background: #8883; }
+.manual article { overflow: auto; display: flex; flex-direction: column; gap: 0.75rem; align-items: flex-start; }
+:where([role="dialog"], [role="alertdialog"]) { position: relative; }
+[data-help-row] > .help-mark { position: static; flex: none; }
+.help-mark::before { content: "?"; }
+
+/* The pre-event checklist (S32). */
+.pre-event { width: min(40rem, calc(100vw - 2rem)); max-height: calc(100vh - 2rem); margin: auto; padding: 1rem; border-radius: 0.75rem; border: 1px solid #8886; background: Canvas; color: CanvasText; overflow: auto; }
+.pre-event fieldset { border: 0; border-top: 1px solid #8884; padding: 0.5rem 0; }
+.pre-event .item { display: flex; gap: 0.75rem; align-items: center; padding: 0.15rem 0; }
+.pre-event .item > span { opacity: 0.75; }
+.pre-event .item input[type="number"] { width: 6rem; border: 1px solid #8886; border-radius: 0.4rem; background: transparent; padding: 0.1rem 0.4rem; }
+.pre-event textarea { width: 100%; border: 1px solid #8886; border-radius: 0.4rem; background: transparent; padding: 0.4rem; }
+.pre-event footer { display: flex; justify-content: flex-end; gap: 0.5rem; }
+@media print {
+  body:has(dialog.pre-event[open]) > #root * { visibility: hidden; }
+  body:has(dialog.pre-event[open]) dialog.pre-event, body:has(dialog.pre-event[open]) dialog.pre-event * { visibility: visible; }
+  dialog.pre-event { position: absolute; inset: 0 auto auto 0; width: 100%; max-height: none; border: 0; }
+  .pre-event button, .pre-event .help-mark { display: none; }
+}

@@ -1,5 +1,6 @@
 /** S26: where the round stands, for the status bar and the step bar. */
 import type { RoundState, Tournament } from './api';
+import { noted } from './checklist';
 import { invoke } from './api';
 import type { Key } from './i18n';
 import type { List } from './print';
@@ -36,10 +37,13 @@ export const pairingsKey = (name: string) => `pairingsOutput:${name}`;
 
 /** Putting a pairing list on paper or into a file makes its round public. */
 export async function markPrinted(index: number, t: Tournament, lists: List[], rounds: (number | undefined)[]): Promise<Tournament[] | null> {
-  if (!lists.includes('pairings') && !lists.includes('alphaPairings')) return null;
+  // The pre-event checklist ticks what has been printed (S32).
+  const kept = t.archived ? undefined : noted(t.checklist ?? {}, lists);
+  const ticked = kept && await invoke<Tournament[]>('set_checklist', { index, checklist: kept }).catch(() => null);
+  if (!lists.includes('pairings') && !lists.includes('alphaPairings')) return ticked ?? null;
   if (rounds.some((r) => (r ?? t.rounds.length) === t.rounds.length)) localStorage.setItem(pairingsKey(t.name), String(t.rounds.length));
   const due = [...new Set(rounds.map((r) => r ?? t.rounds.length))].filter((r) => stateOf(t, r) === 'draft' || stateOf(t, r) === 'reviewed');
-  if (!due.length || t.archived) return null;
+  if (!due.length || t.archived) return ticked ?? null;
   // Printing went well; a list that cannot be marked is not worth an error.
   return invoke<Tournament[]>('mark_printed', { index, rounds: due }).catch(() => null);
 }

@@ -127,7 +127,7 @@ impl Context<'_> {
     pub(super) fn table(&self) -> Table {
         Table {
             list: self.item.list, title: self.r.word(&format!("list.{}", key_of(self.item.list))), subtitle: String::new(),
-            columns: self.keys().iter().map(|k| self.column(k)).collect(), rows: Vec::new(), groups: Vec::new(),
+            columns: self.keys().iter().map(|k| self.column(k)).collect(), rows: Vec::new(), groups: Vec::new(), blocks: Vec::new(),
             notes: Vec::new(), empty: None,
         }
     }

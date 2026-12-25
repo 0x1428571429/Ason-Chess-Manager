@@ -28,6 +28,8 @@ import { markPrinted, pairingsKey } from './lib/cycle';
 import { keepPairingTime } from './lib/timing';
 import type { RankingView } from './views/Standings';
 import { PlayerCard } from './views/PlayerCard';
+import { Help, openHelp } from './views/Help';
+import { Saved } from './views/Saved';
 import { Settings } from './views/Settings';
 import { Invite } from './views/Invite';
 import { ScreenSettings } from './views/ScreenSettings';
@@ -382,7 +384,7 @@ export function App() {
               )}
             </>
           )}
-          <ToolsMenu {...{ t, language, index }} tournament={shown} onData={setAll} onOpened={opened} /></header>
+          <ToolsMenu {...{ t, language, index }} tournament={shown} onData={setAll} onOpened={opened} /><Btn variant="ghost" aria-keyshortcuts="F1" onClick={() => openHelp()}>?</Btn></header>
         <Onboarding {...{ t, language, tab }} tournament={shown} printing={!!center || printMenu} onLanguage={() => setLanguage(initialLanguage())} onOpened={opened} fail={setError} />
         <Banners t={t} index={index} tournament={shown} status={shelf.status} said={shelf.said} redoKey={keyOf(loadBindings(), 'redo')}
           onRedo={() => void step('redo')} onData={setAll} onSettings={() => setConfiguring(true)} fail={setError} />
@@ -446,6 +448,8 @@ export function App() {
         </div></div>
         {tournament && <StatusBar {...{ t, index, tournament }} go={{ pair: ask, results: () => enterResults(), print: () => openCenter(), standings: () => setTab('standings'), players: () => setTab('players') }} />}
       </main>
+      <Saved t={t} />
+      <Help {...{ t, language, index, tournament }} onData={setAll} tab={tournament && !adding && !configuring ? tab : undefined} onGo={setTab} />
       {ratings && tournament && <RatingWindow {...{ t, index, tournament }} open={ratings} onData={() => run('list')} onClose={() => setRatings(null)} />}
       {listing && tournament && <UndoList {...{ t, index, tournament }} onClose={() => setListing(false)} />}
       <OrganizeWindows {...{ t, all, index, onOpened: opened }} open={organizing} onData={setAll} onClose={() => setOrganizing(undefined)} onSaved={() => { setOrganizing(undefined); setError(''); setNotice({ key: 'templateSaved' }); }} />

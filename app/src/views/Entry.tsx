@@ -448,7 +448,7 @@ export function Entry({ t, index, tournament, start, onData, onClose, onPair, bl
   const first = Math.max(0, Math.floor(scroll.top / ROW) - 10);
   const end = Math.min(rows.length, Math.ceil((scroll.top + scroll.height) / ROW) + 10);
   return (
-    <div className="entry" ref={window_} tabIndex={-1} role="dialog" aria-modal="true" aria-label={t('enterResults')}>
+    <div className="entry" data-help="results" ref={window_} tabIndex={-1} role="dialog" aria-modal="true" aria-label={t('enterResults')}>
       <EntryHeader {...{ t, tournament, round, shownRound, model, bindings, beyond, last, checking, canCheck, complete, failed,
         entered, adjourned, total, toCheck, matched, held, toggle, showRound, flip, toggleCheck, open, setListing, leave, onPair }} />
       {find && <EntryJump {...{ t, find, current, name, setFind, jumpTo }} />}

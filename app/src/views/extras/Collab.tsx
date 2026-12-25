@@ -24,6 +24,15 @@ export function Collab({ t, index }: { t: Translate; index: number }) {
     const timer = setInterval(load, 3000);
     return () => clearInterval(timer);
   }, [desktop, index]);
+  // The link is served with the phone pages, so only while those are on.
+  const [url, setUrl] = useState('');
+  useEffect(() => {
+    if (!desktop) return;
+    const load = () => void invoke<{ url: string } | null>('lan_status').then((s) => setUrl(s?.url ?? ''), () => {});
+    load();
+    const timer = setInterval(load, 3000);
+    return () => clearInterval(timer);
+  }, [desktop]);
   return (
     <section className="settings" aria-label={t('cbTitle')}>
       <h2 className="group">{t('cbTitle')}</h2>
@@ -38,7 +47,7 @@ export function Collab({ t, index }: { t: Translate; index: number }) {
                   <li key={m.id}>
                     <span aria-hidden>{Date.now() - m.seen < 10_000 ? '●' : '○'}</span> {m.name} · {t(ROLE[m.role])}{m.to ? ` · ${m.from}–${m.to}` : ''}
                     <Btn onClick={() => change({ do: 'remove', id: m.id })}>{t('cbRemove')}</Btn>
-                    {!m.key && m.invite && <div>{t('cbCode')}: <code>{m.invite}</code></div>}
+                    {!m.key && m.invite && <div>{url ? <>{t('cbLink')}: <code>{url}team#{m.invite}</code></> : t('cbNeedLan')}</div>}
                   </li>
                 ))}
               </ul>

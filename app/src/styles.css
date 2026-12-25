@@ -468,3 +468,7 @@ input[aria-invalid=true] { border-color: var(--danger); outline: 1px solid var(-
 .quality-foot:empty { display: none; }
 .bell { border: 0; background: none; font: inherit; cursor: pointer; white-space: nowrap; color: var(--muted); } .bell .badge { margin-inline-start: 2px; padding: 0 5px; border-radius: 8px; background: #9a6700; color: #fff; font-size: 11px; }
 .quality-settings label { display: block; }
+
+/* The file just made (S32). */
+.saved { position: fixed; inset-inline-end: 1rem; bottom: 1rem; z-index: 100; display: flex; gap: 0.5rem; align-items: center; max-width: min(40rem, calc(100vw - 2rem)); padding: 0.5rem 0.75rem; border-radius: 0.5rem; border: 1px solid #8886; background: Canvas; color: CanvasText; overflow-wrap: anywhere; }
+@media print { .saved { display: none; } }

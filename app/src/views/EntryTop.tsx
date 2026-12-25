@@ -23,7 +23,7 @@ export function EntryHeader({
 }: HeaderProps) {
   return (
     <>
-      <header>
+      <header data-help-row>
         <Btn variant="ghost" label={t('round', Math.max(1, round))} disabled={round === 0 && !beyond} onClick={() => showRound(beyond ? round : round - 1)}>‹</Btn>
         <h2>{t('round', shownRound + 1)}</h2>
         <Btn variant="ghost" label={t('round', shownRound + 2)} disabled={beyond || (last && tournament.rounds.length >= tournament.roundsPlanned)} onClick={() => showRound(round + 1)}>›</Btn>

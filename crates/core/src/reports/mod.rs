@@ -221,6 +221,9 @@ pub struct Table {
     pub columns: Vec<Column>,
     pub rows: Vec<Vec<Cell>>,
     pub groups: Vec<Group>,
+    /// Rows where a block starts that stays on one page: a team match.
+    #[serde(skip)]
+    pub blocks: Vec<usize>,
     /// Lines under the list: how level players were separated.
     pub notes: Vec<String>,
     /// Why there is nothing to print.

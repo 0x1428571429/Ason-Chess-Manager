@@ -38,6 +38,15 @@ fn cut<'a>(table: &'a Table, item: &Item, fit: &Fit, per_column: usize) -> Vec<V
             used += 1;
         }
         let high = height(table, fit, row);
+        // A block that fits a column is not split over two.
+        if let Some(at) = table.blocks.iter().position(|&start| start == row) {
+            let end = table.blocks.get(at + 1).copied().unwrap_or(table.rows.len());
+            let whole: usize = (row..end).map(|r| height(table, fit, r)).sum();
+            if used > 0 && used + whole > per_column && whole <= per_column {
+                columns.push(Vec::new());
+                used = 0;
+            }
+        }
         if used > 0 && used + high > per_column {
             columns.push(Vec::new());
             used = 0;
@@ -45,7 +54,7 @@ fn cut<'a>(table: &'a Table, item: &Item, fit: &Fit, per_column: usize) -> Vec<V
         columns.last_mut().expect("there is one").push(Line::Row(row));
         used += high;
     }
-    carry(&mut columns, columns_of(table.list));
+    carry(&mut columns, columns_of(table.list), &table.blocks);
     columns
 }
 
@@ -53,7 +62,7 @@ fn cut<'a>(table: &'a Table, item: &Item, fit: &Fit, per_column: usize) -> Vec<V
 const LEAST: usize = 3;
 
 /// Takes rows from the page before for a last page with too few.
-fn carry(columns: &mut [Vec<Line>], per_page: usize) {
+fn carry(columns: &mut [Vec<Line>], per_page: usize, blocks: &[usize]) {
     let last_page = (columns.len() - 1) / per_page * per_page;
     if last_page == 0 {
         return;
@@ -62,8 +71,16 @@ fn carry(columns: &mut [Vec<Line>], per_page: usize) {
     let mut have: usize = columns[last_page..].iter().map(|c| rows(c)).sum();
     while have < LEAST && rows(&columns[last_page - 1]) > LEAST && matches!(columns[last_page - 1].last(), Some(Line::Row(_))) {
         let line = columns[last_page - 1].pop().expect("it has rows");
+        let mut within = matches!(line, Line::Row(row) if !blocks.is_empty() && !blocks.contains(&row));
         columns[last_page].insert(0, line);
         have += 1;
+        // The rest of a block comes along.
+        while within {
+            let line = columns[last_page - 1].pop().expect("its block starts here");
+            within = matches!(line, Line::Row(row) if !blocks.contains(&row));
+            columns[last_page].insert(0, line);
+            have += 1;
+        }
     }
 }
 

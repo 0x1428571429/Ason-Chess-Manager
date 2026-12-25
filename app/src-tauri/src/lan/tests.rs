@@ -339,3 +339,11 @@ fn s31_t07_t08_no_way_in_without_an_invitation() {
     hall.book.0.lock().unwrap().0.crew_manage(Manage::Switch { on: false }).unwrap();
     assert_eq!(hall.post("/team/apply", json!({ "key": key, "request": { "do": "look" } })), (403, json!({ "error": "collabOff" })));
 }
+
+#[test]
+fn s31_the_invitation_link_opens_the_members_page() {
+    let hall = Hall::open(|_| {});
+    let answer = hall.raw(b"GET /team HTTP/1.1\r\n\r\n");
+    assert!(answer.starts_with("HTTP/1.1 200"), "{}", &answer[..40]);
+    assert!(answer.contains("/team/apply"));
+}

@@ -92,7 +92,7 @@ export function NewTournament({ t, language, tournaments, onCreated, onClose, on
     if (all) onCreated(all);
   };
   return (
-    <div className="chooser" role="dialog" aria-label={t('newTournament')}>
+    <div className="chooser" data-help="start" role="dialog" aria-label={t('newTournament')}>
       <div className="chooser-gallery">
         <h1>{t('newTournament')}</h1>
         {sections.filter((s) => s.choices.length).map((section) => (

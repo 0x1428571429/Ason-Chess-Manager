@@ -1,0 +1,22 @@
+export const de = {
+  memberPage: {
+    title: "Zusammenarbeit",
+    offline: "Verbindung unterbrochen, wird wiederhergestellt",
+    expired: "Die Einladung ist abgelaufen. Bitten Sie den Hauptschiedsrichter um einen neuen Link",
+    refused: "Dieses Telefon ist nicht zugelassen. Bitten Sie den Hauptschiedsrichter um einen neuen Link",
+    round: "Runde {n}",
+    board: "Brett {n}",
+    you: "Sie sind {name}",
+    deputy: "Stellvertreter",
+    reviewer: "Prüfer",
+    registrar: "Anmeldung",
+    viewer: "Zuschauer",
+    none: "Ergebnis wählen",
+    pending: "Wartet auf den Hauptschiedsrichter",
+    waiting: "Noch nicht gesendet",
+    result: "Ergebnis, Brett {n}",
+    closed: "Der Hauptschiedsrichter hat die Zusammenarbeit ausgeschaltet",
+    noRound: "Noch keine Runde ausgelost",
+    failed: "Brett {n} wurde nicht angenommen",
+  },
+};
