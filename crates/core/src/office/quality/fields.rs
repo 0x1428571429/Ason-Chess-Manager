@@ -13,6 +13,8 @@ const BOTH: &[&str] = &[ENTRY, PUBLISH];
 const TITLES: [&str; 8] = ["GM", "IM", "FM", "CM", "WGM", "WIM", "WFM", "WCM"];
 /// Longer club names are cut in a report of fixed columns (P51).
 const CLUB_WIDTH: usize = 30;
+// Checked 2026-12-25 against the codes on ratings.fide.com/top_federations.phtml
+// (206, all here). The rest are older or unranked codes, kept so none is refused.
 const FEDERATIONS: &str = include_str!("federations.txt");
 
 pub fn federation_known(code: &str) -> bool {
