@@ -235,7 +235,6 @@ export function Arrange({ t, index, tournament, run, round, setRound, shown, res
           {last && <Btn onClick={resort}>{t('resortTables')}</Btn>}
           <Btn selected={compare} onClick={() => setCompare(!compare)}>{t('compareEngine')}</Btn>
           <Btn onClick={verify}>{t('verifyRound')}</Btn>
-          {tournament.system === 'swiss' && !tournament.teams && <Btn onClick={() => void saveEngineInput(t, index, number).catch((e) => show({ kind: 'refused', lines: [errorText(t, String(e))] }))}>{t('ckExportInput')}</Btn>}
         </>}
         {!preset && <PublishButtons {...{ t, index, tournament, run }} round={number} />}
         {rounds.length > 1 && !preset && <Btn onClick={() => show({ kind: 'swapRounds' })}>{t('swapRounds')}</Btn>}
@@ -319,6 +318,7 @@ export function Arrange({ t, index, tournament, run, round, setRound, shown, res
           </aside>
         )}
       </div>
+      {!preset && tournament.system === 'swiss' && !tournament.teams && <p> <Btn onClick={() => void saveEngineInput(t, index, number).catch((e) => show({ kind: 'refused', lines: [errorText(t, String(e))] }))}>{t('ckExportInput')}</Btn></p>}
       {open && !preset && (
         <div className="toolbar">
           <span className="hint">{t('swapPlayers')}</span>
