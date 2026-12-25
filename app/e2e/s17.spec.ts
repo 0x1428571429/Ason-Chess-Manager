@@ -160,7 +160,7 @@ test('S17 T05 S17-E01 S17-E05 T-C-125 offline changes queue and go out when the 
   await close(page);
   await context.setOffline(true);
   await expect(cloud(page)).toContainText(zh.ofOffline);
-  await expect(cloud(page)).toHaveClass(/waiting/);
+  await expect(cloud(page)).toHaveCSS('color', 'rgb(154, 103, 0)');
   await f7(page);
   for (const board of [1, 2, 3]) {
     await result(page, board).click();
@@ -169,10 +169,13 @@ test('S17 T05 S17-E01 S17-E05 T-C-125 offline changes queue and go out when the 
   }
   await page.keyboard.press('Escape');
   await cloud(page).click();
-  await expect(dialog(page)).toContainText(fill(zh.ofQueued, 3));
+  const line = dialog(page).locator('.publish-status');
+  await expect(line).toContainText(fill(zh.ofQueued, 3));
+  await expect(line).toHaveCSS('color', 'rgb(201, 52, 0)');
   await context.setOffline(false);
   await expect(cloud(page)).toContainText('✓', { timeout: 5000 });
-  await expect(cloud(page)).toHaveClass(/synced/);
+  await expect(cloud(page)).toHaveCSS('color', 'rgb(26, 127, 55)');
+  await expect(line).toHaveCSS('color', 'rgb(26, 127, 55)');
 });
 
 test('S17 S17-N03 T-C-98 after the last result the final ranking is offered', async ({ page }) => {
@@ -193,6 +196,49 @@ test('S17 S17-N03 T-C-98 after the last result the final ranking is offered', as
   await expect(asked.getByRole('button', { name: zh.ofLater })).toBeVisible();
   await asked.getByRole('button', { name: zh.ofPublishFinal }).click();
   await expect(cloud(page)).toContainText('✓');
+});
+
+test('S17 T-C-98 turning automatic publication on publishes at once', async ({ page }) => {
+  await start(page);
+  await menu(page, zh.ofPublish);
+  await dialog(page).getByLabel(zh.ofAuto).click();
+  await expect(cloud(page)).toContainText('✓');
+  await expect(dialog(page).locator('.link')).toBeVisible();
+});
+
+test('S17 T-C-98 with automatic publication on, the last round goes out unasked', async ({ page }) => {
+  const t = event('2026 汕头公开赛', 8);
+  t.roundsPlanned = 9;
+  const made = await fx(t, { next: true });
+  made.send('publish_round', { index: 0, round: 9 });
+  const boards = (made.saved()[0] as Tournament).rounds[8]!.boards.length;
+  for (let board = 1; board < boards; board++) made.set(9, board, 'draw');
+  await open(page, made, FAKE);
+  await menu(page, zh.ofPublish);
+  await dialog(page).getByLabel(zh.ofAuto).click();
+  await expect(cloud(page)).toContainText('✓');
+  await close(page);
+  await f7(page);
+  await result(page, boards).click();
+  await page.keyboard.press('1');
+  await page.keyboard.press('Escape');
+  await expect(cloud(page)).toContainText('✓');
+  await expect(page.getByRole('alertdialog', { name: zh.ofFinalAsk })).toHaveCount(0);
+});
+
+test('S17 S17-N04 T-C-99 print and the IT3 say which versions paired which rounds', async ({ page }) => {
+  const t = event();
+  t.office = { roundVersions: Object.fromEntries(t.rounds.map((_, i) => [String(i + 1), { program: i < 3 ? '0.1.0' : '1.4.2', engine: '0.5.0' }])) };
+  await start(page, t, {});
+  await page.getByRole('button', { name: zh.ofReports, exact: true }).click();
+  const centre = page.getByRole('dialog', { name: zh.rpTitle });
+  await centre.getByLabel(zh.rpIt3).check();
+  const download = page.waitForEvent('download');
+  await centre.getByRole('button', { name: zh.rpMake }).click();
+  const it3 = readFileSync((await (await download).path())!, 'utf8');
+  expect(it3).toContain('rounds 1–3');
+  expect(it3).toContain('rounds 4–5');
+  expect(it3).not.toContain('Open Swiss Manager');
 });
 
 test('S17 without the service nothing is sent, and it says so', async ({ page }) => {

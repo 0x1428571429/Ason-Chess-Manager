@@ -43,7 +43,7 @@ test('S06 the card says number, rounds, opponents, average, performance and colo
   await segment(page, '棋手卡');
   await expect(card(page)).toContainText(`起始号 ${first}`);
   await expect(card(page).getByRole('heading')).toHaveText(`棋手卡 · ${t.players[first - 1].name} (CHN, ${t.players[first - 1].rating})`);
-  await expect(card(page).locator('thead th')).toHaveText(['轮次', '台次', '执色', '对手', '等级分', '结果', '对手积分']);
+  await expect(card(page).locator('thead th')).toHaveText(['轮次', '台次', '执色', '对手', '等级分', '结果', '对手积分', '增减（预估）']);
   await expect(card(page).locator('tbody tr')).toHaveCount(9);
   const board = t.rounds[0].boards.findIndex((b) => b.white === first || b.black === first);
   const game = t.rounds[0].boards[board];
@@ -51,9 +51,9 @@ test('S06 the card says number, rounds, opponents, average, performance and colo
   const points = t.standings.find((s) => s.number === other)!.points;
   await expect(card(page).locator('tbody tr').first().locator('td')).toHaveText([
     '1', String(board + 1), game.white === first ? '白' : '黑', `${other} ${t.players[other - 1].name}`, String(t.players[other - 1].rating ?? '—'),
-    /.+/, String(points),
+    /.+/, String(points), /.+/,
   ]);
-  await expect(card(page).locator('.summary')).toHaveText(/^平均对手等级分 \d+ · 表现分 \d+ · 颜色 [WB-]{9}$/);
+  await expect(card(page).locator('.summary:not(.estimate)')).toHaveText(/^平均对手等级分 \d+ · 表现分 \d+ · 颜色 [WB-]{9}$/);
   // Printing takes this player alone, and comes back to the card.
   await card(page).getByRole('button', { name: '打印' }).click();
   await expect(page.getByLabel('分类')).toHaveValue(`player:${first}`);

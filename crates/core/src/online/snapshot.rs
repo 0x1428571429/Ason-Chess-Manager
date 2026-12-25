@@ -176,7 +176,7 @@ impl Tournament {
         }
     }
 
-    fn versions_used(&self) -> Vec<Used> {
+    pub(crate) fn versions_used(&self) -> Vec<Used> {
         let mut used: Vec<Used> = Vec::new();
         for (&round, Version { program, engine }) in &self.office.round_versions {
             match used.last_mut() {

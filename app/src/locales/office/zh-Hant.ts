@@ -1,6 +1,7 @@
 import type { Key } from './en';
 
 export const zhHant: Record<Key, string> = {
+  footerEngine: "編排：Ason Chess Manager {n}，荷蘭制引擎 {m}，第 {k} 輪",
   ofMenu: "網際網路",
   ofReports: "報告",
   ofPublish: "發佈",

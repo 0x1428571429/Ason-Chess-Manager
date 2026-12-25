@@ -66,7 +66,7 @@ export function Publish({ t, index, tournament, status, send, refresh, onData, o
           </p>
         )}
         {qr && <img className="qr" alt={status?.link} src={`data:image/svg+xml;utf8,${encodeURIComponent(qr)}`} width={160} height={160} />}
-        <p role="status" className="publish-status">
+        <p role="status" className={`publish-status ${busy ? '' : status?.queued ? 'waiting' : status?.state === 'withdrawn' ? '' : remote ? 'synced' : ''}`}>
           {busy ? t('ofSending')
             : status?.queued ? t('ofQueued', status.queued)
               : status?.state === 'withdrawn' ? t('ofWithdrawn')

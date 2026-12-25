@@ -18,13 +18,26 @@ const event = (t: Tournament): [string, unknown][] => [
   ['Starting date', t.info.startDate], ['Ending date', t.info.endDate], ['Time control', t.info.timeControl], ['Organizer', t.info.organizer],
 ];
 
+/** Which program and engine paired which rounds (R27). */
+function pairedBy(t: Tournament): [string, unknown][] {
+  if (t.system !== 'swiss') return [];
+  const used: { from: number; to: number; program: string; engine: string }[] = [];
+  for (const [key, v] of Object.entries(t.office?.roundVersions ?? {}).sort(([a], [b]) => Number(a) - Number(b))) {
+    const round = Number(key);
+    const last = used.at(-1);
+    if (last && last.program === v.program && last.engine === v.engine && last.to + 1 === round) last.to = round;
+    else used.push({ from: round, to: round, ...v });
+  }
+  return used.map((u) => [`Pairing software, rounds ${u.from === u.to ? u.from : `${u.from}–${u.to}`}`, `Ason Chess Manager ${u.program}, Dutch engine ${u.engine}`]);
+}
+
 export function it3(t: Tournament, r: PostReport) {
   const titles = Object.entries(r.titles).map(([title, n]) => `${title} ${n}`).join(', ');
   return page(`IT3 ${t.name}`, `<div class="form"><h1>IT3 Tournament Report</h1>${rows([
     ...event(t), ['System of play', r.swiss ? 'Swiss' : 'Round robin / other'], ['Number of rounds', r.rounds],
     ['Number of players', r.players], ['Rated players', r.rated], ['Federations', r.federations], ['Titled players', titles || '0'],
     ['Chief arbiter', named(r.chief)], ['Deputy arbiters', r.deputies.map(named).join('; ')],
-    ['Special remarks', ''],
+    ...pairedBy(t), ['Special remarks', ''],
   ])}${signature('Chief arbiter')}</div>`);
 }
 

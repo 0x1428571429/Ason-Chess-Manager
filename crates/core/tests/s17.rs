@@ -513,3 +513,28 @@ fn t04_a_published_pairing_is_not_changed_without_a_reason() {
     let consent = op_core::adjust::Consent { force: true, reason: String::new(), at: "2026-12-24".into() };
     assert_eq!(t.adjust(6, &op_core::adjust::Op::Flip { board: 0 }, &consent), Err(op_core::Error::NeedReason));
 }
+
+#[test]
+fn t_c_59_a_published_event_is_not_asked_for_a_year_again() {
+    let mut c = connected();
+    let (mut t, number) = published(&mut c);
+    t.name = "汕头公开赛".into();
+    assert_eq!(publish(&mut c, &mut t, A)["number"], json!(number));
+}
+
+#[test]
+fn t_c_99_printed_lists_name_the_versions_that_paired_each_round() {
+    use op_core::office::Version;
+    use op_core::reports::{Format, List, Request};
+    let mut t = fx02_at_plus(5);
+    let version = |program: &str| Version { program: program.into(), engine: "0.5.0".into() };
+    for round in 1..=5 {
+        t.office.round_versions.insert(round, version(if round < 4 { "1.4.1" } else { "1.4.2" }));
+    }
+    let mut request = Request::of(List::Standings);
+    request.labels = [("footer.engine".to_owned(), "A {n} E {m} R {k}".to_owned())].into();
+    let text = t.report(&request, Format::Html).text;
+    assert!(text.contains("A 1.4.1 E 0.5.0 R 1–3"), "{text}");
+    assert!(text.contains("A 1.4.2 E 0.5.0 R 4–5"));
+    assert!(!text.contains("Open Swiss Manager"));
+}

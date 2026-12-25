@@ -425,7 +425,9 @@ input[aria-invalid="true"] { outline: 2px solid #d70015; outline-offset: -1px; }
 .office-menu li button { width: 100%; border: 0; background: none; color: inherit; font: inherit; text-align: start; padding: 6px 10px; border-radius: var(--radius); cursor: pointer; }
 .office-menu li button:hover, .office-menu li button:focus-visible { background: color-mix(in srgb, currentColor 10%, transparent); }
 .cloud { border: 0; background: none; font: inherit; cursor: pointer; white-space: nowrap; color: var(--muted); }
-.cloud.synced { color: #1a7f37; } .cloud.changed { color: #9a6700; } .cloud.failed { color: #d70015; }
+.cloud.synced, .publish-status.synced { color: #1a7f37; }
+.cloud.changed, .cloud.waiting { color: #9a6700; } .cloud.failed, .publish-status.failed { color: #d70015; }
+.publish-status.waiting { color: #c93400; }
 .publish-status:empty { display: none; }
 .ask label.row { display: flex; gap: 8px; align-items: center; justify-content: flex-start; }
 .ask .row { flex-wrap: wrap; }

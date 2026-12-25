@@ -1,6 +1,7 @@
 import type { Key } from './en';
 
 export const ru: Record<Key, string> = {
+  footerEngine: "Жеребьёвка: Ason Chess Manager {n}, голландская система {m}, туры {k}",
   ofMenu: "Интернет",
   ofReports: "Отчёты",
   ofPublish: "Опубликовать",

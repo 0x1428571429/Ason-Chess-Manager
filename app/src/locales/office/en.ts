@@ -1,5 +1,6 @@
 /** Publication, chess-results and the post-event reports (S17, S18). */
 export const en = {
+  footerEngine: "Paired by Ason Chess Manager {n}, Dutch engine {m}, rounds {k}",
   ofMenu: "Internet",
   ofReports: "Reports",
   ofPublish: "Publish",

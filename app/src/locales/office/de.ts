@@ -1,6 +1,7 @@
 import type { Key } from './en';
 
 export const de: Record<Key, string> = {
+  footerEngine: "Ausgelost mit Ason Chess Manager {n}, Dutch-Engine {m}, Runden {k}",
   ofMenu: "Internet",
   ofReports: "Berichte",
   ofPublish: "Veröffentlichen",

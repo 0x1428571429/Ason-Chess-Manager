@@ -131,6 +131,14 @@ pub(super) fn foot(t: &Tournament, r: &Request, table: &Table, item: &Item, page
         let lines: String = ["footer.arbiter", "footer.organizer", "footer.date"].iter().map(|key| format!("<div>{}<span></span></div>", escape(&r.word(key)))).collect();
         out += &format!("<div class=\"sign\">{lines}</div>");
     }
+    // Which program and which engine paired which rounds (R27).
+    if layout.generated_by && t.system == crate::System::Swiss {
+        for used in t.versions_used() {
+            let rounds = if used.from == used.to { used.from.to_string() } else { format!("{}–{}", used.from, used.to) };
+            let line = r.fill("footer.engine", &[("n", used.program), ("m", used.engine), ("k", rounds)]);
+            out += &format!("<div class=\"own\">{}</div>", escape(&line));
+        }
+    }
     // Left the program and the moment, middle the arbiter, right the page.
     let program = if layout.generated_by { format!("Ason Chess Manager {}", r.version).trim().to_owned() + " · " } else { String::new() };
     let mut meta = [
