@@ -121,8 +121,13 @@ impl Shelf {
                     entry.reason.clone_from(&change.reason);
                 }
                 if new.desk.published.len() > old.desk.published.len() {
-                    entry.action = "round.publish".to_owned();
-                    entry.round = new.desk.published.iter().copied().max().unwrap_or(0);
+                    let round = new.desk.published.iter().copied().max().unwrap_or(0);
+                    // A first result also publishes its round: both are noted.
+                    if entry.action == "result.set" {
+                        made.push(Entry { action: "round.publish".to_owned(), round, target: String::new(), before: String::new(), after: String::new(), ..entry.clone() });
+                    } else {
+                        (entry.action, entry.round) = ("round.publish".to_owned(), round);
+                    }
                 }
             }
             made.push(entry);
