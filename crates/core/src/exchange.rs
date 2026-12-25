@@ -208,7 +208,8 @@ impl Tournament {
                 p.birth.clone(),
                 p.sex.clone(),
                 p.club.clone(),
-                p.contact.clone(),
+                // What was given to register online stays at the arbiter's (S21).
+                if p.signup.as_ref().is_some_and(|s| s.origin == crate::signup::Origin::Online) { String::new() } else { p.contact.clone() },
                 p.answers.iter().map(|(q, a)| format!("{q}: {a}")).collect::<Vec<_>>().join("; "),
                 p.reference.clone(),
             ];

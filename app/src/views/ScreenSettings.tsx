@@ -14,7 +14,7 @@ export function ScreenSettings({ t, index, registering, setRegistering }: Props)
   const [form, setForm] = useState('');
   const show = async (url: string | null) => setShared(url ? { url, code: await invoke<string>('qr_code', { text: url }) } : undefined);
   const qr = async (url: string) => setForm(await invoke<string>('qr_code', { text: url }));
-  const share = (next: number | null, registration = registering) => void invoke<string | null>('set_sharing', { index: next, registration }).then(
+  const share = (next: number | null, registration = registering) => void invoke<string | null>('set_sharing', { index: next, registration, utcOffset: -new Date().getTimezoneOffset() }).then(
     (url) => { setFailed(''); setForm(''); if (url && registration) void qr(`${url}register`); return show(url); },
     (reason) => setFailed(String(reason)),
   );

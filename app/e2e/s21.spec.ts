@@ -37,10 +37,10 @@ async function serve(page: Page, made: Made) {
 }
 
 async function fill(page: Page, last: string, first: string, contact = 'one@example.com') {
-  await page.getByLabel('姓').first().fill(last);
-  await page.getByLabel('名', { exact: false }).nth(1).fill(first);
+  await page.locator('input[name=last]').fill(last);
+  await page.locator('input[name=first]').fill(first);
   await page.getByLabel('出生日期').fill('1990-05-01');
-  await page.getByRole('radiogroup').getByText('男').click();
+  await page.getByRole('radio', { name: '男' }).check();
   await page.getByLabel('协会代码').fill('CHN');
   await page.getByLabel('手机或邮箱').fill(contact);
 }
@@ -179,7 +179,7 @@ test('S21 T-C-104 an undelivered confirmation is shown until the address is corr
   made.send('load', { all });
   await arbiter(page, made);
   await expect(review(page)).toContainText('确认邮件未送达');
-  await review(page).getByRole('textbox', { name: '手机或邮箱' }).fill('right@example.com');
+  await review(page).getByRole('textbox', { name: '联系方式' }).fill('right@example.com');
   await review(page).getByRole('button', { name: '改邮箱重发' }).click();
   await expect(review(page).getByText('确认邮件未送达')).toHaveCount(0);
   await expect(review(page)).toContainText('right@example.com');

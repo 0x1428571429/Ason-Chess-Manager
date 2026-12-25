@@ -210,3 +210,12 @@ fn nothing_is_owed_without_a_way_to_pay_and_fields_stay_as_set() {
     assert!(!t.registrations[0].paid && !t.registrations[0].present);
     assert_eq!(t.registrations[0].group, "U14");
 }
+
+#[test]
+fn t_f20_an_export_leaves_out_what_was_given_to_register_online() {
+    let mut t = open(0);
+    send(&mut t, NOW, json!([adult("A Example", "13800000001")])).unwrap();
+    t.signup(Action::Decide { places: vec![0], verdict: Verdict::Accept }).unwrap();
+    let csv = t.players_csv();
+    assert!(csv.contains("A Example") && !csv.contains("13800000001"));
+}
