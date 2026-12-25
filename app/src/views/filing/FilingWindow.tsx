@@ -181,7 +181,9 @@ export function FilingWindow({ t, index, tournament, onData, onGo, onClose, fail
           </>
         )}
         <label className="row">{t('flExpiryLoad')}
+          <span className="file button button--sm button--secondary">{t('openFile')}
           <input type="file" accept=".csv,text/csv" onChange={(e) => { const file = e.target.files?.[0]; if (file) void file.text().then((csv) => change({ do: 'expiry', csv })); }} />
+          </span>
         </label>
         <h3>{t('flReport')}</h3>
         <Btn onClick={() => { if (view?.submission) void saveText(`${tournament.name} report`, 'json', JSON.stringify(view.submission)).then(setSaved, () => {}); else fail('badFile'); }}>{t('flSendFile')}</Btn>

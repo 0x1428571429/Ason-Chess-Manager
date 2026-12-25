@@ -51,6 +51,7 @@ test('S22 T-C-13 accented letters stop the file until the one-click conversion i
   await expect(dialog).toContainText(fill(zh.flBlocked, 1));
   await expect(dialog).toContainText(fill(zh.flLetters, 1, 'Zoë Test'));
   await dialog.getByRole('button', { name: zh.flConvert }).click();
+  await expect(dialog).toContainText(zh.flConvertNote);
   await expect(dialog).toContainText('Zoë Test → Zoe Test');
   await dialog.getByRole('button', { name: zh.flApply }).click();
   expect(await exported(page)).toContain('FRA_R1-1.zip');
@@ -60,6 +61,7 @@ test('S22 T-C-106 S22 T-R2-26 packs follow the submitted rounds; S22-E01 none is
   await open(page, await made(5, 16));
   const dialog = await filing(page, 'FIDE');
   await expect(dialog).toContainText(zh.flNotChecked);
+  await expect(dialog).toContainText(fill(zh.flLeftOut, 1, 4));
   expect(await exported(page)).toContain('FIDE_R1-4.zip');
   await dialog.getByRole('button', { name: zh.flMark }).click();
   await expect(dialog.getByRole('table', { name: zh.flLog })).toContainText(fill(zh.flSubmittedOn, day(0)));
@@ -68,6 +70,9 @@ test('S22 T-C-106 S22 T-R2-26 packs follow the submitted rounds; S22-E01 none is
   const [year, month] = (await dialog.getByLabel(zh.flPeriod).inputValue()).split('-');
   await expect(dialog.locator('p.overdue')).toHaveText(fill(zh.flAlready, 1, 4, day(0).slice(5), year, Number(month)));
   await expect(dialog.getByRole('table', { name: zh.flLog }).locator('tbody tr')).toHaveCount(1);
+  await dialog.getByLabel(zh.flFrom).fill('5');
+  await dialog.getByRole('button', { name: zh.flExport, exact: true }).click();
+  await expect(dialog).toContainText(zh.flNothing);
 });
 
 test('S22 T-C-107 eight days after the event, day five shows three left here and in the status bar', async ({ page }) => {

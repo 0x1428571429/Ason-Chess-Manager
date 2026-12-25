@@ -74,11 +74,13 @@ export function FederationOffice({ t, onClose }: { t: Translate; onClose: () => 
         <h3>{filled(t('fdHeader'), { n: book?.code || '—', m: period })}</h3>
         {(['fdMembers', 'fdUpload'] as const).map((kind) => (
           <label key={kind} className="row">{t(kind)}
+            <span className="file button button--sm button--secondary">{t('openFile')}
             <input type="file" accept={kind === 'fdMembers' ? '.csv' : '.trf,.txt,.json'} onChange={(e) => {
               const file = e.target.files?.[0];
               e.target.value = '';
               if (file) void file.text().then((text) => act(kind === 'fdMembers' ? { do: 'members', csv: text } : { do: 'upload', period, ...parts(text), by: '', at: now() }));
             }} />
+            </span>
           </label>
         ))}
         <div className="row">

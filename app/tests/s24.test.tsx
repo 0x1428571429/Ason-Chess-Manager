@@ -3,7 +3,7 @@ import { expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { translator } from '../src/lib/i18n';
-import { RULES } from '../src/lib/rules';
+import { CHECKED, RULES } from '../src/lib/rules';
 import { About } from '../src/views/extras/About';
 import { badRows, report, untested } from '../scripts/compliance';
 
@@ -16,6 +16,7 @@ test('S24 T02 About shows the rule versions of the config file', () => {
     expect(html).toMatch(new RegExp(`<bdi>${clause.replace(/\./g, '\\.')}</bdi></td><td>[^<]*(<!-- -->[^<]*)*</td><td>${effective ?? t('abUnverified')}</td>`));
   }
   expect(html).toContain(t('abLead'));
+  expect(html).toContain(t('abChecked', CHECKED));
   expect(html).not.toContain('FIDE 认证');
 });
 
