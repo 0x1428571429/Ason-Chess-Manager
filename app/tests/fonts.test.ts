@@ -2,7 +2,7 @@
 import { expect, test } from 'bun:test';
 import { fontFile } from '../e2e/font-file';
 import { missingFonts } from '../scripts/fonts';
-import sources from '../fonts/sources.json';
+import sources from '../fonts/sources.json' with { type: 'json' };
 
 const files = [...sources.fonts, ...sources.instances].map((f) => f.file);
 

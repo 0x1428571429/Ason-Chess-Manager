@@ -8,8 +8,8 @@
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import sources from '../fonts/sources.json';
-import { instance } from './fonts/instance';
+import sources from '../fonts/sources.json' with { type: 'json' };
+import { instance } from './fonts/instance.ts';
 
 const app = join(import.meta.dirname, '..');
 export const FONT_DIR = join(app, 'public/fonts');

@@ -2,7 +2,7 @@
 // writer can only put a variable font in a file as Type 3 (S13 F7 forbids it),
 // and Noto Sans CJK comes in no static TrueType. Only what these fonts use is
 // understood: one axis, `glyf` and `gvar`.
-import { fontOf, tablesOf, type Tables } from './sfnt';
+import { fontOf, tablesOf, type Tables } from './sfnt.ts';
 
 const f2dot14 = (b: Buffer, at: number) => b.readInt16BE(at) / 16384;
 
