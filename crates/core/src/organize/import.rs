@@ -115,7 +115,13 @@ fn parse(cells: &[String], mapping: &Mapping, year: i32) -> (Player, Vec<Problem
         let mut wrong = |code| problems.push(Problem { column: Some(field), code });
         match field {
             Field::Name => player.name = value.to_owned(),
-            Field::LatinName => player.latin_name = value.to_owned(),
+            Field::LatinName => {
+                player.latin_name = value.to_owned();
+                player.latin_source = "manual".into();
+            }
+            Field::LocalName => player.local_name = value.to_owned(),
+            Field::Grade => player.grade = value.to_owned(),
+            Field::Level => player.level = value.to_owned(),
             Field::Rating | Field::NationalRating => {
                 let number = value.parse::<u32>().ok().filter(|&r| r <= 4000);
                 if number.is_none() {
@@ -177,6 +183,9 @@ fn fill(t: &Tournament, library: &Library, p: &mut Player) {
     p.fide_id = p.fide_id.or(listed.fide_id);
     p.k = p.k.or(listed.k);
     p.standard_rating = p.standard_rating.or(listed.standard_rating);
+    if p.fide_id.is_some() && p.latin_name.is_empty() && !listed.latin_name.is_empty() {
+        p.latin_source = "fide".into();
+    }
     for (mine, theirs) in [
         (&mut p.title, listed.title),
         (&mut p.federation, listed.federation),
@@ -185,6 +194,7 @@ fn fill(t: &Tournament, library: &Library, p: &mut Player) {
         (&mut p.club, listed.club),
         (&mut p.national_id, listed.national_id),
         (&mut p.latin_name, listed.latin_name),
+        (&mut p.local_name, listed.local_name),
     ] {
         if mine.is_empty() {
             *mine = theirs;
@@ -201,6 +211,9 @@ fn lines(t: &Tournament, rows: &[(u32, Vec<String>)], mapping: &Mapping, options
         let choice = options.choices.get(row).copied();
         let mut status = Status::New;
         let (mut number, mut old_name) = (None, String::new());
+        if player.name.is_empty() {
+            player.name = std::mem::take(&mut player.local_name);
+        }
         if player.name.is_empty() {
             status = Status::Error;
             problems.push(Problem { column: Some(Field::Name), code: Code::EmptyName });
@@ -283,6 +296,9 @@ fn update(mine: &mut Player, theirs: &Player, take_name: bool) {
     mine.standard_rating = theirs.standard_rating.or(mine.standard_rating);
     for (mine, theirs) in [
         (&mut mine.latin_name, &theirs.latin_name),
+        (&mut mine.local_name, &theirs.local_name),
+        (&mut mine.grade, &theirs.grade),
+        (&mut mine.level, &theirs.level),
         (&mut mine.national_id, &theirs.national_id),
         (&mut mine.birth, &theirs.birth),
         (&mut mine.sex, &theirs.sex),

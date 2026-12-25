@@ -29,7 +29,7 @@ fn category(name: &str, set: impl FnOnce(&mut Category)) -> Category {
 
 fn with(t: &mut Tournament, list: Vec<Category>) {
     let reference_date = t.categories.reference_date.clone();
-    t.set_categories(Categories { reference_date, manual_types: false, list });
+    t.set_categories(Categories { reference_date, manual_types: false, list, ..Default::default() });
 }
 
 fn numbers(placed: &[Placed]) -> Vec<u32> {

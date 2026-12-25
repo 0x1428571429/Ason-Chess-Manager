@@ -6,7 +6,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use serde::Serialize;
 
 use super::{is_latin, read, reported_name, Version, NAME_WIDTH};
-use crate::{latin_name, ByeType, Error, GameResult, Player, Round, System, Tournament};
+use crate::{ByeType, Error, GameResult, Player, Round, System, Tournament};
 
 /// What stands between an event and its report.
 #[derive(Debug, Clone, Default, PartialEq, Serialize)]
@@ -111,13 +111,11 @@ impl Tournament {
         check
     }
 
-    /// Spells out the Chinese names that have no Latin spelling yet.
+    /// Spells out the Chinese names that have no Latin spelling yet (S33 1.2).
     pub fn generate_latin(&mut self) {
         for p in &mut self.players {
             if !is_latin(reported_name(p)) {
-                if let Some(latin) = latin_name(&p.name) {
-                    p.latin_name = latin;
-                }
+                p.spell_latin();
             }
         }
     }

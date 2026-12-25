@@ -147,8 +147,8 @@ fn initials(name: &str) -> String {
             Some((s, g)) => (s.trim(), g.trim()),
             // A name in Chinese characters: the first is the surname.
             None => {
-                let mut chars = name.chars();
-                return chars.next().map(|c| format!("{c}*")).unwrap_or_default();
+                let surname = crate::pinyin::surname(name);
+                return if surname.is_empty() { String::new() } else { format!("{surname}*") };
             }
         },
     };
@@ -166,7 +166,11 @@ impl Tournament {
         let minor = born.zip(year).is_some_and(|(born, year)| year - born < 18);
         Entrant {
             number,
-            name: if online.minor_initials && minor { initials(&p.name) } else { p.name.clone() },
+            name: match () {
+                () if online.minor_initials && minor => initials(&p.name),
+                () if online.both_names => p.shown_name("both"),
+                () => p.name.clone(),
+            },
             title: p.title.clone(),
             fide_id: p.fide_id,
             federation: p.federation.clone(),

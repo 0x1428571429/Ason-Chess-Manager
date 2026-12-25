@@ -136,7 +136,9 @@ impl Tournament {
             return Err(Error::EmptyName);
         }
         // Set with the prize table, not with the player's details.
-        player.no_prize = self.player_mut(number)?.no_prize;
+        let was = self.player_mut(number)?;
+        player.no_prize = was.no_prize;
+        player.settle_latin(was);
         *self.player_mut(number)? = player;
         if !self.started() {
             self.rank_players();

@@ -7,6 +7,9 @@ use serde::{Deserialize, Serialize};
 pub enum Field {
     Name,
     LatinName,
+    LocalName,
+    Grade,
+    Level,
     Rating,
     NationalRating,
     FideId,
@@ -29,6 +32,9 @@ fn field(heading: &str) -> Option<Field> {
     Some(match crate::exchange::column(heading)? {
         "name" => Field::Name,
         "latin" => Field::LatinName,
+        "local" => Field::LocalName,
+        "grade" => Field::Grade,
+        "level" => Field::Level,
         "rating" => Field::Rating,
         "national" => Field::NationalRating,
         "fide" => Field::FideId,
@@ -50,7 +56,7 @@ fn field(heading: &str) -> Option<Field> {
 /// Without headings a line is "name, rating".
 pub fn guess(first: &[String], width: usize) -> (Mapping, bool) {
     let mut mapping: Mapping = (0..width).map(|i| first.get(i).and_then(|h| field(h))).collect();
-    if mapping.contains(&Some(Field::Name)) {
+    if mapping.contains(&Some(Field::Name)) || mapping.contains(&Some(Field::LocalName)) {
         return (mapping, true);
     }
     // Headings in words we do not know still are not a player with a rating.

@@ -21,6 +21,10 @@ pub enum SplitBy {
     Birth { years: u32 },
     Group,
     Sex,
+    /// School year, a group each (S33).
+    Grade,
+    /// Player grades (级位) in bands, each "2-3", "5" or "12-定级" (S33).
+    Level { bands: Vec<String> },
     /// R88: by seed to A, B, C, C, B, A, A, …
     Snake {
         groups: u32,
@@ -63,6 +67,32 @@ fn letter(i: usize) -> String {
     char::from(b'A' + i as u8).to_string()
 }
 
+/// A grade as a number, the strongest smallest: "3级" is 3, and "定级" (not
+/// yet graded) comes after every number.
+fn level(text: &str) -> Option<u32> {
+    let text = text.trim().trim_end_matches('组').trim_end_matches('级').trim();
+    if text == "定" || text == "定级" { Some(u32::MAX) } else { text.parse().ok() }
+}
+
+type Placement = (Vec<String>, Vec<Option<usize>>);
+
+fn by_level(players: &[Player], bands: &[String]) -> Result<Placement, Error> {
+    let limits = bands
+        .iter()
+        .map(|band| {
+            let (from, to) = band.split_once(['-', '–', '~', '～', '至']).unwrap_or((band, band));
+            let (from, to) = (level(from).ok_or(Error::CannotSplit)?, level(to).ok_or(Error::CannotSplit)?);
+            Ok((from.min(to), from.max(to)))
+        })
+        .collect::<Result<Vec<_>, Error>>()?;
+    let labels = bands.iter().map(|b| b.trim().to_owned()).collect();
+    let place = players
+        .iter()
+        .map(|p| level(&p.level).and_then(|n| limits.iter().position(|&(from, to)| (from..=to).contains(&n))))
+        .collect();
+    Ok((labels, place))
+}
+
 /// What each group would hold.
 pub fn preview(t: &Tournament, plan: &SplitPlan) -> Result<Cut, Error> {
     let players = &t.players;
@@ -91,6 +121,8 @@ pub fn preview(t: &Tournament, plan: &SplitPlan) -> Result<Cut, Error> {
         }
         SplitBy::Group => by_text(players, |p| p.group.trim().to_owned()),
         SplitBy::Sex => by_text(players, |p| p.sex.trim().to_ascii_uppercase()),
+        SplitBy::Grade => by_text(players, |p| p.grade.trim().to_owned()),
+        SplitBy::Level { bands } => by_level(players, bands)?,
         SplitBy::Snake { groups, apart } => {
             let n = *groups as usize;
             if !(2..=26).contains(&n) {

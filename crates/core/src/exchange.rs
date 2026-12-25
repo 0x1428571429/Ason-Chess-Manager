@@ -69,7 +69,10 @@ pub(crate) fn column(heading: &str) -> Option<&'static str> {
         "reference" => "reference",
         // Only the registration page writes this column.
         "form" => "form",
-        "latinname" | "pinyin" | "拼音" => "latin",
+        "latinname" | "pinyin" | "拼音" | "拼音名" => "latin",
+        "localname" | "chinesename" | "中文名" => "local",
+        "grade" | "schoolyear" | "年级" => "grade",
+        "level" | "级位" | "棋士等级" => "level",
         "type" | "类型" => "type",
         "group" | "组别" => "group",
         _ => return None,
@@ -90,7 +93,7 @@ pub fn parse_players(text: &str) -> Vec<Player> {
     rows.retain(|row| !row.first().is_some_and(|field| field.starts_with("# ")));
     let Some(first) = rows.first() else { return Vec::new() };
     let columns: Vec<Option<&str>> = first.iter().map(|h| column(h)).collect();
-    let headed = columns.contains(&Some("name"));
+    let headed = columns.contains(&Some("name")) || columns.contains(&Some("local"));
     if headed {
         // Registrations pasted one after another each bring the header again.
         let head = rows.remove(0);
@@ -116,6 +119,9 @@ pub fn parse_players(text: &str) -> Vec<Player> {
                         Some("contact") => player.contact = value.clone(),
                         Some("reference") => player.reference = value.clone(),
                         Some("latin") => player.latin_name = value.clone(),
+                        Some("local") => player.local_name = value.clone(),
+                        Some("grade") => player.grade = value.clone(),
+                        Some("level") => player.level = value.clone(),
                         Some("type") => player.player_type = value.clone(),
                         Some("group") => player.group = value.clone(),
                         Some("nationalid") => player.national_id = value.clone(),
@@ -142,6 +148,12 @@ pub fn parse_players(text: &str) -> Vec<Player> {
                     }
                 }
                 player.name = parts.join(", ");
+            }
+            if player.name.is_empty() {
+                player.name = std::mem::take(&mut player.local_name);
+            }
+            if !player.latin_name.is_empty() {
+                player.latin_source = "manual".into();
             }
             (!player.name.is_empty()).then_some(player)
         })
@@ -197,6 +209,12 @@ impl Tournament {
         let grouped = self.players.iter().any(|p| !p.group.is_empty());
         head.extend(typed.then(|| "type".to_owned()));
         head.extend(grouped.then(|| "group".to_owned()));
+        // The same for what S33 adds.
+        let extra: Vec<(&str, fn(&crate::Player) -> &String)> = [("chinese name", (|p| &p.local_name) as fn(&crate::Player) -> &String), ("grade", |p| &p.grade), ("level", |p| &p.level)]
+            .into_iter()
+            .filter(|(_, get)| self.players.iter().any(|p| !get(p).is_empty()))
+            .collect();
+        head.extend(extra.iter().map(|(name, _)| (*name).to_owned()));
         csv_line(&mut out, &head);
         for p in &self.players {
             let mut fields = vec![
@@ -216,6 +234,7 @@ impl Tournament {
             fields.extend(latin.then(|| p.latin_name.clone()));
             fields.extend(typed.then(|| p.player_type.clone()));
             fields.extend(grouped.then(|| p.group.clone()));
+            fields.extend(extra.iter().map(|(_, get)| get(p).clone()));
             csv_line(&mut out, &fields);
         }
         out

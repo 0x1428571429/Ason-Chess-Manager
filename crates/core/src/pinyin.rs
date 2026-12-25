@@ -34,20 +34,66 @@ fn capitalised(word: &str) -> String {
     chars.next().map(|c| c.to_ascii_uppercase().to_string() + chars.as_str()).unwrap_or_default()
 }
 
+/// Characters that are read two ways in given names, the usual reading first.
+const TWO_WAYS: [(char, [&str; 2]); 16] = [
+    ('乐', ["le", "yue"]), ('朝', ["chao", "zhao"]), ('长', ["chang", "zhang"]), ('重', ["zhong", "chong"]),
+    ('行', ["xing", "hang"]), ('茜', ["qian", "xi"]), ('莘', ["shen", "xin"]), ('柏', ["bai", "bo"]),
+    ('覃', ["tan", "qin"]), ('还', ["hai", "huan"]), ('藏', ["cang", "zang"]), ('调', ["diao", "tiao"]),
+    ('传', ["chuan", "zhuan"]), ('参', ["can", "shen"]), ('车', ["che", "ju"]), ('弹', ["dan", "tan"]),
+];
+
 /// "Zhang, Weiming" for 张伟明; `None` when the name is not all Chinese.
 pub fn latin_name(name: &str) -> Option<String> {
-    let name: Vec<char> = name.chars().filter(|c| !c.is_whitespace() && !"·・•".contains(*c)).collect();
-    let first = *name.first()?;
+    spell(name, &[])
+}
+
+fn letters(name: &str) -> Vec<char> {
+    name.chars().filter(|c| !c.is_whitespace() && !"·・•".contains(*c)).collect()
+}
+
+/// How many characters the surname takes.
+fn surname_length(name: &[char]) -> usize {
     let start: String = name.iter().take(2).collect();
-    let (surname, rest) = match COMPOUND.iter().find(|(c, _)| *c == start) {
-        Some((_, latin)) if name.len() > 2 => ((*latin).to_owned(), &name[2..]),
-        _ => {
-            let latin = SURNAMES.iter().find(|(c, _)| *c == first).map(|(_, s)| *s).or_else(|| table().get(&first).copied())?;
-            (latin.to_owned(), &name[1..])
-        }
+    if name.len() > 2 && COMPOUND.iter().any(|(c, _)| *c == start) { 2 } else { 1 }
+}
+
+/// The characters of the surname, two for the compound ones.
+pub(crate) fn surname(name: &str) -> String {
+    let name = letters(name);
+    name.iter().take(surname_length(&name).min(name.len())).collect()
+}
+
+/// `latin_name`, with the given-name characters in `picked` read as said.
+pub(crate) fn spell(name: &str, picked: &[(char, &str)]) -> Option<String> {
+    let name = letters(name);
+    let first = *name.first()?;
+    let split = surname_length(&name);
+    let surname = if split == 2 {
+        let start: String = name[..2].iter().collect();
+        COMPOUND.iter().find(|(c, _)| *c == start)?.1.to_owned()
+    } else {
+        SURNAMES.iter().find(|(c, _)| *c == first).map(|(_, s)| *s).or_else(|| table().get(&first).copied())?.to_owned()
     };
-    let given = rest.iter().map(|c| table().get(c).copied()).collect::<Option<String>>()?;
+    let read = |c: &char| {
+        let chosen = picked.iter().find(|(p, _)| p == c).map(|(_, r)| *r);
+        chosen.or_else(|| TWO_WAYS.iter().find(|(w, _)| w == c).map(|(_, r)| r[0])).or_else(|| table().get(c).copied())
+    };
+    let given = name[split..].iter().map(read).collect::<Option<String>>()?;
     Some(if given.is_empty() { capitalised(&surname) } else { format!("{}, {}", capitalised(&surname), capitalised(&given)) })
+}
+
+/// The given-name characters that can be read two ways, once each.
+pub(crate) fn readings(name: &str) -> Vec<(char, Vec<String>)> {
+    let name = letters(name);
+    let mut found: Vec<(char, Vec<String>)> = Vec::new();
+    for c in name.iter().skip(surname_length(&name)) {
+        if let Some((_, two)) = TWO_WAYS.iter().find(|(w, _)| w == c) {
+            if !found.iter().any(|(f, _)| f == c) {
+                found.push((*c, two.map(str::to_owned).to_vec()));
+            }
+        }
+    }
+    found
 }
 
 #[cfg(test)]

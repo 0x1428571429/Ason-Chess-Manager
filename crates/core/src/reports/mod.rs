@@ -149,6 +149,8 @@ pub struct Request {
     pub comments: bool,
     /// A CSV for programs: fixed English column names (S34 §5.2).
     pub machine: bool,
+    /// How names are written (S33 1.2): "local", "latin", "both", or as entered.
+    pub names: String,
     /// The sign between a number and its fraction; "." when empty.
     pub decimal: String,
     /// The preview draws only the first pages; 0 draws all.
@@ -281,10 +283,16 @@ fn unprintable(tables: &[Table]) -> Vec<Unprintable> {
 
 impl Tournament {
     pub fn report_table(&self, request: &Request, item: &Item) -> Table {
-        lists::table(self, request, item)
+        match request.names.as_str() {
+            "" => lists::table(self, request, item),
+            style => lists::table(&self.with_names(style), request, item),
+        }
     }
 
     pub fn report(&self, request: &Request, format: Format) -> Output {
+        if !request.names.is_empty() {
+            return self.with_names(&request.names).report(&Request { names: String::new(), ..request.clone() }, format);
+        }
         let tables: Vec<Table> = request.items.iter().map(|item| self.report_table(request, item)).collect();
         let empty = tables.iter().all(|t| t.empty.is_some()).then(|| tables.first().and_then(|t| t.empty.clone())).flatten();
         let mut out = Output { extension: "html", text: String::new(), bytes: Vec::new(), pages: 0, empty, unprintable: Vec::new() };

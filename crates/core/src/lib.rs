@@ -24,6 +24,10 @@ pub mod phone;
 pub mod sample;
 pub mod screen;
 mod results;
+mod round;
+mod regional;
+pub use regional::{Discipline, PinyinDoubt};
+pub use round::Round;
 mod robin;
 mod roster;
 pub mod knockout;
@@ -91,6 +95,20 @@ pub struct Player {
     /// is written otherwise.
     #[serde(skip_serializing_if = "String::is_empty")]
     pub latin_name: String,
+    /// The name in Chinese (S33), when `name` is written otherwise.
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub local_name: String,
+    /// Where `latin_name` came from: "fide", "auto" or "manual".
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub latin_source: String,
+    /// Characters of an automatic spelling that are read two ways, to confirm.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub latin_doubt: Vec<PinyinDoubt>,
+    /// School year and player grade (级位), free text (S33).
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub grade: String,
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub level: String,
     pub rating: Option<u32>,
     pub fide_id: Option<u64>,
     pub title: String,
@@ -216,31 +234,6 @@ pub struct Bye {
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
-pub struct Round {
-    pub boards: Vec<Board>,
-    pub byes: Vec<Bye>,
-    /// Table numbers left empty after the round was paired, so that the other
-    /// games keep theirs.
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub vacated: Vec<u32>,
-    /// Only the top tables are paired; the rest follow (S10 2.3).
-    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
-    pub partial: bool,
-    /// Imported game scores, by the white player's number.
-    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
-    pub games: BTreeMap<u32, pgn::StoredGame>,
-}
-
-impl Round {
-    /// The table the game at `index` is played on.
-    pub fn board_number(&self, index: usize) -> u32 {
-        let mut empty = self.vacated.clone();
-        empty.sort_unstable();
-        empty.iter().fold(index as u32 + 1, |n, &v| n + u32::from(v <= n))
-    }
-}
-
-#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 #[serde(default, rename_all = "camelCase")]
 pub struct Info {
     pub organizer: String,
@@ -282,6 +275,9 @@ pub struct Tournament {
     pub group: String,
     pub name: String,
     pub info: Info,
+    /// The game played (S33); only the wording and notes differ for now.
+    #[serde(skip_serializing_if = "Discipline::is_chess")]
+    pub discipline: Discipline,
     pub system: System,
     /// Swiss: chosen by the organizer. Round robin: set by the first pairing.
     pub rounds_planned: u32,

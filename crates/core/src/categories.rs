@@ -27,6 +27,10 @@ pub struct Categories {
     pub manual_types: bool,
     /// In the order they are printed.
     pub list: Vec<Category>,
+    /// The organizer's own list of player grades to pick from (S33 2); none is
+    /// built in.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub level_list: Vec<String>,
 }
 
 impl Categories {
@@ -52,6 +56,9 @@ pub struct Category {
     pub groups: Vec<String>,
     pub federations: Vec<String>,
     pub clubs: Vec<String>,
+    /// Player grades (级位) and school years (S33).
+    pub levels: Vec<String>,
+    pub grades: Vec<String>,
     pub unrated_only: bool,
 }
 
@@ -78,6 +85,8 @@ pub struct CategoryView {
     pub example_group: String,
     /// What one-click generation would add.
     pub generated: Vec<Category>,
+    /// One category a school year among the players (S33, youth events).
+    pub by_grade: Vec<Category>,
 }
 
 /// The kept rows ranked anew; those who shared a place overall still share one.
@@ -133,6 +142,8 @@ impl Tournament {
         (c.sex.is_empty() || p.sex.to_ascii_lowercase().starts_with(&c.sex.to_ascii_lowercase()))
             && (c.types.is_empty() || among(&c.types, &self.player_type(p, on)))
             && among(&c.groups, &p.group)
+            && among(&c.levels, p.level.trim())
+            && among(&c.grades, p.grade.trim())
             && among(&c.federations, &p.federation)
             && among(&c.clubs, &p.club)
     }
@@ -188,6 +199,9 @@ impl Tournament {
             example_birth: EXAMPLE_BIRTH,
             example_group: age_group(EXAMPLE_BIRTH, on),
             generated,
+            by_grade: t.players.iter().map(|p| p.grade.trim()).filter(|g| !g.is_empty()).collect::<BTreeSet<_>>().into_iter()
+                .map(|g| Category { name: g.to_owned(), grades: vec![g.to_owned()], ..Category::default() })
+                .collect(),
         }
     }
 }
