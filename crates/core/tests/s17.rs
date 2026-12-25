@@ -423,7 +423,7 @@ fn s17_n08_the_new_pairing_is_told() {
 }
 
 #[test]
-fn s17_n09_a_corrected_result_is_told_and_s17_b01_a_fourth_message_is_not_sent() {
+fn s17_n09_a_corrected_result_is_told() {
     let (mut c, mut t, number, _) = board_twelve();
     for result in [GameResult::WhiteWins, GameResult::Draw, GameResult::BlackWins] {
         t.set_result(5, 11, Some(result)).unwrap();
@@ -470,4 +470,46 @@ fn s17_n01_a_changed_published_pairing_carries_its_reason() {
     publish(&mut c, &mut t, A);
     let seen = view(&mut c, &mut t, &number);
     assert_eq!(seen["snapshot"]["corrections"][0], json!({ "round": 6, "reason": "colours entered wrongly" }));
+}
+
+#[test]
+fn s17_b01_no_more_than_three_messages_a_round() {
+    let (mut c, mut t, number, _) = board_twelve();
+    for result in [GameResult::WhiteWins, GameResult::Draw, GameResult::BlackWins, GameResult::Draw, GameResult::WhiteWins] {
+        t.set_result(5, 11, Some(result)).unwrap();
+        publish(&mut c, &mut t, A);
+    }
+    assert_eq!(pushed(&mut c, &mut t, &number).len(), 3);
+}
+
+#[test]
+fn t_c_05_a_copy_is_given_a_number_of_its_own() {
+    let mut c = connected();
+    let (mut t, number) = published(&mut c);
+    let before = view(&mut c, &mut t, &number);
+    let mut copy = t.clone();
+    copy.id = "event-copy".into();
+    copy.name = "2027 汕头公开赛".into();
+    assert_eq!(status(&mut c, &mut copy)["number"], "");
+    assert_ne!(publish(&mut c, &mut copy, A)["number"], json!(number));
+    assert_eq!(view(&mut c, &mut t, &number), before);
+}
+
+#[test]
+fn t_c_06_what_is_sent_lists_every_tie_break_value_as_here() {
+    let t = event();
+    let snapshot = t.snapshot();
+    let last = snapshot.standings.last().unwrap();
+    assert_eq!(snapshot.info.tie_breaks.len(), t.tie_break_list().len());
+    for (sent, here) in last.places.iter().zip(t.standings()) {
+        assert_eq!(sent.values, here.values);
+    }
+}
+
+#[test]
+fn t04_a_published_pairing_is_not_changed_without_a_reason() {
+    let mut t = fx02_at_plus(5);
+    t.publish_round(6).unwrap();
+    let consent = op_core::adjust::Consent { force: true, reason: String::new(), at: "2026-12-24".into() };
+    assert_eq!(t.adjust(6, &op_core::adjust::Op::Flip { board: 0 }, &consent), Err(op_core::Error::NeedReason));
 }
