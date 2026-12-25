@@ -290,6 +290,9 @@ impl Client {
         }
         // A generated event is for trying the program out (S19); a round with
         // someone left out or seated twice is put right first.
+        if t.office.sample {
+            return json!({ "refused": "sampleEvent" });
+        }
         if t.test || !t.seats_in_order() {
             return json!({ "refused": if t.test { "testEvent" } else { "seatsBroken" } });
         }
@@ -378,6 +381,9 @@ impl Client {
     }
 
     fn export(&mut self, t: &mut Tournament, account: &str, at: u64) -> Value {
+        if t.office.sample {
+            return json!({ "refused": "sampleEvent" });
+        }
         let has = t.office.chess_results_for == t.id && !t.office.chess_results.is_empty();
         if !has {
             let title = normalise(&t.name);

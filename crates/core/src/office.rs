@@ -14,6 +14,9 @@ pub const ENGINE: &str = "0.5.0";
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 #[serde(default, rename_all = "camelCase")]
 pub struct Office {
+    /// One of the built-in examples (S32): never published.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub sample: bool,
     /// The number FIDE gave the event.
     pub fide_event: String,
     pub rated_fide: Option<bool>,
@@ -52,6 +55,7 @@ pub struct Online {
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub notify_off: Vec<crate::online::notify::Kind>,
 }
+
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Version {
