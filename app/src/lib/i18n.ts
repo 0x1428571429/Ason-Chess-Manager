@@ -8,6 +8,15 @@ import { fr } from '../locales/fr';
 import { ar } from '../locales/ar';
 import { hi } from '../locales/hi';
 import type { Key as Base } from '../locales/en';
+import { en as extra_en } from '../locales/extra/en';
+import { zh as extra_zh } from '../locales/extra/zh';
+import { zhHant as extra_zhHant } from '../locales/extra/zh-Hant';
+import { es as extra_es } from '../locales/extra/es';
+import { ru as extra_ru } from '../locales/extra/ru';
+import { de as extra_de } from '../locales/extra/de';
+import { fr as extra_fr } from '../locales/extra/fr';
+import { ar as extra_ar } from '../locales/extra/ar';
+import { hi as extra_hi } from '../locales/extra/hi';
 import { en as shelf_en } from '../locales/shelf/en';
 import { zh as shelf_zh } from '../locales/shelf/zh';
 import { zhHant as shelf_zhHant } from '../locales/shelf/zh-Hant';
@@ -109,13 +118,13 @@ import { fr as show_fr } from '../locales/show/fr';
 import { ar as show_ar } from '../locales/show/ar';
 import { hi as show_hi } from '../locales/show/hi';
 
-export type Key = Base | keyof typeof shelf_en | keyof typeof sheet_en | keyof typeof cycle_en | keyof typeof explain_en | keyof typeof team_en | keyof typeof formats_en | keyof typeof office_en | keyof typeof signup_en | keyof typeof checker_en | keyof typeof phone_en | keyof typeof show_en;
+export type Key = Base | keyof typeof shelf_en | keyof typeof sheet_en | keyof typeof cycle_en | keyof typeof explain_en | keyof typeof team_en | keyof typeof formats_en | keyof typeof office_en | keyof typeof signup_en | keyof typeof checker_en | keyof typeof phone_en | keyof typeof show_en | keyof typeof extra_en;
 export type { Language };
 export { resolveLanguage };
 
 const TEXT: Record<Language, Record<Key, string>> = {
-  en: { ...en, ...shelf_en, ...sheet_en, ...cycle_en, ...explain_en, ...team_en, ...formats_en, ...office_en, ...signup_en, ...checker_en, ...phone_en, ...show_en }, zh: { ...zh, ...shelf_zh, ...sheet_zh, ...cycle_zh, ...explain_zh, ...team_zh, ...formats_zh, ...office_zh, ...signup_zh, ...checker_zh, ...phone_zh, ...show_zh }, 'zh-Hant': { ...zhHant, ...shelf_zhHant, ...sheet_zhHant, ...cycle_zhHant, ...explain_zhHant, ...team_zhHant, ...formats_zhHant, ...office_zhHant, ...signup_zhHant, ...checker_zhHant, ...phone_zhHant, ...show_zhHant }, es: { ...es, ...shelf_es, ...sheet_es, ...cycle_es, ...explain_es, ...team_es, ...formats_es, ...office_es, ...signup_es, ...checker_es, ...phone_es, ...show_es },
-  ru: { ...ru, ...shelf_ru, ...sheet_ru, ...cycle_ru, ...explain_ru, ...team_ru, ...formats_ru, ...office_ru, ...signup_ru, ...checker_ru, ...phone_ru, ...show_ru }, de: { ...de, ...shelf_de, ...sheet_de, ...cycle_de, ...explain_de, ...team_de, ...formats_de, ...office_de, ...signup_de, ...checker_de, ...phone_de, ...show_de }, fr: { ...fr, ...shelf_fr, ...sheet_fr, ...cycle_fr, ...explain_fr, ...team_fr, ...formats_fr, ...office_fr, ...signup_fr, ...checker_fr, ...phone_fr, ...show_fr }, ar: { ...ar, ...shelf_ar, ...sheet_ar, ...cycle_ar, ...explain_ar, ...team_ar, ...formats_ar, ...office_ar, ...signup_ar, ...checker_ar, ...phone_ar, ...show_ar }, hi: { ...hi, ...shelf_hi, ...sheet_hi, ...cycle_hi, ...explain_hi, ...team_hi, ...formats_hi, ...office_hi, ...signup_hi, ...checker_hi, ...phone_hi, ...show_hi },
+  en: { ...en, ...shelf_en, ...sheet_en, ...cycle_en, ...explain_en, ...team_en, ...formats_en, ...office_en, ...signup_en, ...checker_en, ...phone_en, ...show_en, ...extra_en }, zh: { ...zh, ...shelf_zh, ...sheet_zh, ...cycle_zh, ...explain_zh, ...team_zh, ...formats_zh, ...office_zh, ...signup_zh, ...checker_zh, ...phone_zh, ...show_zh, ...extra_zh }, 'zh-Hant': { ...zhHant, ...shelf_zhHant, ...sheet_zhHant, ...cycle_zhHant, ...explain_zhHant, ...team_zhHant, ...formats_zhHant, ...office_zhHant, ...signup_zhHant, ...checker_zhHant, ...phone_zhHant, ...show_zhHant, ...extra_zhHant }, es: { ...es, ...shelf_es, ...sheet_es, ...cycle_es, ...explain_es, ...team_es, ...formats_es, ...office_es, ...signup_es, ...checker_es, ...phone_es, ...show_es, ...extra_es },
+  ru: { ...ru, ...shelf_ru, ...sheet_ru, ...cycle_ru, ...explain_ru, ...team_ru, ...formats_ru, ...office_ru, ...signup_ru, ...checker_ru, ...phone_ru, ...show_ru, ...extra_ru }, de: { ...de, ...shelf_de, ...sheet_de, ...cycle_de, ...explain_de, ...team_de, ...formats_de, ...office_de, ...signup_de, ...checker_de, ...phone_de, ...show_de, ...extra_de }, fr: { ...fr, ...shelf_fr, ...sheet_fr, ...cycle_fr, ...explain_fr, ...team_fr, ...formats_fr, ...office_fr, ...signup_fr, ...checker_fr, ...phone_fr, ...show_fr, ...extra_fr }, ar: { ...ar, ...shelf_ar, ...sheet_ar, ...cycle_ar, ...explain_ar, ...team_ar, ...formats_ar, ...office_ar, ...signup_ar, ...checker_ar, ...phone_ar, ...show_ar, ...extra_ar }, hi: { ...hi, ...shelf_hi, ...sheet_hi, ...cycle_hi, ...explain_hi, ...team_hi, ...formats_hi, ...office_hi, ...signup_hi, ...checker_hi, ...phone_hi, ...show_hi, ...extra_hi },
 };
 
 export const LANGUAGES = Object.fromEntries(

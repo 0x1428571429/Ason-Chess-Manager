@@ -36,6 +36,7 @@ enum Call {
     CheckerRead { call: op_core::checker::Call },
     SetPhone { index: usize, settings: op_core::phone::Settings },
     PhoneQueue { index: usize },
+    Deviations { index: usize },
     PhoneAct { index: usize, action: op_core::phone::Action },
     /// What a phone or a board sent; the desktop takes it through its server.
     PhoneSubmit { index: usize, report: op_core::phone::Incoming, now: u64 },
@@ -64,6 +65,7 @@ enum Call {
     TeamChange { index: usize, change: op_core::team::TeamChange },
     TeamView { index: usize },
     Create { name: String, system: System, rounds: u32 },
+    Sample { kind: op_core::sample::Example, chinese: bool },
     ImportTournament { text: String },
     PreviewTrf { text: String, points: Option<Points> },
     ImportTrf { text: String, points: Option<Points> },
@@ -179,6 +181,7 @@ fn run(call: Call, all: &mut Vec<Tournament>) -> Result<Value, Error> {
             *all = saved;
         }
         Call::Save {} => return Ok(json!(all)),
+        Call::Sample { kind, chinese } => all.push(Tournament::example(kind, chinese)?),
         Call::Create { name, system, rounds } => {
             if name.trim().is_empty() {
                 return Err(Error::EmptyName);
@@ -299,6 +302,10 @@ fn run(call: Call, all: &mut Vec<Tournament>) -> Result<Value, Error> {
         Call::SetGroupPlaces { index, group, order } => at(all, index)?.set_group_places(group, &order)?,
         Call::DrawNumbers { index, numbers, seed } => at(all, index)?.draw_numbers(&numbers, seed)?,
         Call::SetPhone { index, settings } => at(all, index)?.set_phone(settings)?,
+        Call::Deviations { index } => {
+            let t = at(all, index)?;
+            return Ok(json!((t.deviations(), t.deviations_text())));
+        }
         Call::PhoneQueue { index } => return Ok(json!(at(all, index)?.phone_queue())),
         Call::PhoneAct { index, action } => at(all, index)?.phone_act(action)?,
         Call::PhoneSubmit { index, report, now } => {

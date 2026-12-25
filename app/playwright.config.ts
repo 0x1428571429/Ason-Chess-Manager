@@ -1,4 +1,5 @@
 import { defineConfig } from '@playwright/test';
+import { welcomed } from './e2e/welcomed';
 
 // The spec's [W] and [P] cases, on the web build: the same screens and the same
 // Rust core as the desktop app, in the Chrome that is already on the machine.
@@ -9,7 +10,7 @@ export default defineConfig({
   testDir: 'e2e',
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
-  use: { baseURL: `http://localhost:${port}`, channel: 'chrome', viewport: { width: 1280, height: 800 } },
+  use: { baseURL: `http://localhost:${port}`, storageState: welcomed(port), channel: 'chrome', viewport: { width: 1280, height: 800 } },
   projects: [
     { name: 'window', testIgnore: /perf|app-mode/ },
     { name: 'perf', testMatch: /perf/ },
