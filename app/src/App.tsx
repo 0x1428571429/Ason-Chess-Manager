@@ -38,8 +38,7 @@ import { Banners } from './views/shelf/Banners';
 import { TournamentList } from './views/shelf/Sidebar';
 import { useShelf } from './views/shelf/useShelf';
 import { useSwitch } from './views/shelf/useSwitch';
-import { OfficeButtons } from './views/office/Office';
-import { ToolsMenu } from './views/checker/Tools';
+import { OfficeButtons } from './views/office/Office'; import { ToolsMenu } from './views/checker/Tools';
 import { change } from './lib/shelf';
 import { firstLive, publishing, recentEvents } from './lib/shelfState';
 
@@ -367,8 +366,7 @@ export function App() {
               )}
             </>
           )}
-          <ToolsMenu {...{ t, index }} tournament={shown} onData={setAll} onOpened={opened} />
-        </header>
+          <ToolsMenu {...{ t, index }} tournament={shown} onData={setAll} onOpened={opened} /></header>
         <Banners t={t} index={index} tournament={shown} status={shelf.status} said={shelf.said} redoKey={keyOf(loadBindings(), 'redo')}
           onRedo={() => void step('redo')} onData={setAll} onSettings={() => setConfiguring(true)} fail={setError} />
         <div className="content"><div className="page" key={epoch}>
