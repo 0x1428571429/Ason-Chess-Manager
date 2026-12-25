@@ -70,6 +70,7 @@ export const hi: Record<keyof typeof en, string> = {
   cbCode: "आमंत्रण कोड, 24 घंटे मान्य",
   cbLink: "निमंत्रण लिंक",
   cbNeedLan: "लिंक पाने के लिए फ़ोन से परिणाम दर्ज करना (स्थानीय नेटवर्क) चालू करें",
+  openFolder: "फ़ोल्डर खोलें",
   roleDeputy: "सहायक आर्बिटर",
   roleReviewer: "जाँचकर्ता",
   roleRegistrar: "पंजीकरण",

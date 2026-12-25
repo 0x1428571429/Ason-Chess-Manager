@@ -345,6 +345,7 @@ fn main() {
             redo,
             set_form,
             files::save_card,
+            files::reveal_file,
             preview_trf,
             import_trf,
             import_trf_players,

@@ -28,6 +28,7 @@ import { markPrinted, pairingsKey } from './lib/cycle';
 import { keepPairingTime } from './lib/timing';
 import type { RankingView } from './views/Standings';
 import { PlayerCard } from './views/PlayerCard';
+import { Saved } from './views/Saved';
 import { Settings } from './views/Settings';
 import { Invite } from './views/Invite';
 import { ScreenSettings } from './views/ScreenSettings';
@@ -446,6 +447,7 @@ export function App() {
         </div></div>
         {tournament && <StatusBar {...{ t, index, tournament }} go={{ pair: ask, results: () => enterResults(), print: () => openCenter(), standings: () => setTab('standings'), players: () => setTab('players') }} />}
       </main>
+      <Saved t={t} />
       {ratings && tournament && <RatingWindow {...{ t, index, tournament }} open={ratings} onData={() => run('list')} onClose={() => setRatings(null)} />}
       {listing && tournament && <UndoList {...{ t, index, tournament }} onClose={() => setListing(false)} />}
       <OrganizeWindows {...{ t, all, index, onOpened: opened }} open={organizing} onData={setAll} onClose={() => setOrganizing(undefined)} onSaved={() => { setOrganizing(undefined); setError(''); setNotice({ key: 'templateSaved' }); }} />

@@ -70,6 +70,7 @@ export const fr: Record<keyof typeof en, string> = {
   cbCode: "Code d'invitation, valable 24 heures",
   cbLink: "Lien d’invitation",
   cbNeedLan: "Activez la saisie par téléphone (réseau local) pour obtenir un lien",
+  openFolder: "Ouvrir le dossier",
   roleDeputy: "Arbitre adjoint",
   roleReviewer: "Vérificateur",
   roleRegistrar: "Inscriptions",

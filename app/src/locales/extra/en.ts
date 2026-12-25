@@ -69,6 +69,7 @@ export const en = {
   cbCode: "Invitation code, valid 24 hours",
   cbLink: "Invitation link",
   cbNeedLan: "Turn on recording by phone (local network) to get a link",
+  openFolder: "Open containing folder",
   roleDeputy: "Assistant arbiter",
   roleReviewer: "Checker",
   roleRegistrar: "Registration desk",

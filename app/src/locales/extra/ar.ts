@@ -70,6 +70,7 @@ export const ar: Record<keyof typeof en, string> = {
   cbCode: "رمز الدعوة، صالح 24 ساعة",
   cbLink: "رابط الدعوة",
   cbNeedLan: "فعّل تسجيل النتائج بالهاتف (الشبكة المحلية) للحصول على رابط",
+  openFolder: "فتح المجلد",
   roleDeputy: "حكم مساعد",
   roleReviewer: "مدقق",
   roleRegistrar: "مسؤول التسجيل",

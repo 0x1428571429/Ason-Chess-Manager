@@ -1,6 +1,7 @@
 import type { Rules, Signup } from './signup';
 import type { PrizeTable } from './prizes';
-import { invoke } from '@tauri-apps/api/core';
+import { invoke as send, type InvokeArgs, type InvokeOptions } from '@tauri-apps/api/core';
+import { saved } from './saved';
 
 export type System = 'swiss' | 'roundRobin';
 export type GameResult = 'whiteWins' | 'draw' | 'blackWins' | 'whiteForfeitWin' | 'blackForfeitWin' | 'doubleForfeit'
@@ -164,7 +165,11 @@ export interface Tournament {
 }
 
 export const call = (command: string, args?: Record<string, unknown>) => invoke<Tournament[]>(command, args);
-export { invoke };
+export async function invoke<T>(command: string, args?: InvokeArgs, options?: InvokeOptions): Promise<T> {
+  const answer = await send<T>(command, args, options);
+  saved(command, answer);
+  return answer;
+}
 
 /** Adjourned has a word of its own in each language: use `shownResult`. */
 export const SHOWN: Record<Exclude<GameResult, 'adjourned'>, string> = {

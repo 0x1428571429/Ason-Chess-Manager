@@ -46,6 +46,32 @@ pub fn save_card(app: tauri::AppHandle, name: String, extension: String, bytes: 
     download(&app, &name, extension, &bytes)
 }
 
+/// Shows a file just made in the system's file manager. Only what was written
+/// into the Downloads folder.
+#[tauri::command(async)]
+pub fn reveal_file(app: tauri::AppHandle, path: String) -> Result<(), String> {
+    let dir = app.path().download_dir().map_err(|e| e.to_string())?.canonicalize().map_err(|e| e.to_string())?;
+    let file = Path::new(&path).canonicalize().map_err(|e| e.to_string())?;
+    if file.parent() != Some(dir.as_path()) {
+        return Err("file".to_owned());
+    }
+    let mut command = if cfg!(target_os = "macos") {
+        let mut c = std::process::Command::new("open");
+        c.arg("-R").arg(&file);
+        c
+    } else if cfg!(windows) {
+        let mut c = std::process::Command::new("explorer");
+        // Explorer does not take the long form `canonicalize` gives.
+        c.arg("/select,").arg(&path);
+        c
+    } else {
+        let mut c = std::process::Command::new("xdg-open");
+        c.arg(&dir);
+        c
+    };
+    command.spawn().map(drop).map_err(|e| e.to_string())
+}
+
 fn download(app: &tauri::AppHandle, name: &str, extension: &str, bytes: &[u8]) -> Result<String, String> {
     let safe: String = name.chars().map(|c| if c.is_alphanumeric() || " -_".contains(c) { c } else { '_' }).collect();
     let dir = app.path().download_dir().map_err(|e| e.to_string())?;

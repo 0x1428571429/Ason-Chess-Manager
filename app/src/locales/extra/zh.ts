@@ -70,6 +70,7 @@ export const zh: Record<keyof typeof en, string> = {
   cbCode: "邀请码（24 小时内有效）",
   cbLink: "邀请链接，24 小时内有效",
   cbNeedLan: "先开启手机录分（局域网），这里才有邀请链接",
+  openFolder: "打开所在文件夹",
   roleDeputy: "副裁判",
   roleReviewer: "复核员",
   roleRegistrar: "报名管理",
