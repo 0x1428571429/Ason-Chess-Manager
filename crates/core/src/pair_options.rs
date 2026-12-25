@@ -25,6 +25,9 @@ pub struct PairOptions {
     pub seed: u32,
     /// Pair this many tables now and the rest later; 0 is all of them.
     pub tables: u32,
+    /// Pair those not checked in too (S21); asked each time.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub pair_unseen: bool,
 }
 
 /// What the window shows before pairing.
@@ -81,6 +84,7 @@ impl Tournament {
         let (present, absent) = self.unseated();
         PairPreview {
             options: PairOptions {
+                pair_unseen: false,
                 accelerated: self.accelerating(),
                 group_size: self.desk.group_a.unwrap_or(0),
                 avoid: self.protect_club,
@@ -143,8 +147,10 @@ impl Tournament {
         let mut next = self.clone();
         if let Some(options) = options {
             next.take_options(options)?;
+            next.pair_unseen = options.pair_unseen;
         }
         next.pair_past(ignored, at)?;
+        next.pair_unseen = false;
         next.desk.split = 0;
         *self = next;
         Ok(())

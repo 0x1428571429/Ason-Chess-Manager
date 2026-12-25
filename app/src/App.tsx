@@ -33,6 +33,7 @@ import { presetCount } from './lib/adjust';
 import { firstAdjourned, pairingBlock } from './lib/entry';
 import { minutesSinceBackup, type Finding } from './lib/checks';
 import { PairGate, type Gate } from './views/PairGate';
+import { unseen } from './lib/signup';
 import { Drawers, ShelfButtons, type Drawer } from './views/shelf/Drawers';
 import { Banners } from './views/shelf/Banners';
 import { TournamentList } from './views/shelf/Sidebar';
@@ -180,6 +181,7 @@ export function App() {
       ? (tournament.rounds.at(-1)?.boards.filter((b) => b.result !== 'adjourned' && b.verified !== true).length ?? 0)
       : 0;
     if (unchecked) setGate({ unchecked });
+    else if (unseen(tournament)) setGate({ unseen: unseen(tournament) });
     else if (tournament.rounds.length && localStorage.getItem(outputKey(tournament.name)) !== String(tournament.rounds.length)) setGate({ print: true });
     else await proceed();
   }, [tournament, index, proceed, pairNow]);
@@ -473,7 +475,7 @@ export function App() {
         <PrintTemplates {...{ t, language, index, tournament }} onClose={() => setCenter(undefined)} onOutput={printed} />
       )}
       {gate && tournament && (
-        <PairGate {...{ t, language, tournament, gate, ignored, setGate, pair, pairNow, proceed, putOut, enterResults, setTab, setCenter, setAbsent, setOnly }} />
+        <PairGate {...{ t, index, options, language, tournament, gate, ignored, setGate, pair, pairNow, proceed, putOut, enterResults, setTab, setCenter, setAbsent, setOnly }} />
       )}
       {report && tournament && (
         <TrfExport t={t} {...report} onClose={() => setReport(undefined)}

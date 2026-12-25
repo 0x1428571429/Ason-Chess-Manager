@@ -61,14 +61,14 @@ impl Tournament {
                 self.pairing_rules = PAIRING_RULES.to_owned();
             }
         }
-        let asked: Vec<_> = self.players.iter().map(|p| p.requested.clone()).collect();
+        let asked: Vec<_> = self.players.iter().map(|p| (p.requested.clone(), p.request_notes.clone())).collect();
         self.bench_unseen();
         let round = match self.system {
             System::RoundRobin => self.round_robin_round(),
             System::Swiss => {
                 let round = self.pair_top();
                 // Not having checked in is asked again if this round is undone.
-                self.players.iter_mut().zip(asked).for_each(|(p, asked)| p.requested = asked);
+                self.players.iter_mut().zip(asked).for_each(|(p, (asked, notes))| (p.requested, p.request_notes) = (asked, notes));
                 round?
             }
         };

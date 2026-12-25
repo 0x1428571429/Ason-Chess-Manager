@@ -46,6 +46,7 @@ pub use pinyin::latin_name;
 pub use trf::{TrfCheck, TrfError};
 pub use history::{Change, Delta, History, Item, Listed, Seg, Stamp, Step, Warning};
 pub mod shelf;
+pub mod signup;
 pub use organize::split::{SplitBy, SplitPlan};
 pub use form::{Card, Form, Need, Question, FIELDS};
 
@@ -130,6 +131,9 @@ pub struct Player {
     /// Players sharing a tag can be kept apart (siblings, one coach).
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub tags: Vec<String>,
+    /// Of a player who registered (S21).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub signup: Option<Box<signup::Signup>>,
     /// Always plays at this table.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub fixed_board: Option<u32>,
@@ -337,6 +341,11 @@ pub struct Tournament {
     /// Report details and publication (S17, S18).
     #[serde(skip_serializing_if = "office::Office::is_default")]
     pub office: office::Office,
+    #[serde(skip_serializing_if = "signup::Intake::is_default")]
+    pub intake: signup::Intake,
+    /// Set only while a round is paired with players not yet checked in.
+    #[serde(skip)]
+    pub(crate) pair_unseen: bool,
 }
 
 /// One line of the arbiter's pairing checklist.
@@ -383,6 +392,8 @@ pub enum Error {
     CannotSplit,
     /// Registrations have to be decided before the list is cut up.
     PendingRegistrations,
+    /// Registration has closed.
+    Closed,
     /// A game is still adjourned: from the round after next, or in a report.
     Adjourned,
     /// The round is already paired, or has a game in it.

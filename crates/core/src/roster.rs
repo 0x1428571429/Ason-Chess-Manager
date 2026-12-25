@@ -76,12 +76,8 @@ impl Tournament {
 
     /// Accepts or turns down the registration at this place in the list.
     pub fn decide_registration(&mut self, place: usize, accept: bool) -> Result<(), Error> {
-        let player = self.registrations.get(place).ok_or(Error::NoSuchEntry)?.clone();
-        if accept {
-            self.add_players(vec![player])?;
-        }
-        self.registrations.remove(place);
-        Ok(())
+        let verdict = if accept { crate::signup::Verdict::Accept } else { crate::signup::Verdict::Reject };
+        self.signup(crate::signup::Action::Decide { places: vec![place], verdict })
     }
 
     /// Takes pasted text: a player list is entered as it is, while what the

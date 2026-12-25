@@ -112,6 +112,9 @@ enum Call {
     CorrectResult { index: usize, round: usize, board: usize, result: GameResult },
     SwapPlayers { index: usize, a: u32, b: u32 },
     DecideRegistration { index: usize, place: usize, accept: bool },
+    Signup { index: usize, action: op_core::signup::Action },
+    /// What the local web server answers on the desktop (S21).
+    Public { index: usize, request: op_core::signup::Request, now: String, seed: String },
     Adjust { index: usize, round: u32, op: Op, consent: Consent },
     CheckAdjust { index: usize, round: u32, op: Op },
     RepairRound { index: usize, round: u32, keep_presets: bool, discard_results: bool, at: String },
@@ -256,6 +259,8 @@ fn run(call: Call, all: &mut Vec<Tournament>) -> Result<Value, Error> {
         Call::CorrectResult { index, round, board, result } => at(all, index)?.correct_result(round, board, result)?,
         Call::SwapPlayers { index, a, b } => at(all, index)?.swap_players(a, b)?,
         Call::DecideRegistration { index, place, accept } => at(all, index)?.decide_registration(place, accept)?,
+        Call::Signup { index, action } => at(all, index)?.signup(action)?,
+        Call::Public { index, request, now, seed } => return Ok(json!(at(all, index)?.answer(request, &now, &seed)?)),
         Call::Adjust { index, round, op, consent } => at(all, index)?.adjust(round, &op, &consent)?,
         Call::CheckAdjust { index, round, op } => return Ok(json!(at(all, index)?.check_adjust(round, &op)?)),
         Call::RepairRound { index, round, keep_presets, discard_results, at: time } => at(all, index)?.repair_round(round, keep_presets, discard_results, &time)?,

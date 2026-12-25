@@ -11,10 +11,10 @@ use std::{
         Arc, Mutex,
     },
     thread,
-    time::Duration,
+    time::{Duration, SystemTime, UNIX_EPOCH},
 };
 
-use op_core::{Player, Tournament, RESULTS_PAGE};
+use op_core::{signup::Request, RESULTS_PAGE};
 use serde_json::{json, Value};
 
 // The same file is published on the website, for registering from afar.
@@ -22,38 +22,39 @@ const PAGE_FORM: &str = include_str!("../../../docs/register.html");
 const BODY: usize = 8192;
 const PORT: u16 = 8737;
 const CONNECTIONS: usize = 64;
+const WRITES: u32 = 60;
 
 type Source = dyn Fn() -> Option<String> + Send + Sync;
 /// Present while the arbiter takes registrations.
 pub struct Registration {
-    /// Keeps one, or says why not.
-    pub take: Box<dyn Fn(Player) -> Result<(), String> + Send + Sync>,
-    /// The form and card as they are now: see `form`.
-    pub form: Box<Source>,
+    /// Answers one request from the registration page, or says why not.
+    pub answer: Box<dyn Fn(Request) -> Result<Value, String> + Send + Sync>,
+    /// What the public rating list says about a FIDE ID.
+    pub lookup: Box<dyn Fn(u64) -> Option<Value> + Send + Sync>,
+    /// Requests that change something in the current minute, against floods.
+    pub writes: Mutex<(u64, u32)>,
 }
 
-/// The `open-pairing.form` format, read by the registration page and by apps
-/// that fill a form from a player's saved details.
-pub fn form(t: &Tournament) -> Value {
-    json!({
-        "format": "open-pairing.form",
-        "version": 1,
-        "name": t.name,
-        "cancelled": t.cancelled,
-        "info": {
-            "organizer": t.info.organizer, "city": t.info.city, "prizes": t.info.prizes,
-            "startDate": t.info.start_date, "endDate": t.info.end_date, "timeControl": t.info.time_control,
-        },
-        "fields": t.form.resolved(),
-        "questions": t.form.questions,
-        "fee": t.form.fee,
-        "deadline": t.form.deadline,
-        "payLink": t.form.pay_link,
-        "payNote": t.form.pay_note,
-        "venue": t.form.venue,
-        "mapLink": t.form.map_link,
-        "card": t.card.svg,
-    })
+impl Registration {
+    fn ask(&self, request: Request) -> Result<Value, String> {
+        if request.writes() {
+            let minute = SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |d| d.as_secs() / 60);
+            let mut writes = self.writes.lock().map_err(|e| e.to_string())?;
+            *writes = if writes.0 == minute { (minute, writes.1 + 1) } else { (minute, 1) };
+            if writes.1 > WRITES {
+                return Err("busy".to_owned());
+            }
+        }
+        (self.answer)(request)
+    }
+}
+
+/// The body of a registration: the page's list of players, or one player as
+/// apps that fill the form send it.
+fn registration_of(body: &[u8]) -> Option<Request> {
+    let value: Value = serde_json::from_slice(body).ok()?;
+    let submission = if value.get("players").is_some() { value } else { json!({ "players": [value] }) };
+    Some(Request::Register { submission: serde_json::from_value(submission).ok()? })
 }
 
 pub struct Server {
@@ -129,18 +130,22 @@ fn answer(mut stream: TcpStream, source: &Source, registration: Option<&Registra
     let line = &head;
     let mut words = line.split_whitespace();
     let (method, path) = (words.next().unwrap_or(""), words.next().unwrap_or(""));
-    let (status, kind, body) = match (method, path) {
-        ("GET", "/") => ("200 OK", "text/html", RESULTS_PAGE.to_owned()),
-        ("GET", "/data.json") => match source() {
-            Some(body) => ("200 OK", "application/json", body),
-            None => ("404 Not Found", "text/plain", "gone".to_owned()),
-        },
-        ("GET", "/register") if registration.is_some() => ("200 OK", "text/html", PAGE_FORM.to_owned()),
-        ("GET", "/register/form.json") if registration.is_some() => match registration.and_then(|r| (r.form)()) {
-            Some(body) => ("200 OK", "application/json", body),
-            None => ("404 Not Found", "text/plain", "gone".to_owned()),
-        },
-        ("POST", "/register") if registration.is_some() => {
+    let (path, query) = path.split_once('?').unwrap_or((path, ""));
+    let gone = || ("404 Not Found", "text/plain", "gone".to_owned());
+    let found = |body: Option<String>| body.map_or_else(gone, |body| ("200 OK", "application/json", body));
+    let reply = |answer: Result<Value, String>| match answer {
+        Ok(value) => ("200 OK", "application/json", value.to_string()),
+        Err(why) => ("400 Bad Request", "text/plain", why),
+    };
+    let (status, kind, body) = match (method, path, registration) {
+        ("GET", "/", _) => ("200 OK", "text/html", RESULTS_PAGE.to_owned()),
+        ("GET", "/data.json", _) => found(source()),
+        ("GET", "/register", Some(_)) => ("200 OK", "text/html", PAGE_FORM.to_owned()),
+        ("GET", "/register/form.json", Some(r)) => reply(r.ask(Request::Form {})),
+        ("GET", "/register/lookup", Some(r)) => {
+            found(query.strip_prefix("fideId=").and_then(|id| id.parse().ok()).and_then(|id| (r.lookup)(id)).map(|v| v.to_string()))
+        }
+        ("POST", "/register" | "/register/ask", Some(r)) => {
             let length = header("content-length").and_then(|v| v.parse::<usize>().ok()).unwrap_or(0);
             // Only our own page sends JSON; another site cannot without a preflight.
             let json = header("content-type").is_some_and(|v| v.starts_with("application/json"));
@@ -152,12 +157,10 @@ fn answer(mut stream: TcpStream, source: &Source, registration: Option<&Registra
                 }
                 body.extend_from_slice(&chunk[..read]);
             }
-            let player = (json && body.len() == length).then(|| serde_json::from_slice::<Player>(&body).ok()).flatten();
-            match player.zip(registration).map(|(player, r)| (r.take)(player)) {
-                Some(Ok(())) => ("200 OK", "text/plain", "ok".to_owned()),
-                Some(Err(why)) => ("400 Bad Request", "text/plain", why),
-                None => ("400 Bad Request", "text/plain", "not accepted".to_owned()),
-            }
+            let asked = (json && body.len() == length).then(|| {
+                if path == "/register" { registration_of(&body) } else { serde_json::from_slice(&body).ok() }
+            }).flatten();
+            asked.map_or_else(|| ("400 Bad Request", "text/plain", "not accepted".to_owned()), |asked| reply(r.ask(asked)))
         }
         _ => ("404 Not Found", "text/plain", "not found".to_owned()),
     };
@@ -177,7 +180,7 @@ pub struct Sharing(pub Mutex<Option<(usize, Server)>>);
 #[cfg(test)]
 mod tests {
     use super::*;
-    use op_core::{Player, System};
+    use op_core::{Player, System, Tournament};
 
     fn get(port: u16, path: &str) -> String {
         let mut stream = TcpStream::connect((Ipv4Addr::LOCALHOST, port)).unwrap();
@@ -214,33 +217,35 @@ mod tests {
     }
 
     #[test]
-    fn takes_registrations_when_open() {
-        let got = Arc::new(Mutex::new(Vec::new()));
-        let kept = got.clone();
+    fn t_r2_16_takes_registrations_when_open() {
+        // S21: the server passes each request to the core and answers with it.
+        let t = Arc::new(Mutex::new(Tournament::new("Open", System::Swiss, 3)));
+        let kept = t.clone();
         let registration = Arc::new(Registration {
-            take: Box::new(move |p: Player| {
-                kept.lock().unwrap().push(p);
-                if kept.lock().unwrap().len() > 1 { Err("full".into()) } else { Ok(()) }
-            }),
-            form: Box::new(|| Some(form(&Tournament::new("Open", System::Swiss, 3)).to_string())),
+            answer: Box::new(move |r| kept.lock().unwrap().answer(r, "2027-01-09T10:00:00", "seed").map_err(|e| e.code())),
+            lookup: Box::new(|id| (id == 8600123).then(|| json!({ "name": "Example, Zhang", "rating": 2412 }))),
+            writes: Mutex::default(),
         });
         let server = Server::start(Arc::new(|| None), Some(registration)).unwrap();
-        let send = |kind: &str, body: &str| {
+        let send = |path: &str, kind: &str, body: &str| {
             let mut stream = TcpStream::connect((Ipv4Addr::LOCALHOST, server.port)).unwrap();
-            write!(stream, "POST /register HTTP/1.1\r\nContent-Type: {kind}\r\nContent-Length: {}\r\n\r\n{body}", body.len()).unwrap();
+            write!(stream, "POST {path} HTTP/1.1\r\nContent-Type: {kind}\r\nContent-Length: {}\r\n\r\n{body}", body.len()).unwrap();
             let mut reply = String::new();
             stream.read_to_string(&mut reply).unwrap();
             reply
         };
-        assert!(get(server.port, "/register").starts_with("HTTP/1.1 200"));
-        assert!(send("application/json", r#"{"name":"Li, Wei","fideId":123,"birth":"2015"}"#).starts_with("HTTP/1.1 200"));
-        assert!(send("text/plain", r#"{"name":"X"}"#).starts_with("HTTP/1.1 400"));
+        assert!(get(server.port, "/register?t=abc").starts_with("HTTP/1.1 200"));
+        assert!(get(server.port, "/register/lookup?fideId=8600123").contains("2412"));
+        assert!(get(server.port, "/register/lookup?fideId=1").starts_with("HTTP/1.1 404"));
+        // One player, as apps send it, and the page's list.
+        let one = r#"{"name":"Li, Wei","birth":"1990","sex":"m","federation":"CHN","contact":"a@example.com"}"#;
+        assert!(send("/register", "application/json", one).starts_with("HTTP/1.1 200"));
+        assert!(send("/register", "text/plain", one).starts_with("HTTP/1.1 400"));
+        assert!(send("/register/ask", "application/json", r#"{"do":"seekers"}"#).starts_with("HTTP/1.1 200"));
         let spec = get(server.port, "/register/form.json");
         assert!(spec.contains("\"open-pairing.form\"") && spec.contains("\"birth\":\"required\""));
         // A refusal says why.
-        assert!(send("application/json", r#"{"name":"Second"}"#).ends_with("full"));
-        got.lock().unwrap().truncate(1);
-        let got = got.lock().unwrap();
-        assert_eq!((got.len(), got[0].name.as_str(), got[0].fide_id), (1, "Li, Wei", Some(123)));
+        assert!(send("/register", "application/json", r#"{"name":"Second"}"#).ends_with("missingField"));
+        assert_eq!(t.lock().unwrap().registrations.len(), 1);
     }
 }

@@ -42,3 +42,11 @@ button:disabled { opacity: .5; }
 #share { margin-top: .5rem; }
 #line { width: 100%; background: var(--group); border-radius: 12px; padding: .75rem; margin-bottom: 1rem; text-align: start; font-size: .875rem; }
 .prizes { white-space: pre-line; }
+.away { position: absolute; left: -100vw; width: 1px; height: 1px; opacity: 0; }
+.card { background: var(--group); border-radius: 12px; padding: 1rem; margin-bottom: 1.25rem; }
+.card p, .card h2 { margin: 0 0 .5rem; }
+.card fieldset, .seekers fieldset { background: var(--page); }
+.card img.qr { display: block; width: 12rem; max-width: 100%; margin: 0 auto; background: #fff; }
+button.quiet { background: none; color: var(--accent); min-height: 2.75rem; }
+.row button.quiet { width: auto; margin-inline-start: auto; }
+.seekers ul { list-style: none; padding: 0; }

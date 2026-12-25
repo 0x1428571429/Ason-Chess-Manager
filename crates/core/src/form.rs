@@ -5,12 +5,13 @@ use std::collections::BTreeMap;
 
 use serde::{Deserialize, Serialize};
 
+use crate::signup::{Context, Entrant, Origin};
 use crate::{Error, Player, Tournament};
 
 /// The fields every form draws on. Their names are part of the public form
 /// format: an app that keeps a player's details fills a form by these.
 /// The name is always asked for.
-pub const FIELDS: [&str; 8] = ["birth", "sex", "federation", "club", "fideId", "rating", "title", "contact"];
+pub const FIELDS: [&str; 9] = ["birth", "sex", "federation", "club", "fideId", "rating", "title", "contact", "group"];
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -49,6 +50,8 @@ pub struct Form {
     pub venue: String,
     /// A map link of the organizer's choosing, offered before the others.
     pub map_link: String,
+    #[serde(skip_serializing_if = "crate::signup::Rules::is_default")]
+    pub rules: crate::signup::Rules,
 }
 
 /// How the invitation card looks. The interface draws it; `svg` is the drawing
@@ -83,6 +86,7 @@ impl Form {
     pub fn need(&self, field: &str) -> Need {
         self.fields.get(field).copied().unwrap_or(match field {
             "birth" | "sex" | "federation" | "contact" => Need::Required,
+            "group" => Need::Hidden,
             _ => Need::Optional,
         })
     }
@@ -106,6 +110,7 @@ impl Form {
         self.pay_note = short(&self.pay_note);
         self.venue = short(&self.venue);
         self.map_link = link(&self.map_link);
+        self.rules.tidy();
         self
     }
 }
@@ -119,12 +124,15 @@ impl Tournament {
         self.card = card;
     }
 
-    /// Takes in a registration. It comes from outside, so it is cut to size and
-    /// carries nothing the form did not ask for.
+    /// A registration that was pasted in; see `signup` for the public form's.
     pub fn register(&mut self, sent: Player) -> Result<(), Error> {
-        if self.cancelled {
-            return Err(Error::Cancelled);
-        }
+        let context = Context { origin: Origin::Import, ..Context::default() };
+        self.admit(Entrant { player: sent, ..Entrant::default() }, context, None).map(drop)
+    }
+
+    /// A registration comes from outside, so it is cut to size and carries
+    /// nothing the form did not ask for.
+    pub(crate) fn clean(&self, sent: &Player) -> Result<Player, Error> {
         let form = &self.form;
         let asked = |field: &str, value: String| if form.need(field) == Need::Hidden { String::new() } else { value };
         let mut player = Player {
@@ -137,6 +145,7 @@ impl Tournament {
             sex: asked("sex", short(&sent.sex)),
             club: asked("club", short(&sent.club)),
             contact: asked("contact", short(&sent.contact)),
+            group: asked("group", short(&sent.group)),
             reference: sent.reference.chars().filter(char::is_ascii_alphanumeric).take(12).collect::<String>().to_uppercase(),
             ..Player::default()
         };
@@ -153,6 +162,7 @@ impl Tournament {
                     "birth" => player.birth.is_empty(),
                     "sex" => player.sex.is_empty(),
                     "club" => player.club.is_empty(),
+                    "group" => player.group.is_empty(),
                     _ => player.contact.is_empty(),
                 }
         });
@@ -168,19 +178,7 @@ impl Tournament {
                 return Err(Error::MissingField);
             }
         }
-        // Sent twice is entered once.
-        if self.registrations.contains(&player) {
-            return Ok(());
-        }
-        if player.fide_id.is_some() && self.players.iter().chain(&self.registrations).any(|p| p.fide_id == player.fide_id) {
-            return Err(Error::Duplicate);
-        }
-        let cap = self.form.cap as usize;
-        if self.registrations.len() >= 500 || (cap > 0 && self.players.len() + self.registrations.len() >= cap) {
-            return Err(Error::Full);
-        }
-        self.registrations.push(player);
-        Ok(())
+        Ok(player)
     }
 }
 
@@ -191,9 +189,16 @@ impl Tournament {
         let words: std::collections::HashSet<String> =
             statement.split(|c: char| !c.is_ascii_alphanumeric()).map(str::to_uppercase).collect();
         let mut marked = 0;
+        let confirm = !self.form.rules.confirm_manually;
         for player in self.players.iter_mut().chain(&mut self.registrations) {
             if !player.paid && !player.reference.is_empty() && words.contains(&player.reference) {
                 player.paid = true;
+                if let Some(signup) = player.signup.as_deref_mut() {
+                    if signup.due_cents > 0 {
+                        (signup.pay, signup.paid_cents) = (crate::signup::Pay::Paid, signup.due_cents);
+                        signup.confirmed |= confirm;
+                    }
+                }
                 marked += 1;
             }
         }
@@ -306,6 +311,7 @@ mod tests {
     #[test]
     fn a_fide_id_enters_once_and_places_run_out() {
         let mut t = with(&[], Vec::new(), 1);
+        t.form.rules.no_waitlist = true;
         t.register(player()).unwrap();
         t.register(player()).unwrap();
         assert_eq!(t.registrations.len(), 1);

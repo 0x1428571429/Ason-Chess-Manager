@@ -1,6 +1,7 @@
 // What stands between F6 and the next round, asked about before it is paired.
 import type { RefObject } from 'react';
-import type { Tournament } from '../lib/api';
+import type { PairOptions, Tournament } from '../lib/api';
+import { NoShowGate } from './NoShowGate';
 import { say, type Finding } from '../lib/checks';
 import type { Key, Language, translator } from '../lib/i18n';
 import { keyOf, loadBindings } from '../lib/shortcuts';
@@ -11,9 +12,10 @@ import { PairChecks } from './PairChecks';
 import type { Ask as CenterAsk } from './PrintCenter';
 
 /** Why F6 is held back: what `pairingBlock` found, or a ranking not yet put out. */
-export type Gate = { adjourned: { round: number; board: number } } | { findings: Finding[] } | { print: true } | { unchecked: number } | { presets: number };
+export type Gate = { adjourned: { round: number; board: number } } | { findings: Finding[] } | { print: true } | { unchecked: number } | { presets: number } | { unseen: number };
 
 type Props = {
+  index: number; options: RefObject<PairOptions | undefined>;
   t: ReturnType<typeof translator>; language: Language; tournament: Tournament; gate: Gate; ignored: RefObject<string[]>;
   setGate: (gate: undefined) => void; pair: (anyway?: boolean, past?: boolean) => Promise<void>;
   pairNow: () => Promise<void>; proceed: () => Promise<void>; putOut: () => void;
@@ -23,11 +25,14 @@ type Props = {
 };
 
 export function PairGate({
-  t, language, tournament, gate, ignored, setGate, pair, pairNow, proceed, putOut, enterResults, setTab, setCenter, setAbsent, setOnly,
+  t, index, options, language, tournament, gate, ignored, setGate, pair, pairNow, proceed, putOut, enterResults, setTab, setCenter, setAbsent, setOnly,
 }: Props) {
   const n = tournament.rounds.length;
   const then = (run?: () => void) => () => { setGate(undefined); run?.(); };
   const close: Choice = { label: t('close'), run: then() };
+  if ('unseen' in gate) {
+    return <NoShowGate {...{ t, index, options, proceed }} missing={gate.unseen} close={then()} toPlayers={() => setTab('players')} />;
+  }
   if ('unchecked' in gate) {
     return <Ask title={t('nextPairing', n + 1)} body={t('unchecked', n, gate.unchecked)} choices={[
       { label: t('goVerify'), run: then(() => enterResults({ round: n - 1, missing: false })) },

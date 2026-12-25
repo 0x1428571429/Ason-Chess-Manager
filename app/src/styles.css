@@ -162,7 +162,10 @@ section h2.print-only { display: none; }
 @keyframes spin { to { transform: rotate(360deg); } }
 @media (max-width: 760px) { .print-body { grid-template-columns: minmax(0, 1fr); } }
 @media print { .print-bar, .ask { display: none; } }
-.registrations { margin-bottom: 16px; }
+.registrations { margin-bottom: 16px; overflow-x: auto; }
+.scan { display: inline-flex; align-items: center; gap: 8px; }
+.scan input { width: 12em; }
+.changes, .fees { margin-bottom: 16px; }
 .ratings { margin-bottom: 8px; }
 .ratings table { margin-bottom: 12px; }
 .wide { overflow-x: auto; }

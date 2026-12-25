@@ -242,9 +242,8 @@ test('T-F7 only the 182 of 210 who are here are paired', async ({ page }) => {
   await expect(page.getByText('已到 182 / 报名 210')).toBeVisible();
   await page.keyboard.press('F6');
   await confirmPair(page);
-  const panel = page.getByRole('alertdialog');
-  await expect.poll(async () => (await panel.count()) || (await stored(page)).rounds.length).toBeTruthy();
-  if (await panel.count()) await panel.getByRole('button', { name: /编排/ }).last().click();
+  // Since S21 those missing are asked about before round 1.
+  await page.getByRole('alertdialog', { name: '28 人未签到。' }).getByRole('button', { name: '全部标为第 1 轮不来' }).click();
   await expect.poll(async () => (await stored(page)).rounds.length).toBe(1);
   const [round] = (await stored(page)).rounds;
   expect(round.boards).toHaveLength(91);

@@ -15,6 +15,8 @@ export type Spec = {
   venue?: string;
   mapLink?: string;
   card?: string;
+  /** Only from the arbiter's computer. */
+  signup?: import('./server').Summary;
 };
 
 /** Without a form from the organizer: the usual one. */

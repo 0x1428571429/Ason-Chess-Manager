@@ -1,3 +1,4 @@
+import type { Rules, Signup } from './signup';
 import type { PrizeTable } from './prizes';
 import { invoke } from '@tauri-apps/api/core';
 
@@ -24,18 +25,18 @@ export interface Ranking { noTieBreaks?: boolean; sharedPlaces: boolean; unrated
 export interface Detail { round: number; opponent: number | null; base: number; value: number; cut: boolean; rule: string | null }
 export interface Player {
   name: string; latinName?: string; rating: number | null; nationalId?: string; k?: number | null; standardRating?: number | null; nationalRating?: number | null; manualOrder?: number | null; fideId: number | null; title: string; federation: string;
-  birth: string; type?: string; group?: string; entryRating?: number | null; sex: string; club: string; contact: string; rankCorrection?: number | null; playoffPoints?: number | null; withdrawnFromRound?: number; noPrize?: boolean; enteredAtRound?: number; rrWithdrawalCounts?: boolean; requested: Record<string, ByeType>; answers: Record<string, string>; paid: boolean; present: boolean; reference: string; tags?: string[]; fixedBoard?: number | null;
+  signup?: Signup; birth: string; type?: string; group?: string; entryRating?: number | null; sex: string; club: string; contact: string; rankCorrection?: number | null; playoffPoints?: number | null; withdrawnFromRound?: number; noPrize?: boolean; enteredAtRound?: number; rrWithdrawalCounts?: boolean; requested: Record<string, ByeType>; answers: Record<string, string>; paid: boolean; present: boolean; reference: string; tags?: string[]; fixedBoard?: number | null;
 }
 export type Need = 'hidden' | 'optional' | 'required';
 /** The same names and defaults as `op_core::FIELDS`. */
 export const FIELDS = { birth: 'required', sex: 'required', federation: 'required', club: 'optional', fideId: 'optional', rating: 'optional', title: 'optional', contact: 'required' } as const;
 export interface Question { label: string; options: string[]; required: boolean }
-export interface Form { fields: Partial<Record<keyof typeof FIELDS, Need>>; questions: Question[]; cap: number; fee: string; deadline: string; payLink: string; payNote: string; venue: string; mapLink: string }
+export interface Form { fields: Partial<Record<keyof typeof FIELDS, Need>>; questions: Question[]; cap: number; fee: string; deadline: string; payLink: string; payNote: string; venue: string; mapLink: string; rules?: Rules }
 export interface CardStyle { template: string; headline: string; note: string; accent: string; custom: string; language?: string; svg: string }
 export interface Board { white: number; black: number; result: GameResult | null; manual: boolean; verified?: boolean }
 /** An imported score; its text stays in the core until it is opened. */
 export interface ScoreMark { white: number; black: number; result: string }
-export interface Round { partial?: boolean; games?: Record<string, ScoreMark>; vacated?: number[]; boards: Board[]; byes: { player: number; kind: ByeType; source?: 'pairing' | 'arbiter' | 'withdrawal' | 'lateEntry'; note?: string }[] }
+export interface Round { partial?: boolean; games?: Record<string, ScoreMark>; vacated?: number[]; boards: Board[]; byes: { player: number; kind: ByeType; source?: 'pairing' | 'arbiter' | 'withdrawal' | 'lateEntry' | 'noShow'; note?: string }[] }
 export interface ByeRules {
   pabPoints: 'win' | 'draw' | 'loss'; halfAllowed: boolean; halfMax: number; halfClosed: number;
   fullAllowed: boolean; lateHalf: boolean; lateHalfMax: number;
@@ -181,7 +182,7 @@ export interface Statistics {
 
 export interface PairOptions {
   accelerated: boolean; groupSize: number; avoid: boolean; avoidRounds: number; avoidBy: 'club' | 'federation' | 'group';
-  useForbidden: boolean; colour: 'draw' | 'white' | 'black' | ''; seed: number; tables: number;
+  useForbidden: boolean; colour: 'draw' | 'white' | 'black' | ''; seed: number; tables: number; pairUnseen?: boolean;
 }
 export interface PairPreview {
   options: PairOptions; round: number; rest: boolean; playing: number; byes: number; absent: number;
