@@ -92,6 +92,12 @@ test('S28 T-R2-13 held reports are mentioned before the next round, which can st
   await confirmPair(page);
   await expect(page.getByText('还有 2 条暂缓的结果')).toBeVisible();
   await page.getByRole('button', { name: '继续编排' }).click();
+  // Round 1's list was never printed: that question comes after, and does not stop it either.
+  const print = page.getByRole('button', { name: '直接编排' });
+  await expect(print.or(page.getByRole('button', { name: '第 2 轮', exact: true }))).toBeVisible();
+  if (await print.isVisible()) await print.click();
+  await expect(page.getByRole('button', { name: '第 2 轮', exact: true })).toBeVisible();
+  expect(state(made).rounds).toHaveLength(2);
 });
 
 test('S28-E01 offline, the queue says when the reports will come', async ({ page, context }) => {
