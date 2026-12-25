@@ -31,7 +31,7 @@ pub fn event() -> Tournament {
 }
 
 pub fn publish(c: &mut Client, t: &mut Tournament, account: &str) -> Value {
-    c.run(t, Call::Publish { account: account.into(), at: NOW })
+    c.run(t, Call::Publish { account: account.into(), at: NOW, reason: String::new() })
 }
 
 pub fn view(c: &mut Client, t: &mut Tournament, number: &str) -> Value {

@@ -16,7 +16,7 @@ export function QualityNotes({ t, tournament, tab, hands }: { t: Translate; tour
     let current = true;
     void findings(hands.index).then((all) => {
       // P19 and P31 are said once, when they are done (see `Saved`).
-      if (current) setList(all.filter((f) => f.when.includes('entry') && f.id !== 'p19' && f.id !== 'p31' && (tab === 'settings' ? SETTINGS.includes(f.id) : tab === 'players' ? !SETTINGS.includes(f.id) || f.id === 'p16' : f.id === 'p16')));
+      if (current) setList(all.filter((f) => f.when.includes('entry') && f.id !== 'p19' && f.id !== 'p31' && f.id !== 'p45' && (tab === 'settings' ? SETTINGS.includes(f.id) : tab === 'players' ? !SETTINGS.includes(f.id) || f.id === 'p16' : f.id === 'p16')));
     }, () => current && setList([]));
     return () => { current = false; };
   }, [tournament, tab, tick, hands.index]);

@@ -21,7 +21,7 @@ fn ask(c: &mut Client, t: &mut Tournament, ask: Ask) -> Value {
 }
 
 fn publish(c: &mut Client, t: &mut Tournament, at: u64) -> Value {
-    c.run(t, Call::Publish { account: A.into(), at })
+    c.run(t, Call::Publish { account: A.into(), at, reason: String::new() })
 }
 
 /// The first `rounds` rounds of FX-02, published, with notifications on.

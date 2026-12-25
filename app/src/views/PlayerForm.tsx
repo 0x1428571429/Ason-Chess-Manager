@@ -2,8 +2,10 @@ import type { Player, Tournament } from '../lib/api';
 import type { Key, Translate } from '../lib/i18n';
 import { Btn } from '../components/ui';
 
+const TITLES = ['GM', 'IM', 'FM', 'CM', 'WGM', 'WIM', 'WFM', 'WCM'];
+
 const FIELDS = [
-  ['name', 'name', 'helpName'], ['title', 'title', 'helpTitle'], ['rating', 'rating', 'helpRating'], ['nationalRating', 'nationalRating', 'helpNational'], ['fideId', 'fideId', 'helpFideId'],
+  ['name', 'name', 'helpName'], ['rating', 'rating', 'helpRating'], ['nationalRating', 'nationalRating', 'helpNational'], ['fideId', 'fideId', 'helpFideId'],
   ['federation', 'federation', 'helpFederation'], ['club', 'club', 'helpClub'], ['birth', 'birth', 'helpBirth'], ['sex', 'sex', 'helpSex'],
   ['type', 'smType', 'helpType'], ['group', 'playerGroup', 'helpGroup'],
 ] as const satisfies readonly (readonly [keyof Player, Key, Key])[];
@@ -29,7 +31,7 @@ export function PlayerForm({ t, number, tournament, onSave, onClose, onAbsences 
       name: text('name'), latinName: text('latinName'), title: text('title'), federation: text('federation'), club: text('club'),
       birth: text('birth'), sex: text('sex'), type: text('type'), group: text('group'), rating: whole('rating'), nationalRating: whole('nationalRating'), fideId: whole('fideId'),
       rankCorrection: whole('rankCorrection'), playoffPoints: whole('playoffPoints'),
-      localName: text('chineseName'), level: text('level'), grade: text('grade'),
+      localName: text('chineseName'), level: text('level'), grade: text('grade'), mark: text('mark'), region: text('region'),
       tags: text('tags').split(/[,，;；]/).map((tag) => tag.trim()).filter(Boolean), fixedBoard: whole('fixedBoard') || null,
     });
   };
@@ -38,6 +40,12 @@ export function PlayerForm({ t, number, tournament, onSave, onClose, onAbsences 
   return (
     <form className="settings editor" onSubmit={(event) => { event.preventDefault(); save(event.currentTarget); }}>
       <strong>{number}. {player.name}</strong>
+      {/* Only FIDE titles (S34 T-Q-16); a national category has its own field. */}
+      <label>{named('title', 'helpTitle')}
+        <select name="title" aria-description={t('helpTitle')} defaultValue={player.title}>
+          {[...new Set(['', ...TITLES, player.title])].map((title) => <option key={title} value={title}>{title}</option>)}
+        </select>
+      </label>
       {FIELDS.map(([field, label, help]) => (
         <label key={field}>{named(label, help)}
           <input name={field} aria-description={t(help)} defaultValue={player[field] ?? ''} required={field === 'name'}
@@ -49,6 +57,8 @@ export function PlayerForm({ t, number, tournament, onSave, onClose, onAbsences 
       <label>{named('latinName', 'helpLatinName')}<input name="latinName" aria-description={t('helpLatinName')} defaultValue={player.latinName ?? ''} /></label>
       <label>{named('chineseName', 'helpChineseName')}<input name="chineseName" aria-description={t('helpChineseName')} defaultValue={player.localName ?? ''} /></label>
       <label>{named('level', 'helpLevel')}<input name="level" list="levels" aria-description={t('helpLevel')} defaultValue={player.level ?? ''} /></label>
+      <label>{named('qcMark', 'qcMarkHelp')}<input name="mark" aria-description={t('qcMarkHelp')} defaultValue={player.mark ?? ''} /></label>
+      <label>{named('qcRegion', 'qcRegionHelp')}<input name="region" aria-description={t('qcRegionHelp')} defaultValue={player.region ?? ''} /></label>
       <datalist id="levels">{(tournament.categories?.levelList ?? []).map((level) => <option key={level} value={level} />)}</datalist>
       <label>{named('schoolGrade', 'helpGrade')}<input name="grade" aria-description={t('helpGrade')} defaultValue={player.grade ?? ''} /></label>
       <label>{named('avoidTags', 'helpTags')}<input name="tags" aria-description={t('helpTags')} defaultValue={(player.tags ?? []).join(', ')} /></label>

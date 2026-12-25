@@ -36,6 +36,21 @@ pub struct Info {
     /// Contacts and prize money, which have no place in a title.
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub notice: String,
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub fide_event: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub rated_fide: Option<bool>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub rated_national: Option<bool>,
+    /// `yyyy-mm-dd hh:mm` a round, separated by commas.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub round_dates: String,
+    /// "pair" where two people play each game.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub entrant_type: String,
+    /// What the codes of the group column stand for.
+    #[serde(default, skip_serializing_if = "std::collections::BTreeMap::is_empty")]
+    pub group_notes: std::collections::BTreeMap<String, String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -50,6 +65,19 @@ pub struct Entrant {
     pub club: String,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub birth_year: Option<i32>,
+    /// For the publication data (S34 5.2), which other programs read.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub public_id: String,
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub name_local: String,
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub national_id: String,
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub national_category: String,
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub sex: String,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub withdrawn: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -128,10 +156,19 @@ pub struct Snapshot {
     pub checksum: String,
 }
 
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+fn zero(n: &u64) -> bool { *n == 0 }  #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Correction {
     pub round: u32,
     pub reason: String,
+    /// Of a published result that was changed (S34 T-Q-14).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub board: Option<u32>,
+    #[serde(default, skip_serializing_if = "Value::is_null")]
+    pub old: Value,
+    #[serde(default, skip_serializing_if = "Value::is_null")]
+    pub new: Value,
+    #[serde(default, skip_serializing_if = "zero")]
+    pub at: u64,
 }
 
 /// FNV-1a, enough to notice damage; it is no signature.
@@ -176,12 +213,18 @@ impl Tournament {
         let online = &self.office.online;
         let born = birth_year(&p.birth);
         let minor = minor(&p.birth, &self.info.start_date);
+        let hidden = online.minor_initials && minor && !consented(p);
+        let name = match () {
+            () if hidden => initials(&p.name),
+            () if online.both_names => p.shown_name("both"),
+            () => p.name.clone(),
+        };
         Entrant {
             number,
-            name: match () {
-                () if online.minor_initials && minor && !consented(p) => initials(&p.name),
-                () if online.both_names => p.shown_name("both"),
-                () => p.name.clone(),
+            name: match p.mark.as_str() {
+                "" => name,
+                "*" => format!("{name}*"),
+                mark => format!("{name} ({mark})"),
             },
             title: p.title.clone(),
             fide_id: p.fide_id,
@@ -189,6 +232,13 @@ impl Tournament {
             rating: p.rating,
             club: p.club.clone(),
             birth_year: born.filter(|_| online.birth_year),
+            public_id: p.public_id.clone(),
+            name_local: if hidden { String::new() } else { p.local_name.clone() },
+            national_id: if hidden { String::new() } else { p.national_id.clone() },
+            national_category: p.level.clone(),
+            // Of a minor nothing more is said without consent.
+            sex: if minor && !consented(p) { String::new() } else { p.sex.to_lowercase() },
+            withdrawn: p.withdrawn_from_round.is_some(),
         }
     }
 
@@ -201,6 +251,30 @@ impl Tournament {
             }
         }
         used
+    }
+
+    /// Keeps, with the event, each published result that is about to change.
+    pub(crate) fn note_corrections(&mut self, before: &Snapshot, reason: &str, at: u64) {
+        let mut noted = Vec::new();
+        for round in &self.snapshot().rounds {
+            let Some(then) = before.rounds.iter().find(|r| r.round == round.round) else { continue };
+            for game in &round.games {
+                let same = |g: &&Game| (g.white, g.black) == (game.white, game.black);
+                let Some(old) = then.games.iter().find(same).filter(|old| !old.result.is_null() && old.result != game.result) else { continue };
+                noted.push(Correction { round: round.round, reason: reason.trim().to_owned(), board: Some(game.board), old: old.result.clone(), new: game.result.clone(), at });
+            }
+        }
+        self.office.quality.corrections.extend(noted);
+    }
+
+    /// Gives every player the number that stays theirs, once published.
+    pub(crate) fn number_players(&mut self) {
+        let taken = |p: &Player| p.public_id.strip_prefix('p').and_then(|n| n.parse::<u32>().ok()).unwrap_or(0);
+        let mut last = self.players.iter().map(taken).max().unwrap_or(0);
+        for p in self.players.iter_mut().filter(|p| p.public_id.is_empty()) {
+            last += 1;
+            p.public_id = format!("p{last}");
+        }
     }
 
     /// The event as it may be shown: drafts are left out.
@@ -235,7 +309,8 @@ impl Tournament {
             .log
             .iter()
             .filter(|c| !c.reason.is_empty() && published(c.round))
-            .map(|c| Correction { round: c.round, reason: c.reason.clone() })
+            .map(|c| Correction { round: c.round, reason: c.reason.clone(), board: None, old: Value::Null, new: Value::Null, at: 0 })
+            .chain(self.office.quality.corrections.iter().cloned())
             .collect();
         Snapshot {
             internal_id: self.id.clone(),
@@ -260,6 +335,12 @@ impl Tournament {
                 .to_owned(),
                 scoring: (self.scoring != Scoring::default()).then(|| [self.scoring.win, self.scoring.draw, self.scoring.loss].map(|h| f64::from(h) / 2.0)),
                 notice: self.office.quality.notice.clone(),
+                fide_event: self.office.fide_event.clone(),
+                rated_fide: self.office.rated_fide,
+                rated_national: self.office.rated_national,
+                round_dates: self.info.round_dates.clone(),
+                entrant_type: if self.office.quality.pairs { "pair".into() } else { String::new() },
+                group_notes: self.office.quality.group_notes.clone(),
             },
             players: self.players.iter().enumerate().map(|(i, p)| self.entrant(i as u32 + 1, p)).collect(),
             rounds,

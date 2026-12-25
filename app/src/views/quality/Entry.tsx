@@ -35,7 +35,7 @@ export function useEntry(run: (command: string, args?: Args) => Promise<Tourname
     const next = await run(command, given);
     const index = Number(given.index);
     if (!next) return next;
-    const made = (await findings(index).catch(() => [])).filter((f) => f.id === 'p19' || f.id === 'p31');
+    const made = (await findings(index).catch(() => [])).filter((f) => f.id === 'p19' || f.id === 'p31' || f.id === 'p45');
     if (!made.length) return next;
     setSaved({ list: made, tournament: next[index] });
     // A step of its own, so that undo brings back what was typed.

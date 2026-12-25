@@ -13,7 +13,7 @@ const READS = new Set(['team_view', 'online_read', 'checker_read', 'post_report'
   'verify_round', 'checks', 'checklist', 'pgn_preview', 'pgn_view', 'standings_after', 'explain', 'player_card',
   'statistics', 'deviations', 'report', 'export', 'entered_names', 'number_changes', 'rating_query', 'shelf_read', 'organize_read', 'category_view', 'pair_preview', 'pair_conflicts',
   'pairing_explain', 'pairing_why_not', 'pairing_candidates',
-  'quality', 'quality_draft']);
+  'quality', 'quality_draft', 'quality_hub']);
 /** How soon a write that failed is tried again. */
 const RETRY = 5000;
 

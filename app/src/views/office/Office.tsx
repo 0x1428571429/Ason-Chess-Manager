@@ -6,6 +6,7 @@ import { Btn } from '../../components/ui';
 import { ChessResults } from './ChessResults';
 import { Publish } from './Publish';
 import { Reports } from './Reports';
+import { QualityBell } from '../quality/Bell';
 import { QualityGate } from '../quality/Gate';
 
 type Open = 'menu' | 'publish' | 'chessResults' | 'reports';
@@ -15,7 +16,7 @@ type Open = 'menu' | 'publish' | 'chessResults' | 'reports';
 export function OfficeButtons({ t, index, tournament, onData, exportFile, onSettings, fail, onGo, onRatings }: {
   t: Translate; index: number; tournament: Tournament; onData: (all: Tournament[]) => void;
   exportFile: (kind: string) => void; onSettings: () => void; fail: (reason: string) => void;
-  onGo: (tab: 'settings' | 'players', players?: number[]) => void; onRatings: () => void;
+  onGo: (tab: 'settings' | 'players' | 'pairings', players?: number[]) => void; onRatings: () => void;
 }) {
   const [open, setOpen] = useState<Open>();
   const [status, setStatus] = useState<Status>();
@@ -86,6 +87,7 @@ export function OfficeButtons({ t, index, tournament, onData, exportFile, onSett
         )}
       </span>
       {shown && <button type="button" className={`cloud ${shown.tone}`} onClick={pick('publish')}>☁ {shown.text}</button>}
+      <QualityBell {...{ t, tournament }} hands={{ index, onData, fail, go: onGo, ratings: onRatings }} />
       <Btn variant="ghost" onClick={pick('reports')}>{t('ofReports')}</Btn>
       {open === 'publish' && <Publish {...{ t, index, tournament, status, send, refresh, onData, onGo, onRatings, fail }} onClose={() => setOpen(undefined)} />}
       {open === 'chessResults' && <ChessResults {...{ t, index, tournament, send, onData, fail, onGo, onRatings }} onClose={() => setOpen(undefined)} />}

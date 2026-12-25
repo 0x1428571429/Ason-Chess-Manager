@@ -13,7 +13,7 @@ fn s32_t05_a_sample_event_cannot_be_published() {
     t.id = "sample-1".into();
     t.office.sample = true;
     c.run(&mut t, Call::Connect);
-    let answer = c.run(&mut t, Call::Publish { account: "a".into(), at: 1 });
+    let answer = c.run(&mut t, Call::Publish { account: "a".into(), at: 1, reason: String::new() });
     assert_eq!(answer["refused"], "sampleEvent");
     assert!(c.service.as_ref().is_some_and(|s| s.events.is_empty()));
     let export = c.run(&mut t, Call::Export { account: "a".into(), at: 1 });

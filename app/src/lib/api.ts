@@ -24,7 +24,7 @@ export interface Scoring { win: number; draw: number; loss: number; forfeitWin: 
 export interface Ranking { noTieBreaks?: boolean; sharedPlaces: boolean; unrated: number | null }
 export interface Detail { round: number; opponent: number | null; base: number; value: number; cut: boolean; rule: string | null }
 export interface Player {
-  name: string; latinName?: string;
+  name: string; latinName?: string; region?: string; mark?: string; publicId?: string;
   localName?: string; latinSource?: 'fide' | 'auto' | 'manual'; latinDoubt?: { hanzi: string; readings: string[]; chosen?: string }[];
   grade?: string; level?: string; rating: number | null; nationalId?: string; k?: number | null; standardRating?: number | null; nationalRating?: number | null; manualOrder?: number | null; fideId: number | null; title: string; federation: string;
   signup?: Signup; birth: string; type?: string; group?: string; entryRating?: number | null; sex: string; club: string; contact: string; rankCorrection?: number | null; playoffPoints?: number | null; withdrawnFromRound?: number; noPrize?: boolean; enteredAtRound?: number; rrWithdrawalCounts?: boolean; requested: Record<string, ByeType>; answers: Record<string, string>; paid: boolean; present: boolean; reference: string; tags?: string[]; fixedBoard?: number | null;

@@ -91,8 +91,7 @@ pub enum ByeType {
 #[serde(default, rename_all = "camelCase")]
 pub struct Player {
     pub name: String,
-    /// The name in Latin letters ("Surname, Given"), for reports, when `name`
-    /// is written otherwise.
+    /// The name in Latin letters ("Surname, Given"), for reports, when `name` is written otherwise.
     #[serde(skip_serializing_if = "String::is_empty")]
     pub latin_name: String,
     /// The name in Chinese (S33), when `name` is written otherwise.
@@ -127,6 +126,13 @@ pub struct Player {
     pub entry_rating: Option<u32>,
     pub sex: String,
     pub club: String,
+    /// S34: what stood as a federation (Q45), a namesake's mark (P48), the published id (5.2).
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub region: String,
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub mark: String,
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub public_id: String,
     /// Phone or e-mail from a registration. Never published.
     pub contact: String,
     /// Left the tournament: sits out this round and every one after it.
@@ -191,8 +197,7 @@ impl Player {
     }
 
     /// Place of the title in FIDE C.04.2 article 2.2.2, the lowest first.
-    /// Arena and national titles count as none. The one- and two-letter codes
-    /// are those of TRF reports.
+    /// Arena and national titles count as none. The one- and two-letter codes are those of TRF reports.
     fn title_place(title: &str) -> u8 {
         match title.trim().to_ascii_uppercase().as_str() {
             "GM" | "G" => 0,

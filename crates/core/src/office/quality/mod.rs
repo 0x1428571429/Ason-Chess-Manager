@@ -2,12 +2,15 @@
 //! caught where it is made. Only facts here: the interface puts them into words.
 
 mod actions;
+mod encoding;
+mod fields;
+mod games;
 mod event;
 mod exits;
 mod players;
 pub mod text;
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
@@ -17,10 +20,11 @@ use crate::ratings::Library;
 use crate::{Player, Tournament};
 
 pub use actions::{fill_sections, Act};
-pub use exits::{draft, findings};
+pub use exits::{draft, findings, hub, Hub};
+pub use fields::{federation_known, title_code};
 pub(crate) use players::{consented, minor};
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub enum Level {
     /// The exit stays closed until it is put right.
@@ -40,7 +44,7 @@ pub const EXPORT: &str = "export";
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Finding {
-    /// "p01" to "p37".
+    /// "p01" to "p52", "q45", "q45one", "q46".
     pub id: &'static str,
     pub level: Level,
     pub when: Vec<&'static str>,
@@ -64,6 +68,17 @@ pub struct State {
     pub section: String,
     /// Contacts and prize money taken out of the title.
     pub notice: String,
+    /// "practice", "class" or "test": not to be put online (P52). Empty is a
+    /// real event.
+    pub kind: String,
+    /// Two people play each game (Q46).
+    pub pairs: bool,
+    /// Findings the organiser holds to be more serious than usual.
+    pub raised: BTreeMap<String, Level>,
+    /// What the codes of the group column stand for (P49).
+    pub group_notes: BTreeMap<String, String>,
+    /// Published results that were changed, with the reason given.
+    pub corrections: Vec<crate::online::snapshot::Correction>,
     /// The start date and round dates of the event this one was copied from.
     pub schedule_from: Option<(String, String)>,
     /// The old start date and the days the schedule was moved by.
@@ -124,7 +139,15 @@ impl Tournament {
         let mut found = Found(Vec::new());
         self.event_findings(context, &mut found);
         self.player_findings(context, &mut found);
+        self.field_findings(&mut found);
+        self.game_findings(&mut found);
         let mut all = found.0;
+        // A level can only go up: `Must` is the smallest.
+        for f in &mut all {
+            if let Some(&level) = self.office.quality.raised.get(f.id) {
+                f.level = if (level as u8) < f.level as u8 { level } else { f.level };
+            }
+        }
         // Ratings, birth years and sexes are asked for before round 1 only.
         if !self.rounds.is_empty() {
             for f in all.iter_mut().filter(|f| matches!(f.id, "p30" | "p34" | "p35")) {

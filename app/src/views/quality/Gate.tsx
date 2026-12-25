@@ -4,6 +4,7 @@ import type { Translate } from '../../lib/i18n';
 import { findings, guarding, type Exit, type Finding } from '../../lib/quality';
 import { Btn } from '../../components/ui';
 import { Items, type Hands } from './Items';
+import { unread } from './shown';
 
 /** The panel before a way out (S34, 5.1). With nothing to say it steps aside;
  *  what must be put right keeps the way closed. */
@@ -23,6 +24,10 @@ export function QualityGate({ t, tournament, exit, label, hands, onContinue, onC
       // Nothing to say, and nothing was said: straight through.
       // Pairing goes on by itself once the plan has room for the round (P09).
       if (!mine.length && (!shown.current || exit === 'pairing')) return onContinue();
+      // Advice already read at this way out is not said again (4.4); what must be
+      // put right always is. A round with every result in is only good news (P43).
+      const asked = mine.filter((f) => !(f.id === 'p43' && !f.params.missing));
+      if (!shown.current && !asked.some((f) => f.level === 'must') && !unread(tournament, exit, asked)) return onContinue();
       shown.current = true;
       setList(mine);
     }, (reason) => hands.fail(String(reason)));

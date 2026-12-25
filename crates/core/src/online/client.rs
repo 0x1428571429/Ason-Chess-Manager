@@ -28,7 +28,9 @@ pub enum Call {
     Site { change: Site },
     Reset,
     Status {},
-    Publish { account: String, at: u64 },
+    Publish { account: String, at: u64, #[serde(default)] reason: String },
+    /// The publication data of a number, as other programs read it (S34 5.2).
+    Data { number: String },
     /// Take over a number already given: "update this event".
     Adopt { account: String, number: String, at: u64 },
     /// After "removed from the site": a new number.
@@ -194,7 +196,14 @@ impl Client {
     fn with_service(&mut self, t: &mut Tournament, call: Call) -> Value {
         match call {
             Call::Status {} => self.status(t),
-            Call::Publish { account, at } => self.publish(t, &account, at),
+            Call::Publish { account, at, reason } => self.publish_noting(t, &account, at, &reason),
+            Call::Data { number } => match self.service().get(&number) {
+                Ok((n, e)) => match e.snapshot.as_ref().filter(|_| e.state == State::Live) {
+                    Some(s) => s.document(&n),
+                    None => json!({ "refused": "notFound" }),
+                },
+                Err(r) => refused(&r),
+            },
             Call::Adopt { account, number, at } => {
                 let id = t.id.clone();
                 match self.service().adopt(&account, &id, &number) {
@@ -287,6 +296,11 @@ impl Client {
     }
 
     pub fn publish(&mut self, t: &mut Tournament, account: &str, at: u64) -> Value {
+        self.publish_noting(t, account, at, "")
+    }
+
+    /// `reason`: why published results are being changed.
+    pub fn publish_noting(&mut self, t: &mut Tournament, account: &str, at: u64, reason: &str) -> Value {
         if account.trim().is_empty() {
             return json!({ "refused": "needLogin" });
         }
@@ -295,14 +309,19 @@ impl Client {
         if t.office.sample {
             return json!({ "refused": "sampleEvent" });
         }
-        if t.test || !t.seats_in_order() {
-            return json!({ "refused": if t.test { "testEvent" } else { "seatsBroken" } });
+        if t.test {
+            return json!({ "refused": "testEvent" });
         }
-        // What "must be put right" (S34). The title has its own refusals below.
+        // What "must be put right" (S34), which names who is seated twice. The
+        // title has its own refusals below.
         let musts = self.musts(t, account);
+        if !t.seats_in_order() && !musts.iter().any(|f| f.id == "p38") {
+            return json!({ "refused": "seatsBroken" });
+        }
         if !musts.is_empty() {
             return json!({ "refused": "quality", "findings": musts });
         }
+        t.number_players();
         if self.offline {
             // The title cannot be checked, so no number is taken until later.
             let mut snapshot = t.snapshot();
@@ -322,11 +341,14 @@ impl Client {
             number(t).to_owned()
         };
         let mut waiting = self.queue.remove(&t.id).unwrap_or_default();
+        let before = self.service().events.get(&n).and_then(|e| e.snapshot.clone());
+        if let Some(before) = &before {
+            t.note_corrections(before, reason, at);
+        }
         let now = t.snapshot();
         if waiting.back().is_none_or(|last| last.digest() != now.digest()) {
             waiting.push_back(now);
         }
-        let before = self.service().events.get(&n).and_then(|e| e.snapshot.clone());
         let mut sent = 0;
         while let Some(mut snapshot) = waiting.pop_front() {
             if self.timeouts > 0 {

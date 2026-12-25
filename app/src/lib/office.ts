@@ -7,7 +7,11 @@ export interface Office {
   fideEvent?: string; ratedFide?: boolean | null; ratedNational?: boolean | null;
   online?: { number: string; bound: string; auto: boolean; birthYear: boolean; minorInitials: boolean; bothNames?: boolean };
   chessResults?: string; chessResultsFor?: string;
+  quality?: { kind?: string; pairs?: boolean; raised?: Record<string, string>; groupNotes?: Record<string, string>; corrections?: Correction[] };
 }
+
+/** A published result that was changed (S34). */
+export interface Correction { round: number; reason: string; board?: number; old?: string; new?: string; at?: number }
 
 /** An event in the service's list. */
 export interface Listed { number: string; title: string; group: string; date: string; place: string; publisher: string; round: number; own: boolean }

@@ -1,5 +1,7 @@
 //! The same checks, asked for by the screens and by publication.
 
+use serde::Serialize;
+
 use crate::office::quality::{Context, Finding, Level, Peer, PUBLISH};
 use crate::online::snapshot::Snapshot;
 use crate::online::title::normalise;
@@ -44,6 +46,26 @@ pub fn findings(all: &[Tournament], index: usize, today: &str, account: &str, li
     let peers = all.iter().filter(|t| t.trashed.is_none()).map(|t| Peer { name: t.name.clone(), occasion: t.group.clone(), section: t.office.quality.section.clone() }).collect();
     let (own, others) = CLIENT.lock().unwrap_or_else(std::sync::PoisonError::into_inner).get_or_insert_with(Client::default).seen(t, account);
     t.quality(&Context { today: today.to_owned(), peers, lists, own, others })
+}
+
+/// What the bell lists: what is open, and what was waved through.
+#[derive(Debug, Serialize)]
+pub struct Hub {
+    pub open: Vec<Finding>,
+    pub ignored: Vec<Finding>,
+}
+
+pub fn hub(all: &[Tournament], index: usize, today: &str, account: &str, lists: Option<&Library>) -> Hub {
+    let open = findings(all, index, today, account, lists);
+    let Some(t) = all.get(index).filter(|t| !t.office.quality.ignored.is_empty()) else { return Hub { open, ignored: Vec::new() } };
+    let mut copy = all.to_vec();
+    copy[index].office.quality.ignored.clear();
+    let mut ignored = findings(&copy, index, today, account, lists);
+    for f in &mut ignored {
+        f.keys.retain(|k| t.office.quality.ignored.contains(k));
+    }
+    ignored.retain(|f| !f.keys.is_empty());
+    Hub { open, ignored }
 }
 
 /// What may not be saved at all: names that are not players, impossible ratings.

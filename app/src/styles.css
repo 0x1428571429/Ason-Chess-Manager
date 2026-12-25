@@ -466,3 +466,5 @@ input[aria-invalid="true"] { outline: 2px solid #d70015; outline-offset: -1px; }
 .quality-notes, .quality-saved { margin: 0 20px 8px; font-size: 13px; }
 input[aria-invalid=true] { border-color: var(--danger); outline: 1px solid var(--danger); }
 .quality-foot:empty { display: none; }
+.cloud.bell .badge { margin-inline-start: 2px; padding: 0 5px; border-radius: 8px; background: #9a6700; color: #fff; font-size: 11px; }
+.quality-settings label { display: block; }
