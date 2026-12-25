@@ -18,6 +18,8 @@ pub enum Source {
     Arbiter,
     Withdrawal,
     LateEntry,
+    /// Had not checked in when round 1 was paired (S21).
+    NoShow,
 }
 
 /// What the pairing-allocated bye is worth.
@@ -140,7 +142,8 @@ impl Tournament {
         }
         let note = player.request_notes.get(&round).cloned().unwrap_or_default();
         if let Some(&kind) = player.requested.get(&round) {
-            return Some(Entry { kind, source: Source::Arbiter, note });
+            let source = if note == crate::signup::NO_SHOW { Source::NoShow } else { Source::Arbiter };
+            return Some(Entry { kind, source, note });
         }
         // What was set after leaving stands; everything else is missed.
         player.out_in(round).then_some(Entry { kind: ByeType::Zero, source: Source::Withdrawal, note })

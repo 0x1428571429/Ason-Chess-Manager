@@ -122,6 +122,7 @@ pub(super) fn fresh_entry(p: &Player) -> Player {
         request_notes: Default::default(),
         paid: false,
         present: false,
+        signup: None,
         reference: String::new(),
         rank_correction: None,
         playoff_points: None,

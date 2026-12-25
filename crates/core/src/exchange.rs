@@ -64,6 +64,8 @@ pub(crate) fn column(heading: &str) -> Option<&'static str> {
         "nationalid" | "国家id" | "会员号" | "协会编号" => "nationalid",
         "uid" | "chessresultsuid" => "uid",
         "answers" => "answers",
+        "guardian" | "监护人" => "guardian",
+        "consent" | "监护人同意" => "consent",
         "reference" => "reference",
         // Only the registration page writes this column.
         "form" => "form",
@@ -118,6 +120,8 @@ pub fn parse_players(text: &str) -> Vec<Player> {
                         Some("group") => player.group = value.clone(),
                         Some("nationalid") => player.national_id = value.clone(),
                         Some("uid") => player.uid = value.clone(),
+                        Some("guardian") if !value.is_empty() => player.signup.get_or_insert_default().guardian = value.clone(),
+                        Some("consent") if value == "1" => player.signup.get_or_insert_default().guardian_consent = true,
                         // "question: answer; …", as the registration page writes it.
                         Some("answers") => {
                             // The page sends JSON; a list kept by hand says "question: answer; …".

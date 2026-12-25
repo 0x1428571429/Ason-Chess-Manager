@@ -323,12 +323,16 @@ impl Tournament {
 
     /// Leaves out of the next round whoever has not checked in.
     pub(crate) fn bench_unseen(&mut self) {
-        if !self.numbering.check_in || self.system != System::Swiss {
+        if !self.numbering.check_in || self.system != System::Swiss || self.pair_unseen {
             return;
         }
         let round = self.rounds.len() as u32 + 1;
-        for player in self.players.iter_mut().filter(|p| !p.present) {
-            player.requested.entry(round).or_insert(ByeType::Zero);
+        let here: Vec<bool> = self.players.iter().map(|p| self.here(p)).collect();
+        for (player, _) in self.players.iter_mut().zip(here).filter(|(_, here)| !here) {
+            if let std::collections::btree_map::Entry::Vacant(entry) = player.requested.entry(round) {
+                entry.insert(ByeType::Zero);
+                player.request_notes.insert(round, crate::signup::NO_SHOW.to_owned());
+            }
         }
     }
 }
