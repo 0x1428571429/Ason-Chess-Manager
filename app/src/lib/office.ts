@@ -5,7 +5,7 @@ export interface Office {
   sample?: boolean;
   roundVersions?: Record<string, { program: string; engine: string }>;
   fideEvent?: string; ratedFide?: boolean | null; ratedNational?: boolean | null;
-  online?: { number: string; bound: string; auto: boolean; birthYear: boolean; minorInitials: boolean };
+  online?: { number: string; bound: string; auto: boolean; birthYear: boolean; minorInitials: boolean; bothNames?: boolean };
   chessResults?: string; chessResultsFor?: string;
 }
 

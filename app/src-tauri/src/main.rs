@@ -384,6 +384,7 @@ fn main() {
             rounds::set_bye_rules,
             rounds::set_prize_table,
             rounds::set_categories,
+            rounds::set_discipline,
             rounds::pair_preview,
             rounds::pair_conflicts,
             rounds::set_system,

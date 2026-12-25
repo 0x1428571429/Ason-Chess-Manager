@@ -31,6 +31,10 @@ function Results() {
     return () => clearInterval(timer);
   }, []);
 
+  // S33: a page shared from WeChat is named by its title: the event and the round.
+  const played = data?.rounds.length ?? 0;
+  useEffect(() => { if (data) document.title = played ? `${data.name} · ${T.p} ${played}` : data.name; }, [data?.name, played]);
+
   const head = tab === 'p' ? [T.board, T.white, T.result, T.black] : ['#', T.name, T.points];
   const wanted = find.trim().toLowerCase();
   const shown = data ? rows(data, tab, T).filter((r) => !wanted || r.join(' ').toLowerCase().includes(wanted)) : [];

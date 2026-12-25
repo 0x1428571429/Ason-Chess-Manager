@@ -78,11 +78,11 @@ test('Ctrl+P opens the list of the view on screen, and the keys walk the window 
     return at.closest('label')?.firstChild?.textContent?.trim() || at.closest('label')?.textContent?.trim() || at.textContent?.trim();
   });
   const walk: (string | undefined)[] = [];
-  for (let i = 0; i < 13; i++) {
+  for (let i = 0; i < 14; i++) {
     await page.keyboard.press('Tab');
     walk.push(await focused());
   }
-  expect(walk).toEqual(['轮次', '打印机', '纸张', '字号', '列：选择…', '页眉（赛事名、日期、标志）', '页脚（裁判长签名栏、页码）', '装订留边', '双面打印', '徽标用彩色', '张贴版（大字）', '份数', '取消']);
+  expect(walk).toEqual(['轮次', '打印机', '姓名显示', '纸张', '字号', '列：选择…', '页眉（赛事名、日期、标志）', '页脚（裁判长签名栏、页码）', '装订留边', '双面打印', '徽标用彩色', '张贴版（大字）', '份数', '取消']);
   await page.keyboard.press('Escape');
   await expect(center(page)).toHaveCount(0);
   await tab(page, '排名');

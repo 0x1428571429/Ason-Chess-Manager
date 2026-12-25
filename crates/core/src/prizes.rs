@@ -107,6 +107,8 @@ pub fn eligible(category: &str, p: &Player, on: impl Into<Reference>) -> bool {
             "sex" => p.sex.eq_ignore_ascii_case(value),
             "federation" => p.federation == value,
             "club" => p.club == value,
+            "grade" => p.grade.trim() == value,
+            "level" => p.level.trim() == value,
             "below" => value.parse::<u32>().is_ok_and(|limit| p.rating.is_some_and(|r| r < limit)),
             "age" => match (age_in(&p.birth, on), age_limit(value)) {
                 (Some(age), Some((true, under))) => age <= under,

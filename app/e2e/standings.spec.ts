@@ -67,8 +67,9 @@ test('T09: with someone unrated the rating columns are left out, with the reason
 test('T12: a tie-break value opens into its rounds', async ({ page }) => {
   await open(page, await event(3));
   await tab(page, '排名');
-  const column = page.locator('th', { hasText: /^SB$/ });
-  await expect(column).toHaveAttribute('title', '索伯分');
+  // S33: a Chinese screen heads the column in both languages.
+  const column = page.locator('th', { hasText: /^索伯分 \/ Sonneborn-Berger$/ });
+  await expect(column).toHaveAttribute('title', /索伯分$/);
   const index = await column.evaluate((th) => [...th.parentElement!.children].indexOf(th));
   await page.locator('tbody tr').first().locator('td').nth(index).getByRole('button').click();
   const box = page.getByRole('dialog', { name: 'SB' });

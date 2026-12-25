@@ -35,7 +35,7 @@ pub enum Call {
     Renew { account: String, at: u64 },
     Restore { account: String, at: u64 },
     Withdraw { account: String, at: u64 },
-    Set { auto: bool, birth_year: bool, minor_initials: bool },
+    Set { auto: bool, birth_year: bool, minor_initials: bool, #[serde(default)] both_names: bool },
     Owned { account: String },
     Merge { account: String, keep: String, drop: String },
     Offer { account: String, to: String },
@@ -154,9 +154,10 @@ impl Client {
                 (self.offline, self.timeouts) = (!online, timeouts);
                 Value::Null
             }
-            Call::Set { auto, birth_year, minor_initials } => {
+            Call::Set { auto, birth_year, minor_initials, both_names } => {
                 let online = &mut t.office.online;
                 (online.auto, online.birth_year, online.minor_initials) = (auto, birth_year, minor_initials);
+                online.both_names = both_names;
                 Value::Null
             }
             Call::Event { fide_event, rated_fide, rated_national } => {

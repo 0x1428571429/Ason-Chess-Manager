@@ -102,7 +102,7 @@ tr.out { opacity: .45; }
 .jump { margin: 0 20px 8px; max-width: 420px; }
 .jump input { width: 100%; }
 .ask { position: fixed; inset: 0; z-index: 30; display: grid; place-items: center; background: #0006; }
-.ask > div { width: min(420px, 90vw); padding: 20px; background: var(--surface); border-radius: calc(var(--radius) * 1.5); box-shadow: 0 16px 48px #0004; }
+.ask > div { width: min(420px, 90vw); max-height: 92vh; overflow: auto; padding: 20px; background: var(--surface); border-radius: calc(var(--radius) * 1.5); box-shadow: 0 16px 48px #0004; }
 .ask p { white-space: pre-line; }
 .ask h2 { margin: 0 0 8px; font-size: 18px; }
 .ask .column { display: flex; flex-direction: column; gap: 8px; margin-top: 16px; }
@@ -411,6 +411,8 @@ td button.value { background: none; border: 0; padding: 0; font: inherit; color:
 .sort-keys li[aria-selected='true'] { background: color-mix(in srgb, var(--accent) 16%, transparent); }
 .initial-order .hint { flex-basis: 100%; }
 td.marked { background: color-mix(in srgb, var(--accent) 16%, transparent); }
+td.unsure { background: color-mix(in srgb, #ffcc00 32%, transparent); }
+td.unsure select { margin-inline-start: 6px; }
 
 /* The pairing window (S10) and the hints under the round count. */
 .pair-form { display: grid; gap: 10px; margin-top: 8px; }
@@ -449,3 +451,7 @@ input[aria-invalid="true"] { outline: 2px solid #d70015; outline-offset: -1px; }
 .table-cards figure { margin: 0; text-align: center; break-inside: avoid; border: 1px dashed currentColor; padding: 8px; }
 .table-cards img { width: 100%; max-width: 160px; background: #fff; }
 @media print { body:has(.table-cards) * { visibility: hidden; } body:has(.table-cards) .table-cards, body:has(.table-cards) .table-cards * { visibility: visible; } body:has(.table-cards) .table-cards { position: absolute; inset: 0 0 auto 0; } }
+
+/* S33: every group on one screen, a block each. */
+.all-groups { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); align-items: start; }
+.all-groups .leaders { margin: 8px 0 0; }

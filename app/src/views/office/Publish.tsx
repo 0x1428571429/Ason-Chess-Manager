@@ -20,7 +20,7 @@ export function Publish({ t, index, tournament, status, send, refresh, onData, o
   const [qr, setQr] = useState('');
   const service = !!status && !status.refused;
   const online = tournament.office?.online;
-  const settings = { auto: !!online?.auto, birthYear: !!online?.birthYear, minorInitials: !!online?.minorInitials };
+  const settings = { auto: !!online?.auto, birthYear: !!online?.birthYear, minorInitials: !!online?.minorInitials, bothNames: !!online?.bothNames };
 
   const run = async (call: Record<string, unknown>) => {
     setBusy(true);
@@ -52,10 +52,10 @@ export function Publish({ t, index, tournament, status, send, refresh, onData, o
         {service && <label className="typed">{t('ofAccount')}<input value={name} onChange={(e) => { setName(e.target.value); setAccount(e.target.value.trim()); }} /></label>}
         <p className="hint">{t('ofShown')}</p>
         {status?.team && <p role="alert">{t('ofTeam')}</p>}
-        {(['birthYear', 'minorInitials', 'auto'] as const).map((key) => (
+        {(['birthYear', 'minorInitials', 'bothNames', 'auto'] as const).map((key) => (
           <label key={key} className="row">
             <input type="checkbox" checked={settings[key]} onChange={(e) => void set({ [key]: e.target.checked })} />
-            {t(key === 'birthYear' ? 'ofBirthYear' : key === 'minorInitials' ? 'ofInitials' : 'ofAuto')}
+            {t(key === 'birthYear' ? 'ofBirthYear' : key === 'minorInitials' ? 'ofInitials' : key === 'bothNames' ? 'bothNames' : 'ofAuto')}
           </label>
         ))}
         {published && (

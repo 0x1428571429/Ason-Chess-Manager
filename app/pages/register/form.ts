@@ -15,6 +15,7 @@ export type Spec = {
   venue?: string;
   mapLink?: string;
   card?: string;
+  minorName?: 'full' | 'initials';
   /** Only from the arbiter's computer. */
   signup?: import('./server').Summary;
 };

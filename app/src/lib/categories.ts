@@ -5,7 +5,7 @@ export const NO_CATEGORIES: Categories = { referenceDate: '', manualTypes: false
 
 export const blankCategory = (): Category => ({
   id: 0, name: '', ageFrom: null, ageTo: null, ratingFrom: null, ratingTo: null,
-  sex: '', types: [], groups: [], federations: [], clubs: [], unratedOnly: false,
+  sex: '', types: [], groups: [], federations: [], clubs: [], levels: [], grades: [], unratedOnly: false,
 });
 
 /** Who is in each category after `rounds`; asked anew whenever `changed` does. */

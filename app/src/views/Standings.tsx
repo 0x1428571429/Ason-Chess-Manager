@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { invoke, points, type Detail, type Standing, type TieBreak, type Tournament } from '../lib/api';
 import type { Translate } from '../lib/i18n';
-import { label, nameKey, params } from '../lib/ties';
+import { label, nameKey, params, column } from '../lib/ties';
 import { CrossTable } from './CrossTable';
 import { GroupTables } from './Knockout';
 import { MatchPoints } from './DoubleSwiss';
@@ -146,7 +146,7 @@ export function Standings({ t, index, tournament, run, exportFile, onPrint, onCs
         <thead>
           <tr>
             <th>{t('rank')}</th>{chosenAt >= 0 && <th>{t('colOverall')}</th>}<th>#</th><th>{t('title')}</th><th>{t('name')}</th><th>{t('federation')}</th><th>{t('rating')}</th><th>{t('points')}</th>
-            {tournament.tieBreakList.map((spec, i) => <th key={i} title={full(spec)}>{label(spec)}</th>)}
+            {tournament.tieBreakList.map((spec, i) => { const head = column(spec, t, language, full(spec)); return <th key={i} title={head.title}>{head.text}</th>; })}
             {tournament.droppedTieBreaks.map((spec, i) => <th key={`x${i}`} className="dropped" title={t('unratedDrop')}>{label(spec)}</th>)}
           </tr>
         </thead>

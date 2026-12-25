@@ -1,3 +1,4 @@
+import { DisciplineSetting, type Discipline } from './DisciplineSetting';
 import { call } from '../lib/api';
 import { samples } from '../lib/samples';
 import { useState } from 'react';
@@ -36,6 +37,7 @@ export function NewTournament({ t, language, tournaments, onCreated, onClose, on
   ];
   const all = sections.flatMap((s) => s.choices);
   const [id, setId] = useState(all[0].id);
+  const [discipline, setDiscipline] = useState<Discipline>('chess');
   const chosen = all.find((c) => c.id === id) ?? all[0];
   const [typed, setTyped] = useState('');
   const [preview, setPreview] = useState<'card' | 'form'>('card');
@@ -60,6 +62,7 @@ export function NewTournament({ t, language, tournaments, onCreated, onClose, on
         let made = await createFrom(choice.template, given, cards(choice.template));
         if (picked) made = await applyFormat((name, args) => call(name, args), made.length - 1, picked.format, picked.groups, picked.qualifiers);
         if (boards) made = await call('team_change', { index: made.length - 1, change: { enable: { boards } } });
+        if (discipline !== 'chess') made = await call('set_discipline', { index: made.length - 1, discipline });
         onCreated(made);
       }
       else {
@@ -121,6 +124,7 @@ export function NewTournament({ t, language, tournaments, onCreated, onClose, on
           onKeyDown={(e) => { if (e.key === 'Enter') void create(); }} />
         {chosen.past === undefined && (
           <div className="actions">
+            <DisciplineSetting t={t} value={discipline} onChange={setDiscipline} />
             <FormatSelect t={t} choice={picked ?? { format: template.system === 'roundRobin' ? 'roundRobin' : 'swiss', groups: 4, qualifiers: 2 }} onChange={setPicked} />
             <label className="check"><input type="checkbox" checked={boards > 0} onChange={(e) => setBoards(e.target.checked ? 4 : 0)} />{t('tmEvent')}</label>
             {boards > 0 && <label className="check">{t('tmBoards')}<input type="number" min={1} max={20} value={boards} onChange={(e) => setBoards(Math.min(20, Math.max(1, Number(e.target.value) || 1)))} /></label>}

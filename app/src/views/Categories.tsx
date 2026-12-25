@@ -14,7 +14,7 @@ function rules(t: Translate, c: Category) {
     (c.ageFrom !== null || c.ageTo !== null) && `${t('colAgeGroup')} ${range(c.ageFrom, c.ageTo)}`,
     (c.ratingFrom !== null || c.ratingTo !== null) && `${t('rating')} ${range(c.ratingFrom, c.ratingTo)}`,
     c.sex && t(c.sex === 'f' ? 'femaleOnly' : 'maleOnly'),
-    c.types.join(', '), c.groups.join(', '), c.federations.join(', '), c.clubs.join(', '),
+    c.types.join(', '), c.groups.join(', '), c.federations.join(', '), c.clubs.join(', '), (c.levels ?? []).join(', '), (c.grades ?? []).join(', '),
     c.unratedOnly && t('condUnrated'),
   ].filter(Boolean).join(' · ');
 }
@@ -31,11 +31,11 @@ export function Categories({ t, index, tournament, run }: Pick<ViewProps, 't' | 
     [list[at], list[at + by]] = [list[at + by], list[at]];
     put({ list });
   };
-  const generate = () => {
+  const generate = (made: Category[] = []) => {
     const had = new Set(settings.list.map((c) => c.name));
-    put({ list: [...settings.list, ...(view?.generated ?? []).filter((c) => !had.has(c.name))] });
+    put({ list: [...settings.list, ...made.filter((c) => !had.has(c.name))] });
   };
-  const byAge = <Btn disabled={!view} onClick={generate}>{t('generateByAge')}</Btn>;
+  const byAge = <Btn disabled={!view} onClick={() => generate(view?.generated)}>{t('generateByAge')}</Btn>;
   const missing = view?.missingBirth ?? [];
 
   return (
@@ -87,7 +87,12 @@ export function Categories({ t, index, tournament, run }: Pick<ViewProps, 't' | 
         <div className="row">
           <Btn onClick={() => setEditing({ at: settings.list.length, category: blankCategory() })}>{t('newCategory')}</Btn>
           {byAge}
+          {!!view?.byGrade.length && <Btn onClick={() => generate(view.byGrade)}>{t('generateByGrade')}</Btn>}
         </div>
+        <label>{t('levelList')}
+          <input key={(settings.levelList ?? []).join()} defaultValue={(settings.levelList ?? []).join(', ')} placeholder={t('commaHint')}
+            onBlur={(e) => put({ levelList: e.target.value.split(/[,，;；]/).map((level) => level.trim()).filter(Boolean) })} />
+        </label>
       </fieldset>
       {editing && (
         <CategoryBox {...{ t, index, tournament, settings }} {...editing} onClose={() => setEditing(undefined)}

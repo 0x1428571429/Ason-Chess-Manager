@@ -4,6 +4,7 @@
  * themselves are made by `op_core::reports`, the same for the desktop app and
  * the web demo.
  */
+import { chineseName } from './names';
 import { fontFaces, loadFonts } from './fonts';
 import { invoke, type Tournament } from './api';
 import type { Key, Language, Translate } from './i18n';
@@ -129,7 +130,9 @@ export const presetColumns = (preset: 'sm' | 'compact' | 'full', all: string[], 
 };
 
 export type Output = 'printer' | 'pdf' | 'html' | 'xlsx' | 'text' | 'csv';
-export interface Saved { output: Output; comments: boolean; gbk: boolean; machine: boolean }
+/** How a Chinese player is written on paper (S33); unset follows the screen. */
+export type Names = 'local' | 'latin' | 'both';
+export interface Saved { output: Output; comments: boolean; gbk: boolean; machine: boolean; names?: Names }
 export const options = (): Saved => ({ output: 'printer', comments: true, gbk: false, machine: false, ...read<Partial<Saved>>('options', {}) });
 export const keepOptions = (change: Partial<Saved>) => write('options', { ...options(), ...change });
 
@@ -273,7 +276,7 @@ export async function blurryLogo(source: string) {
 }
 
 export async function make(index: number, tournament: Tournament, t: Translate, language: Language, items: Item[],
-  format: 'html' | 'text' | 'csv' | 'xlsx' | 'json', more: { copies?: number; maxPages?: number; comments?: boolean; machine?: boolean } = {}) {
+  format: 'html' | 'text' | 'csv' | 'xlsx' | 'json', more: { copies?: number; maxPages?: number; comments?: boolean; machine?: boolean; names?: Names } = {}) {
   const now = new Date();
   const two = (n: number) => String(n).padStart(2, '0');
   const order = new Intl.Collator(language);
@@ -291,6 +294,8 @@ export async function make(index: number, tournament: Tournament, t: Translate, 
       version: import.meta.env?.VITE_APP_VERSION ?? '',
       rtl: language === 'ar', copies: more.copies ?? 1, maxPages: more.maxPages ?? 0, comments: more.comments ?? options().comments,
       machine: more.machine ?? false, decimal: decimalMark(language),
+      // Names are rewritten only where someone has a Chinese one (S33).
+      names: tournament.players.some(chineseName) ? more.names ?? options().names ?? (language.startsWith('zh') ? 'local' : 'latin') : '',
       qr: qrText ? await invoke<string>('qr_code', { text: qrText }) : '',
     },
   });

@@ -1,4 +1,5 @@
 import { fontFaces } from '../lib/fonts';
+import { chineseName, chineseScreen } from '../lib/names';
 import { CategoryPick } from './CategoryPick';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Tournament } from '../lib/api';
@@ -7,7 +8,7 @@ import type { Key, Language, Translate } from '../lib/i18n';
 import { POSTERS,
   blurryLogo, catalog, CARDS, columnName, columnsFor, fieldsFor, keepFields, PLAYER_LISTS, PRIVATE_COLUMNS, keepColumns, keepLayout, keepOptions, keepPack, layoutFor, LIST_NAMES, make,
   OF_A_RANKING, OF_A_ROUND, options, packFor, PACKS, presetColumns, printPages, save,
-  type Catalog, type Item, type Layout, type List, type Made, type Output, type Pack,
+  type Catalog, type Item, type Layout, type List, type Made, type Output, type Pack, type Names,
 } from '../lib/print';
 import { Btn } from '../components/ui';
 
@@ -121,6 +122,7 @@ export function PrintCenter({ t, language, index, tournament, ask, onClose, onOu
   const [gbk, setGbk] = useState(() => options().gbk);
   const [comments, setComments] = useState(() => options().comments);
   const [machine, setMachine] = useState(() => options().machine);
+  const [names, setNames] = useState<Names>(() => options().names ?? (language.startsWith('zh') ? 'local' : 'latin'));
   const [copies, setCopies] = useState(1);
   const [choosing, setChoosing] = useState(false);
   const [changed, setChanged] = useState(0);
@@ -203,7 +205,7 @@ export function PrintCenter({ t, language, index, tournament, ask, onClose, onOu
     try {
       const paper = output === 'printer' || output === 'pdf';
       const format = paper ? 'html' : output as 'html' | 'text' | 'csv' | 'xlsx';
-      const result = await make(index, tournament, t, language, items(), format, { copies: output === 'printer' ? copies : 1, comments, machine: output === 'csv' && machine });
+      const result = await make(index, tournament, t, language, items(), format, { copies: output === 'printer' ? copies : 1, comments, names, machine: output === 'csv' && machine });
       if (mine !== run.current) return;
       keepOptions({ output, gbk, comments, machine });
       if (paper) {
@@ -283,6 +285,15 @@ export function PrintCenter({ t, language, index, tournament, ask, onClose, onOu
             </fieldset>
             {!printer && <p className="error" role="status">{t('noPrinter')}</p>}
             {output === 'pdf' && <p className="hint">{t('pdfHint')}</p>}
+            {chineseScreen(tournament, language) && tournament.players.some(chineseName) && (
+              <label>{t('namesPrinted')}
+                <select value={names} onChange={(e) => { const next = e.target.value as Names; setNames(next); keepOptions({ names: next }); }}>
+                  <option value="local">{t('namesLocal')}</option>
+                  <option value="latin">{t('namesLatin')}</option>
+                  <option value="both">{t('namesBoth')}</option>
+                </select>
+              </label>
+            )}
             {output === 'text' && <label><input type="checkbox" checked={gbk} onChange={(e) => setGbk(e.target.checked)} />{t('textGbk')}</label>}
             {output === 'csv' && <label><input type="checkbox" checked={comments} onChange={(e) => setComments(e.target.checked)} />{t('csvComments')}</label>}
             {output === 'csv' && <label><input type="checkbox" checked={machine} onChange={(e) => setMachine(e.target.checked)} />{t('csvMachine')}</label>}

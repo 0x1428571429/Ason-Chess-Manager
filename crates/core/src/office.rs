@@ -48,6 +48,8 @@ pub struct Online {
     pub birth_year: bool,
     /// Under 18: the surname and the first letter of the given name.
     pub minor_initials: bool,
+    /// The Chinese name with the Latin one beside it (S33).
+    pub both_names: bool,
     /// Notifications are asked for (S30): off until the organiser says so.
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub notify_on: bool,

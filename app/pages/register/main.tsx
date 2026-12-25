@@ -194,7 +194,7 @@ function Registration() {
               </Row>
             ))}
           </fieldset>
-          {live && <Extras summary={summary} birth={birth} T={T} M={M} />}
+          {live && <Extras summary={summary} birth={birth} minorName={spec.minorName} T={T} M={M} />}
           <fieldset><label className="row"><input type="checkbox" required /><span>{T.consent}</span></label></fieldset>
           <p className="note">{T.privacy}</p>
           <p id="error" role="alert">{error && T.missingField}</p>

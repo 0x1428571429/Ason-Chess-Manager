@@ -6,7 +6,7 @@ import { Btn } from '../../components/ui';
 import { Window } from './Window';
 
 const FIELDS: Record<ImportField, Key> = {
-  name: 'name', latinName: 'latinName', rating: 'rating', nationalRating: 'nationalRating', fideId: 'fideId',
+  name: 'name', latinName: 'latinName', localName: 'chineseName', grade: 'schoolGrade', level: 'level', rating: 'rating', nationalRating: 'nationalRating', fideId: 'fideId',
   nationalId: 'fieldNationalId', birth: 'birth', sex: 'sex', club: 'club', federation: 'federation', title: 'title',
   contact: 'contact', type: 'fieldType', group: 'fieldGroup', uid: 'fieldUid',
 };
