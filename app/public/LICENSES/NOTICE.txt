@@ -5,7 +5,9 @@ Tamil and Thai: Copyright 2022 The Noto Project Authors
 (https://github.com/notofonts/). Licence: NotoFonts-OFL.txt.
 
 Noto Sans SC, TC, JP and KR (Noto Sans CJK): from
-https://github.com/notofonts/noto-cjk (Sans2.004). Licence and copyright:
-NotoSansCJK-OFL.txt. The files shipped are not the upstream ones: they are the
+https://github.com/notofonts/noto-cjk (Sans2.004).
+© 2014-2021 Adobe (http://www.adobe.com/), with Reserved Font Name 'Source'.
+Source is a trademark of Adobe in the United States and/or other countries.
+Licence: NotoSansCJK-OFL.txt. The files shipped are not the upstream ones: they are the
 Regular and SemiBold weights made from the upstream variable fonts by this
 program's app/scripts/fonts.ts.

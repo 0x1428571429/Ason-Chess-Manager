@@ -214,8 +214,8 @@
    "weight": 400,
    "family": "Noto Sans SC",
    "style": "Regular",
-   "size": 10957304,
-   "sha256": "a477ca5cca1c0336e61822604aef1636bcbdf3b251cbc74f7133a2489eba185a"
+   "size": 10958452,
+   "sha256": "23336bba23e8b53ab9136754fec676ec9cd41a6fac2a533717b328e199728197"
   },
   {
    "file": "NotoSansSC-SemiBold.ttf",
@@ -223,8 +223,8 @@
    "weight": 600,
    "family": "Noto Sans SC",
    "style": "SemiBold",
-   "size": 10946212,
-   "sha256": "81423662fec30311718dfe3b12a0d51bf9cc84c7af70eba23b400bf0bfb3ab71"
+   "size": 10947364,
+   "sha256": "8c6b19500d13de715d5f6d37b11ec0a2329efd0683a5ec55c655dc969a15c8a3"
   },
   {
    "file": "NotoSansTC-Regular.ttf",
@@ -232,8 +232,8 @@
    "weight": 400,
    "family": "Noto Sans TC",
    "style": "Regular",
-   "size": 7403096,
-   "sha256": "a9d19007049ec4b722581911683bdf5873524c97f41f572ea27d5f76caedb9d0"
+   "size": 7404244,
+   "sha256": "f12c081072bad61ac8207e9b217641cc0998693fe92f70c7ccf803ba98876832"
   },
   {
    "file": "NotoSansTC-SemiBold.ttf",
@@ -241,8 +241,8 @@
    "weight": 600,
    "family": "Noto Sans TC",
    "style": "SemiBold",
-   "size": 7396352,
-   "sha256": "201d6dc959a39e73d63afa8b4aae31b97a8b8253960621e0b8c64ebc1df76142"
+   "size": 7397504,
+   "sha256": "681a9ed346260305c4b24956220ecbf7ff06f59c782e419fe864bc620a4d2a00"
   },
   {
    "file": "NotoSansJP-Regular.ttf",
@@ -250,8 +250,8 @@
    "weight": 400,
    "family": "Noto Sans JP",
    "style": "Regular",
-   "size": 5968676,
-   "sha256": "a7965105eddae772333753faa4ff095b75b17933b093ff2d53aacd43fe63a3a1"
+   "size": 5969824,
+   "sha256": "2f1e7987ac83a83a9852e3f1e9888c9b6816a92925bd6999e0a578ea19d3c023"
   },
   {
    "file": "NotoSansJP-SemiBold.ttf",
@@ -259,8 +259,8 @@
    "weight": 600,
    "family": "Noto Sans JP",
    "style": "SemiBold",
-   "size": 5962208,
-   "sha256": "b9e559317dfde889db2547edae9e2df98d4cb25688cdb06e81506d735a247e63"
+   "size": 5963360,
+   "sha256": "bbe00113882e0bc0ae3a1a43dd3fbfeda6c97ca750c7e1429027ee2db095b2d2"
   },
   {
    "file": "NotoSansKR-Regular.ttf",
@@ -268,8 +268,8 @@
    "weight": 400,
    "family": "Noto Sans KR",
    "style": "Regular",
-   "size": 6413000,
-   "sha256": "3b2868a15753ee8306c9c0e9b122af920c5c5265a303bd53124e4064eef2aa74"
+   "size": 6414148,
+   "sha256": "8f7b639781569e9d229d3c7f95e05ecffe515b6b9fe4a2931fd3497254167a9a"
   },
   {
    "file": "NotoSansKR-SemiBold.ttf",
@@ -277,8 +277,8 @@
    "weight": 600,
    "family": "Noto Sans KR",
    "style": "SemiBold",
-   "size": 6408632,
-   "sha256": "5b40875e0360a4c9e8f0fe7bcdd08444355dc9eba5b285fc26b083905bdc58b8"
+   "size": 6409784,
+   "sha256": "6236de9be39b2cd22c40647ddfc84071eda7cc5c7f58a92b09dd1a29513dbaa3"
   }
  ]
 }

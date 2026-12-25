@@ -33,6 +33,7 @@ test('S13-N12 the ranking of FX-16 embeds Noto fonts only, with a glyph for ever
   const fonts = pdfFonts(pdf);
   expect(fonts.types).toEqual(['CIDFontType2', 'Type0']);
   expect(fonts.embedded).toBe(true);
+  expect(fonts.drawn).toBeGreaterThan(1000);
   expect(fonts.missing).toBe(0);
   // The names of F2's table. CJK: the Chinese reader's SC has the kana too.
   for (const name of fonts.names) expect(name).toMatch(/^NotoSans(Arabic|Hebrew|Devanagari|Thai|Georgian|Armenian|Bengali|Tamil|SC|TC|JP|KR)?(-?SemiCondensed)?(-?(Regular|SemiBold|Bold))?$/);

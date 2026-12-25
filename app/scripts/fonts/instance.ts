@@ -224,13 +224,29 @@ function encode(glyph: Glyph, box: Box): Buffer {
   return Buffer.concat([i16(glyph.ends.length, ...box), i16(...glyph.ends.map((e) => (e << 16) >> 16)), i16(0), Buffer.from([...flags, ...x, ...y])]);
 }
 
-/** The names a reader of the file sees: the family and this weight. */
-function names(family: string, style: string): Buffer {
+/** Copyright, trademark, makers and licence: the source's own, which OFL 1.1 has every copy carry. */
+function notices(name: Buffer): [number, string][] {
+  const out: [number, string][] = [];
+  for (let i = 0; i < name.readUInt16BE(2); i++) {
+    const at = 6 + i * 12;
+    const [platform, , language, id, length, offset] = [0, 2, 4, 6, 8, 10].map((n) => name.readUInt16BE(at + n)) as [number, number, number, number, number, number];
+    if (platform !== 3 || language !== 0x409 || ![0, 7, 8, 11, 12, 13, 14].includes(id)) continue;
+    const from = name.readUInt16BE(4) + offset;
+    out.push([id, Buffer.from(name.subarray(from, from + length)).swap16().toString('utf16le')]);
+  }
+  if (!out.some(([id]) => id === 0)) throw new Error('the source font names no copyright');
+  return out;
+}
+
+/** The names a reader of the file sees: the family and this weight, and the source's notices. */
+function names(source: Buffer, family: string, style: string): Buffer {
   const plain = style === 'Regular' || style === 'Bold';
   const records: [number, string][] = [
     [1, plain ? family : `${family} ${style}`], [2, plain ? style : 'Regular'], [3, `${family} ${style}; instance`],
     [4, `${family} ${style}`], [6, `${family.replaceAll(' ', '')}-${style}`], [16, family], [17, style],
+    ...notices(source),
   ];
+  records.sort((a, b) => a[0] - b[0]);
   const texts = records.map(([, text]) => Buffer.from(text, 'utf16le').swap16());
   const head = Buffer.alloc(6 + records.length * 12);
   head.writeUInt16BE(records.length, 2);
@@ -332,6 +348,6 @@ export function instance(font: Buffer, weight: number, family: string, style: st
 
   for (const tag of ['fvar', 'gvar', 'avar', 'cvar', 'HVAR', 'VVAR', 'MVAR', 'STAT', 'DSIG']) t.delete(tag);
   t.set('glyf', Buffer.concat(bodies)).set('loca', offsets).set('hmtx', widths).set('head', newHead)
-    .set('hhea', newHhea).set('OS/2', os2).set('name', names(family, style));
+    .set('hhea', newHhea).set('OS/2', os2).set('name', names(t.get('name')!, family, style));
   return fontOf(t);
 }

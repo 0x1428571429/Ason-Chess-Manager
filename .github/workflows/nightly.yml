@@ -19,7 +19,7 @@ jobs:
       - uses: Swatinem/rust-cache@v2
       - uses: oven-sh/setup-bun@v2
       # Not `bun run build`: the app job runs the global checks, and they must not hide the tests here.
-      - run: bun install --frozen-lockfile && bunx tsc --noEmit && bunx vite build
+      - run: bun install --frozen-lockfile && bun run fonts && bunx tsc --noEmit && bunx vite build
         working-directory: app
       - name: S01 T22
         run: cargo test --release -p open-pairing -- --ignored --nocapture
