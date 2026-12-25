@@ -45,6 +45,7 @@ test.describe('a first start', () => {
     await expect(entry(page)).toBeHidden();
     await page.keyboard.press('F6');
     await confirmPair(page);
+    await page.getByRole('button', { name: '直接编排' }).click();
     await expect(guide(page)).toContainText('按 Ctrl+P 打印或导出对阵表。');
     await page.keyboard.press('ControlOrMeta+p');
     await expect(guide(page)).toContainText('在「棋手」里试试按姓名搜索添加棋手。');
@@ -70,7 +71,7 @@ test.describe('a first start', () => {
     await page.keyboard.press('Escape');
     await expect(guide(page)).toHaveCount(0);
     await expect(page.getByText('个人公开赛（示例）').first()).toBeVisible();
-    await page.getByRole('button', { name: '更多' }).click();
+    await page.getByRole('button', { name: '其他' }).click();
     await page.getByRole('menuitem', { name: '重新开始引导' }).click();
     await expect(guide(page)).toHaveAttribute('data-step', '1');
   });

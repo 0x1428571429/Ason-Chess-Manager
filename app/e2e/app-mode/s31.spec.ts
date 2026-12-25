@@ -9,7 +9,7 @@ test('S31 T01 T02 the log lists what was done and saves it as CSV', async ({ pag
   await seeded(page, { paired: 1 });
   await pairings(page);
   await result(page, 0).selectOption('whiteWins');
-  await page.getByRole('button', { name: '更多' }).click();
+  await page.getByRole('button', { name: '其他' }).click();
   await page.getByRole('menuitem', { name: '操作日志' }).click();
   const log = page.getByRole('dialog', { name: '操作日志' });
   await expect(log.locator('tbody tr').filter({ hasText: 'result.set' })).toHaveCount(1);

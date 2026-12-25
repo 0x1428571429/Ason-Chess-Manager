@@ -66,7 +66,7 @@ impl Client {
             _ => {}
         }
         let number = Client::number_here(t).to_owned();
-        let published = self.service().events.get(&number).and_then(|e| e.snapshot.clone());
+        let published = self.service.as_ref().and_then(|s| s.events.get(&number)).and_then(|e| e.snapshot.clone());
         if let Ask::State {} = ask {
             let channels: Vec<Value> = [Channel::WebPush, Channel::Email, Channel::Wechat, Channel::Sms]
                 .into_iter()

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import type { Tournament } from '../../lib/api';
 import type { Key, Language, Translate } from '../../lib/i18n';
-import { send } from '../../lib/office';
+import { read, send } from '../../lib/office';
 import { messageText, type Message } from '../../lib/messageText';
 import { Btn } from '../../components/ui';
 
@@ -25,13 +25,15 @@ export function Notify({ t, language, index, tournament, onData }: {
   const [confirming, setConfirming] = useState(false);
   const [key, setKey] = useState<Partial<Record<Channel, string>>>({});
   const ask = useCallback((what: Record<string, unknown>) => send(index, { op: 'notify', ask: what }, onData), [index, onData]);
-  const load = useCallback(() => void ask({ do: 'state' }).then((answer) => setState(answer as unknown as State), () => {}), [ask]);
+  const load = useCallback(() => void read<State>(index, { op: 'notify', ask: { do: 'state' } }).then(setState, () => {}), [index]);
   useEffect(load, [load, tournament.name]);
   // The clock drives the waiting minute and the reminder before a round.
+  const running = !!state?.on && state.published;
   useEffect(() => {
+    if (!running) return;
     const timer = setInterval(() => void ask({ do: 'tick', now: Date.now() }).then(load, () => {}), 15_000);
     return () => clearInterval(timer);
-  }, [ask, load]);
+  }, [ask, load, running]);
   if (!state?.kinds) return null;
   const set = (on: boolean, off: Kind[]) => void ask({ do: 'settings', on, off }).then(load);
   const off = state.kinds.filter((k) => !k.on).map((k) => k.kind);

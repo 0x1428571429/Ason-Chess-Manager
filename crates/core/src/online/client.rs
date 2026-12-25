@@ -175,6 +175,8 @@ impl Client {
                 }
                 Value::Null
             }
+            // The switches are the event's own; they show with no service too.
+            Call::Notify { ask } => self.notify(t, ask),
             other => {
                 if self.service.is_none() {
                     return json!({ "refused": "noService" });
@@ -191,7 +193,6 @@ impl Client {
     fn with_service(&mut self, t: &mut Tournament, call: Call) -> Value {
         match call {
             Call::Status {} => self.status(t),
-            Call::Notify { ask } => self.notify(t, ask),
             Call::Publish { account, at } => self.publish(t, &account, at),
             Call::Adopt { account, number, at } => {
                 let id = t.id.clone();
@@ -256,7 +257,7 @@ impl Client {
                 };
                 done.map_or_else(|r| refused(&r), |number| json!({ "number": number }))
             }
-            Call::Connect | Call::Reset | Call::Network { .. } | Call::Set { .. } | Call::Event { .. } | Call::Export { .. } | Call::ChessResults { .. } => Value::Null,
+            Call::Connect | Call::Reset | Call::Network { .. } | Call::Set { .. } | Call::Event { .. } | Call::Export { .. } | Call::ChessResults { .. } | Call::Notify { .. } => Value::Null,
         }
     }
 
