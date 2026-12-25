@@ -50,6 +50,7 @@ export const ru: Record<keyof typeof en, string> = {
   opBefore: "До",
   opAfter: "После",
   opReason: "Причина",
+  opEvent: "Турнир",
   opCsv: "Экспорт CSV",
   opLocal: "Этот компьютер",
   devCount: "Пар, изменённых вручную: {n}",

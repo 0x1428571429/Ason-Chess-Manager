@@ -50,6 +50,7 @@ export const zhHant: Record<keyof typeof en, string> = {
   opBefore: "之前",
   opAfter: "之後",
   opReason: "原因",
+  opEvent: "賽事",
   opCsv: "匯出 CSV",
   opLocal: "本機",
   devCount: "本賽事有 {n} 處人工偏離",

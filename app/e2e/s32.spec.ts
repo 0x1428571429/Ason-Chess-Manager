@@ -60,7 +60,7 @@ test.describe('a first start', () => {
   test('S32-B01 F6 before the results are in does not move the guide on', async ({ page }) => {
     await twoSteps(page);
     await page.keyboard.press('F6');
-    await expect(page.getByRole('alertdialog').first()).toBeVisible();
+    await expect(page.getByRole('alertdialog').first().locator('p')).toHaveText('第 4 轮还有 9 局没有录入成绩，不能编排第 5 轮。');
     await expect(guide(page)).toHaveAttribute('data-step', '3');
   });
 

@@ -21,7 +21,7 @@ fn s32_t05_a_sample_event_cannot_be_published() {
 }
 
 #[test]
-fn s32_t02_b01_the_three_examples_are_built_in_with_invented_players() {
+fn s32_the_three_examples_are_built_in_with_invented_players() {
     use op_core::sample::Example;
     for chinese in [true, false] {
         let single = op_core::Tournament::example(Example::Individual, chinese).unwrap();

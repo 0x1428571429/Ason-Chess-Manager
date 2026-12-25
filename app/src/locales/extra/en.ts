@@ -49,6 +49,7 @@ export const en = {
   opBefore: "Before",
   opAfter: "After",
   opReason: "Reason",
+  opEvent: "Event",
   opCsv: "Export CSV",
   opLocal: "This computer",
   devCount: "{n} pairings of this event were changed by hand",

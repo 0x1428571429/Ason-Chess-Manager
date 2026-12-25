@@ -50,6 +50,7 @@ export const ar: Record<keyof typeof en, string> = {
   opBefore: "قبل",
   opAfter: "بعد",
   opReason: "السبب",
+  opEvent: "البطولة",
   opCsv: "تصدير CSV",
   opLocal: "هذا الحاسوب",
   devCount: "عدد القرعات المعدلة يدوياً: {n}",

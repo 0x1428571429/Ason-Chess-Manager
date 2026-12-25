@@ -50,6 +50,7 @@ export const hi: Record<keyof typeof en, string> = {
   opBefore: "पहले",
   opAfter: "बाद",
   opReason: "कारण",
+  opEvent: "प्रतियोगिता",
   opCsv: "CSV निर्यात",
   opLocal: "यह कंप्यूटर",
   devCount: "{n} पेयरिंग हाथ से बदली गईं",

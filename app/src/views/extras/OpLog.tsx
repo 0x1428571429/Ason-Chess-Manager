@@ -23,7 +23,7 @@ export function OpLog({ t, index, onClose }: { t: Translate; index: number; onCl
       {[...new Set(values)].filter(Boolean).map((v) => <option key={v} value={v}>{say(v)}</option>)}
     </select>
   );
-  const heads = (['opTime', 'opWho', 'opDevice', 'opTitle', 'opAction', 'opRound', 'opTarget', 'opBefore', 'opAfter', 'opReason'] as const).map((k) => t(k));
+  const heads = (['opTime', 'opWho', 'opDevice', 'opEvent', 'opAction', 'opRound', 'opTarget', 'opBefore', 'opAfter', 'opReason'] as const).map((k) => t(k));
   return (
     <dialog ref={dialog} className="confirm wide" aria-label={t('opTitle')} onClose={onClose} style={{ maxWidth: '90vw' }}>
       <h2>{t('opTitle')}</h2>
