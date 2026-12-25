@@ -1,7 +1,7 @@
 //! The pairing engine behind a seam: a test can stand in for it, and the window
 //! can ask what it said when it gave up.
 
-use std::cell::Cell;
+use std::cell::{Cell, RefCell};
 
 use op_pairing::{Board, Color, Constraints, Error, Round};
 
@@ -13,6 +13,14 @@ pub(crate) const MOST_PAIRED: usize = 4000;
 
 thread_local! {
     static STAND_IN: Cell<Option<fn() -> Error>> = const { Cell::new(None) };
+    static HANDED: RefCell<Option<Vec<String>>> = const { RefCell::new(None) };
+}
+
+/// For tests only: keeps what the engine on this thread is handed, as TRF text,
+/// and gives back what was kept so far.
+#[doc(hidden)]
+pub fn record_inputs(on: bool) -> Vec<String> {
+    HANDED.replace(on.then(Vec::new)).unwrap_or_default()
 }
 
 /// For tests only: makes the engine on this thread give up with that error.
@@ -22,6 +30,11 @@ pub fn stand_in(error: Option<fn() -> Error>) {
 }
 
 pub(crate) fn pair_next(history: &[Vec<Round>], constraints: &Constraints, rounds: u32, first: Color) -> Result<Vec<Board>, Error> {
+    HANDED.with_borrow_mut(|kept| {
+        if let Some(kept) = kept {
+            kept.push(op_pairing::report(history, constraints, rounds, first));
+        }
+    });
     match STAND_IN.get() {
         Some(error) => Err(error()),
         None if history.len().saturating_sub(constraints.absent.len()) > MOST_PAIRED => Err(Error::Engine("too many players to pair at once".into())),

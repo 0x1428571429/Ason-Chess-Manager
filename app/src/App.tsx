@@ -39,7 +39,7 @@ import { Banners } from './views/shelf/Banners';
 import { TournamentList } from './views/shelf/Sidebar';
 import { useShelf } from './views/shelf/useShelf';
 import { useSwitch } from './views/shelf/useSwitch';
-import { OfficeButtons } from './views/office/Office';
+import { OfficeButtons } from './views/office/Office'; import { ToolsMenu } from './views/checker/Tools';
 import { change } from './lib/shelf';
 import { firstLive, publishing, recentEvents } from './lib/shelfState';
 
@@ -190,7 +190,7 @@ export function App() {
   const ask = useCallback(() => (options.current = undefined, tournament?.system === 'swiss' && !tournament.teams && !tournament.cancelled && !pairingBlock(tournament.rounds.filter((r) => !r.partial)) ? setAsking(true) : void pair()), [tournament, pair]);
 
   const enterResults = useCallback((start?: { round: number; missing: boolean; board?: number }) => {
-    if (!tournament?.rounds.length) { setError('noRoundsYet'); return; }
+    if (!tournament?.rounds.length || tournament.seats) { setError(tournament?.seats ? 'seatsBroken' : 'noRoundsYet'); return; }
     setError('');
     setEntering({ start });
   }, [tournament]);
@@ -368,7 +368,7 @@ export function App() {
               )}
             </>
           )}
-        </header>
+          <ToolsMenu {...{ t, index }} tournament={shown} onData={setAll} onOpened={opened} /></header>
         <Banners t={t} index={index} tournament={shown} status={shelf.status} said={shelf.said} redoKey={keyOf(loadBindings(), 'redo')}
           onRedo={() => void step('redo')} onData={setAll} onSettings={() => setConfiguring(true)} fail={setError} />
         <div className="content"><div className="page" key={epoch}>

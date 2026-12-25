@@ -84,7 +84,7 @@ impl Shelf {
         let data = event.to_string();
         let manifest = Manifest { format: t.format.max(FORMAT), app: env!("CARGO_PKG_VERSION").into(), hash: super::fresh(&data), head: near(self.history.head()) };
         let manifest = serde_json::to_string(&manifest).map_err(|_| Error::BadFile)?;
-        Ok(zip(&[("manifest.json", manifest.as_bytes()), ("tournament.json", data.as_bytes()), ("log.jsonl", log.as_bytes())]))
+        Ok(stored_zip(&[("manifest.json", manifest.as_bytes()), ("tournament.json", data.as_bytes()), ("log.jsonl", log.as_bytes())]))
     }
 
     /// Puts an imported event's steps after the one that added it, so that they
@@ -146,7 +146,7 @@ fn crc(data: &[u8]) -> u32 {
     !data.iter().fold(!0u32, |c, &b| table[((c ^ u32::from(b)) & 0xFF) as usize] ^ (c >> 8))
 }
 
-pub(super) fn zip(files: &[(&str, &[u8])]) -> Vec<u8> {
+pub(crate) fn stored_zip(files: &[(&str, &[u8])]) -> Vec<u8> {
     let (mut out, mut index) = (Vec::new(), Vec::new());
     for (name, data) in files {
         let packed = miniz_oxide::deflate::compress_to_vec(data, 6);

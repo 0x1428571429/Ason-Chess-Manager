@@ -1,5 +1,6 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod checker;
 mod download;
 mod files;
 mod live;
@@ -316,6 +317,8 @@ fn main() {
             online::online,
             online::online_read,
             online::post_report,
+            checker::checker_read,
+            checker::generate_event,
             shelf::shelf,
             shelf::shelf_read,
             shelf::save_status,

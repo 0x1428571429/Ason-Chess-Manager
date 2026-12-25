@@ -122,6 +122,10 @@ export interface CategoryView {
 export type RoundState = 'notPaired' | 'draft' | 'reviewed' | 'published' | 'complete';
 
 export interface Tournament {
+  /** A generated event (S19): tagged, never published. */
+  test?: boolean;
+  /** Players left out of a round or seated twice (S19). */
+  seats?: import('./checker').SeatProblem[];
   /** Report details and publication (S17, S18). */
   office?: import('./office').Office;
   /** A team event (S15). */

@@ -4,6 +4,10 @@ version = "0.1.0"
 edition = "2021"
 license = "AGPL-3.0-or-later"
 
+[features]
+# bbpPairings (C++20) built in, for `osm-cli fuzz --compare bbp` (S19).
+reference = ["op-pairing/reference"]
+
 [dependencies]
 op-pairing = { package = "ason-chess-engine", git = "https://github.com/0x1428571429/Ason-Chess-Engine", tag = "v0.5.0" }
 serde = { version = "1", features = ["derive", "rc"] }

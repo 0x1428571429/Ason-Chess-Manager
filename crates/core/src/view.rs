@@ -30,6 +30,9 @@ pub struct View {
     /// Matches of a double Swiss, by player (S16).
     #[serde(rename = "matchPoints", skip_serializing_if = "Vec::is_empty")]
     match_points: Vec<u32>,
+    /// Players left out of a round or seated twice (S19).
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    seats: Vec<crate::checker::SeatProblem>,
     #[serde(skip_serializing_if = "Option::is_none")]
     #[serde(rename = "knockoutView")]
     knockout_view: Option<crate::knockout::KnockoutView>,
@@ -37,7 +40,7 @@ pub struct View {
 
 pub fn views(all: &[Tournament]) -> Vec<View> {
     all.iter()
-        .map(|t| View { knockout_view: t.knockout_view(), match_points: t.match_points(), tournament: without_scores(t), tie_break_list: t.tie_break_list(), dropped_tie_breaks: t.dropped_tie_breaks(), standings: t.standings(), arrangement: t.arrangement(), round_states: t.round_states(), relaxed_by_round: t.relaxed_by_round(), round_points: t.round_points(), acceleration_points: if t.accelerated { t.acceleration(t.rounds.len() as u32) } else { Vec::new() } })
+        .map(|t| View { seats: t.seat_problems(), knockout_view: t.knockout_view(), match_points: t.match_points(), tournament: without_scores(t), tie_break_list: t.tie_break_list(), dropped_tie_breaks: t.dropped_tie_breaks(), standings: t.standings(), arrangement: t.arrangement(), round_states: t.round_states(), relaxed_by_round: t.relaxed_by_round(), round_points: t.round_points(), acceleration_points: if t.accelerated { t.acceleration(t.rounds.len() as u32) } else { Vec::new() } })
         .collect()
 }
 

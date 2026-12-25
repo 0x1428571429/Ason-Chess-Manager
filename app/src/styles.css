@@ -435,3 +435,8 @@ input[aria-invalid="true"] { outline: 2px solid #d70015; outline-offset: -1px; }
 .ask label.row { display: flex; gap: 8px; align-items: center; justify-content: flex-start; }
 .ask .row { flex-wrap: wrap; }
 .ask .link { user-select: all; }
+.office-menu li button:disabled { opacity: .45; cursor: default; }
+.check-report ul { list-style: none; margin: 0; padding: 0; max-height: 40vh; overflow: auto; }
+.check-report .condition { white-space: nowrap; margin-inline-end: 8px; }
+.ask > div:has(.check-report), .ask > div:has(.generate-form) { width: min(640px, 94vw); max-height: 86vh; overflow: auto; }
+.generate-form { display: grid; grid-template-columns: 1fr 1fr; column-gap: 16px; }

@@ -45,7 +45,7 @@ export function Rounds({ t, index, tournament, run, exportFile, onEnter, byHand,
   const boards = current?.boards ?? [];
   const { shown, pager } = usePage(boards.flatMap((b, i) => (onlyOpen && b.result ? [] : [i])));
   const name = (number: number) => `${number}. ${tournament.players[number - 1].name}`;
-  const set = (board: number, result: GameResult | null) => void run('set_result', { index, round, board, result });
+  const set = (board: number, result: GameResult | null) => { if (!tournament.seats) void run('set_result', { index, round, board, result }); };
   const handPanel = tournament.system === 'swiss' && (hand === null
     ? <Btn onClick={() => setHand('')}>{t('handPairing')}</Btn>
     : (
@@ -148,7 +148,7 @@ export function Rounds({ t, index, tournament, run, exportFile, onEnter, byHand,
       </div>
       <Arrange {...arrange} shown={shown} hideByes={onlyOpen}
         result={(i) => (
-          <select aria-label={t('result')} disabled={tournament.archived || (tournament.format ?? 0) > 1} value={boards[i].result ?? ''} onChange={(e) => set(i, (e.target.value || null) as GameResult | null)}>
+          <select aria-label={t('result')} disabled={!!tournament.seats || tournament.archived || (tournament.format ?? 0) > 1} value={boards[i].result ?? ''} onChange={(e) => set(i, (e.target.value || null) as GameResult | null)}>
             <option value="">–</option>
             {RESULTS.map((value) => <option key={value} value={value}>{shownResult(value, t('adjournedMark'))}</option>)}
           </select>
