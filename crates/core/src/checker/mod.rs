@@ -6,9 +6,13 @@ mod absolute;
 mod input;
 mod replay;
 mod roster;
+mod scale;
 
 pub use absolute::{Absolute, ColourBreak, Repeat, SecondBye};
 pub use input::EngineFiles;
+#[cfg(feature = "reference")]
+pub use scale::bbp;
+pub use scale::{fuzz, run, stress, Reference, ScaleReport};
 pub use replay::{RoundCheck, Status};
 pub use roster::{SeatProblem, SeatTrouble};
 

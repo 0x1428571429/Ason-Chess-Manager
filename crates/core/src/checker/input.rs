@@ -25,6 +25,27 @@ impl EngineFiles {
 }
 
 impl Tournament {
+    /// The report with the boards of the last round in it, their results left
+    /// blank: what `osm-cli pair` writes.
+    pub fn trf_with_pairing(&self) -> String {
+        let mut lines: Vec<String> = self.trf().lines().map(str::to_owned).collect();
+        let Some(round) = self.rounds.last() else { return lines.join("\n") + "\n" };
+        // Each round is a cell of ten characters, the first from column 90.
+        let from = 89 + 10 * (self.rounds.len() - 1);
+        for b in &round.boards {
+            for (number, other, colour) in [(b.white, b.black, 'w'), (b.black, b.white, 'b')] {
+                let start = format!("001 {number:>4} ");
+                if let Some(line) = lines.iter_mut().find(|l| l.starts_with(&start)) {
+                    let mut chars: Vec<char> = line.chars().collect();
+                    chars.resize(from, ' ');
+                    chars.extend(format!("  {other:>4} {colour}  ").chars());
+                    *line = chars.into_iter().collect();
+                }
+            }
+        }
+        lines.join("\n") + "\n"
+    }
+
     /// For a round already paired, or the one about to be. Reads only.
     pub fn engine_files(&self, round: u32) -> Result<EngineFiles, Error> {
         if round == 0 || round as usize > self.rounds.len() + 1 {
