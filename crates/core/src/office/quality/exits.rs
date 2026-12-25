@@ -2,6 +2,7 @@
 
 use crate::office::quality::{Context, Finding, Level, Peer, PUBLISH};
 use crate::online::snapshot::Snapshot;
+use crate::online::title::normalise;
 use crate::online::{Client, CLIENT};
 use crate::ratings::Library;
 use crate::{Player, Tournament};
@@ -21,6 +22,9 @@ impl Client {
         let own = at(&number);
         // Away from the network the others cannot be asked for; what was sent from here is known.
         let others = if offline { Vec::new() } else { numbers.iter().filter(|&n| *n != number).filter_map(|n| Some((n.clone(), at(n)?))).collect() };
+        // Under the same title S17 stops it itself, and offers to take the number over.
+        let title = normalise(&t.public_title());
+        let others: Vec<(String, Snapshot)> = others.into_iter().filter(|(_, o)| normalise(&o.info.title) != title).collect();
         (own, others)
     }
 

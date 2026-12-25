@@ -8,7 +8,7 @@ import { Items, type Hands } from './Items';
 /** The panel before a way out (S34, 5.1). With nothing to say it steps aside;
  *  what must be put right keeps the way closed. */
 export function QualityGate({ t, tournament, exit, label, hands, onContinue, onCancel }: {
-  t: Translate; tournament: Tournament; exit: Exit; label: string; hands: Hands; onContinue: () => void; onCancel: () => void;
+  t: Translate; tournament: Tournament; exit: Exit | 'trf'; label: string; hands: Hands; onContinue: () => void; onCancel: () => void;
 }) {
   const [list, setList] = useState<Finding[]>();
   const [tick, setTick] = useState(0);

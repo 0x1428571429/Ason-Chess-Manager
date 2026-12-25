@@ -3,12 +3,15 @@
 import { readFileSync } from 'node:fs';
 import { expect, test, type Download, type Page } from '@playwright/test';
 import { loadCore } from '../src/lib/core';
-import { event, open, confirmPair } from './event';
+import { event, open, confirmPair, passChecks } from './event';
 
 const wasm = readFileSync(new URL('../src/demo/op_web.wasm', import.meta.url));
 
 const toSettings = (page: Page) => page.getByRole('tab', { name: '设置' }).click();
-const exportAs = (page: Page, name: 'TRF16' | 'TRF26（草案）') => page.getByRole('button', { name, exact: true }).click();
+const exportAs = async (page: Page, name: 'TRF16' | 'TRF26（草案）') => {
+  await page.getByRole('button', { name, exact: true }).click();
+  await passChecks(page);
+};
 const check = (page: Page) => page.getByRole('alertdialog', { name: '导出前检查' });
 const read = async (download: Download) => ({ name: download.suggestedFilename(), text: readFileSync(await download.path(), 'utf8') });
 /** The most round columns on any player's line. */

@@ -4,7 +4,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { zh } from '../src/locales/office/zh';
 import type { Tournament } from '../src/lib/api';
 import { at, fx } from './fx';
-import { open } from './event';
+import { open, passChecks } from './event';
 import { pdfText } from './pdf-text';
 
 const fill = (text: string, n: unknown = '') => text.replace('{n}', String(n));
@@ -18,6 +18,7 @@ function event(rounds = 9): Tournament {
 
 async function centre(page: Page) {
   await page.getByRole('button', { name: zh.ofReports, exact: true }).click();
+  await passChecks(page);
   return page.getByRole('dialog', { name: zh.rpTitle });
 }
 

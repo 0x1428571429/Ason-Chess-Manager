@@ -385,9 +385,6 @@ export function App() {
         <div className="content"><div className="page" key={epoch}>
           {configuring ? <Prefs t={t} onChange={() => setLanguage(initialLanguage())} /> : adding || empty ? (
             <>
-              {tournament && <QualityExits {...{ t, index, tournament, tab, entry, guard }} onData={setAll} fail={setError} undo={() => void step('undo')}
-                go={(to, players) => { setOnly(players); setTab(to); }} ratings={() => setRatings('update')}
-                pair={() => { setGuard(undefined); askNow(); }} report={(kind) => { setGuard(undefined); checkReport(kind); }} cancel={() => setGuard(undefined)} />}
               {message && <p className="error" role="alert">{message}</p>}
               <NewTournament {...{ t, language }} tournaments={all} onCreated={opened} onOpenFile={openFile} fail={setError}
                 onClose={empty ? undefined : () => setAdding(false)} />
@@ -395,6 +392,9 @@ export function App() {
           ) : tournament && (
             <>
               <PrintBar {...{ t, tab, tournament, listsMenu, setListsMenu, printMenu, setPrintMenu, openCard, showRanking, openCenter, setCenter, setRatings }} />
+              <QualityExits {...{ t, index, tournament, tab, entry, guard }} onData={setAll} fail={setError} undo={() => void step('undo')}
+                go={(to, players) => { setOnly(players); setTab(to); }} ratings={() => setRatings('update')}
+                pair={() => { setGuard(undefined); askNow(); }} report={(kind) => { setGuard(undefined); checkReport(kind); }} cancel={() => setGuard(undefined)} />
               <Tabs selectedKey={tab} onSelectionChange={(key) => setTab(key as Tab)}>
                 <Tabs.ListContainer>
                   <Tabs.List aria-label={tournament.name}>

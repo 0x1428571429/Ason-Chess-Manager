@@ -73,3 +73,11 @@ export async function confirmPair(page: Page) {
   const answer = page.getByRole('button', { name: '编排 (Enter)' });
   if (await answer.count()) await answer.click();
 }
+
+/** Goes past the data checks (S34) where they stand before a way out. */
+export async function passChecks(page: Page) {
+  const panel = page.getByRole('dialog', { name: '数据检查' });
+  if (!(await panel.waitFor({ timeout: 2000 }).then(() => true, () => false))) return;
+  // The way out carries the name of what it goes on to do, and is the last button.
+  await panel.locator('button').last().click();
+}

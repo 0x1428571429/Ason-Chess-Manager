@@ -28,9 +28,15 @@ export const today = () => {
 export const findings = (index: number) => invoke<Finding[]>('quality', { index, today: today(), account: account() });
 
 /** The findings that guard one way out. The TRF file cannot do without Latin letters (P37). */
-export const guarding = (all: Finding[], exit: Exit) =>
+export function guarding(all: Finding[], exit: Exit | 'trf'): Finding[] {
+  // The pairing checks (S06), the TRF checks (S05) and the publish window (S17,
+  // the year) say these themselves, with their own ways to put them right.
+  if (exit === 'pairing') return all.filter((f) => f.when.includes(exit) && f.id !== 'p25');
+  if (exit === 'trf') return guarding(all, 'export').filter((f) => f.id !== 'p32' && f.id !== 'p37');
+  if (exit === 'publish') return all.filter((f) => f.when.includes(exit) && f.id !== 'p12');
   // A file that leaves the program is held up by what would hold up publication, too.
-  all.filter((f) => f.when.includes(exit) || (exit === 'export' && f.level === 'must' && f.when.includes('publish') && !['p01', 'p03', 'p12'].includes(f.id))).map((f) => (exit === 'export' && f.id === 'p37' ? { ...f, level: 'must' as const } : f));
+  return all.filter((f) => f.when.includes(exit) || (f.level === 'must' && f.when.includes('publish') && !['p01', 'p03', 'p12'].includes(f.id)));
+}
 
 const KINDS: Record<string, Key> = { phone: 'qcKindPhone', email: 'qcKindEmail', web: 'qcKindWeb', prize: 'qcKindPrize' };
 const GROUPS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';

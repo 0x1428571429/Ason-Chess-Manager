@@ -91,6 +91,8 @@ test('T-Q-P23-E: names that only look like a bye are saved', async () => {
 
 test('T-Q-P24-N: divider lines may not be saved, and those below can wait', async () => {
   expect(await refused('=====', 'WAITING LIST')).toEqual(['p24', 'p24']);
+  const t = { players: [{ name: '=====' }], rounds: [] } as never;
+  expect(sentence(zh, (await bench()).draft([{ name: '=====' }])[0]!, t)).toBe('“=====”像是分隔行，不是棋手。候补请把棋手状态设为“候补”。');
   const b = await one('Zhang, Wei');
   b.act(0, { do: 'waiting', text: 'Late, Comer' });
   expect(b.all[0].players).toHaveLength(2);

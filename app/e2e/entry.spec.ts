@@ -1,6 +1,6 @@
 // Result entry spec (S01), section 12: the [W] cases.
 import { expect, test, type Page } from '@playwright/test';
-import { entry, event, f7, focused, key, now, open, progress, result, row, confirmPair } from './event';
+import { entry, event, f7, focused, key, now, open, progress, result, row, confirmPair, passChecks } from './event';
 
 test('T01–T14: a round entered from the keyboard', async ({ page }) => {
   await open(page, await event());
@@ -142,6 +142,7 @@ test('T17, T24: an adjourned game lets the next round be paired, not the one aft
   await page.getByRole('alertdialog').getByRole('button', { name: '关闭' }).click();
   await page.getByRole('tab', { name: '设置' }).click();
   await page.getByRole('button', { name: 'TRF16' }).click();
+  await passChecks(page);
   await expect(page.getByRole('alert')).toHaveText('第 2 轮第 3 台还是续赛，请先录入最终结果再导出。');
 });
 

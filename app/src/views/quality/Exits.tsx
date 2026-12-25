@@ -22,7 +22,7 @@ export function QualityExits({ t, index, tournament, tab, entry, guard, onData, 
       </div>
       <BlockedEntry t={t} blocked={entry.blocked} />
       {guard && (
-        <QualityGate {...{ t, tournament, hands }} exit={guard === 'pairing' ? 'pairing' : 'export'} label={t('qcContinue')}
+        <QualityGate {...{ t, tournament, hands }} exit={guard === 'pairing' ? 'pairing' : 'trf'} label={t('qcContinue')}
           onContinue={() => (guard === 'pairing' ? pair() : report(guard))} onCancel={cancel} />
       )}
     </>

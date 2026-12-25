@@ -3,9 +3,10 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
 import { zh } from '../src/locales/office/zh';
+import { zh as quality } from '../src/locales/quality/zh';
 import type { Tournament } from '../src/lib/api';
 import { at, fx } from './fx';
-import { entry, f7, open, result } from './event';
+import { entry, f7, open, result, passChecks } from './event';
 
 const FAKE = { 'publish.fake': '1', 'publish.account': 'arbiter-a' };
 const fill = (text: string, n: unknown = '', m: unknown = '') => text.replace('{n}', String(n)).replace('{m}', String(m));
@@ -40,6 +41,7 @@ interface View { state: string; snapshot: { rounds: { games: { result: string | 
 async function publish(page: Page) {
   await menu(page, zh.ofPublish);
   await dialog(page).getByRole('button', { name: zh.ofPublish, exact: true }).click();
+  await passChecks(page);
   await expect(cloud(page)).toContainText('✓');
   return (await dialog(page).locator('.link').textContent())!;
 }
@@ -49,7 +51,8 @@ test('S17 T-C-59 a title without a year is asked for one, filled in', async ({ p
   await start(page, event('汕头公开赛'));
   await menu(page, zh.ofPublish);
   await dialog(page).getByRole('button', { name: zh.ofPublish, exact: true }).click();
-  await expect(dialog(page)).toContainText(zh.ofYearWhy);
+  await passChecks(page);
+  await expect(dialog(page)).toContainText(quality.qcP12);
   await expect(dialog(page).getByRole('textbox', { name: zh.ofTitle })).toHaveValue('2026 汕头公开赛');
   await dialog(page).getByRole('button', { name: zh.ofWithTitle }).click();
   await expect(cloud(page)).toContainText('✓');
@@ -64,6 +67,7 @@ test('S17 T-C-55 S17 T-C-56 S17-E02 the same title is stopped, with the year or 
   await service(page, { op: 'site', change: { kind: 'publish', account: 'arbiter-a', internalId: 'old', meta: { title: '俱乐部快棋赛' }, at: 1 } });
   await menu(page, zh.ofPublish);
   await dialog(page).getByRole('button', { name: zh.ofPublish, exact: true }).click();
+  await passChecks(page);
   const refused = dialog(page).getByRole('alertdialog');
   await expect(refused).toContainText(zh.ofSameMine);
   await expect(refused.getByRole('button', { name: zh.ofAdopt })).toBeVisible();
@@ -78,6 +82,7 @@ test('S17 T-C-57 another account’s event cannot be taken over', async ({ page 
   await service(page, { op: 'site', change: { kind: 'publish', account: 'arbiter-b', internalId: 'theirs', meta: { title: '2026 汕头公开赛', publisher: '汕头棋协' }, at: 1 } });
   await menu(page, zh.ofPublish);
   await dialog(page).getByRole('button', { name: zh.ofPublish, exact: true }).click();
+  await passChecks(page);
   const refused = dialog(page).getByRole('alertdialog');
   await expect(refused).toContainText(zh.ofSameOther);
   await expect(refused).toContainText('汕头棋协');
@@ -100,6 +105,7 @@ test('S17 T03 a published result is at the service within three seconds; T-C-97 
   const began = Date.now();
   await cloud(page).click();
   await dialog(page).getByRole('button', { name: zh.ofUpdate }).click();
+  await passChecks(page);
   await expect(cloud(page)).toContainText('✓');
   expect(Date.now() - began).toBeLessThan(3000);
   const seen = await service<View>(page, { op: 'view', number: `acm-${link.split('/').at(-1)}` });
@@ -124,6 +130,7 @@ test('S17 S17-E06 T-C-126 withdrawing asks first, and publishing again keeps the
   await expect(cloud(page)).toContainText(zh.ofWithdrawn);
   expect((await service<View>(page, { op: 'view', number })).state).toBe('withdrawn');
   await dialog(page).getByRole('button', { name: zh.ofUpdate }).click();
+  await passChecks(page);
   await expect(cloud(page)).toContainText('✓');
   await expect(dialog(page).locator('.link')).toHaveText(link);
 });
@@ -133,8 +140,10 @@ test('S17 S17-E04 T-C-96 deleted on the site: it says so and gives a new link', 
   const link = await publish(page);
   await service(page, { op: 'site', change: { kind: 'delete', account: 'arbiter-a', number: `acm-${link.split('/').at(-1)}`, at: Date.parse('2026-12-20T12:00:00Z') } });
   await dialog(page).getByRole('button', { name: zh.ofUpdate }).click();
+  await passChecks(page);
   await expect(dialog(page)).toContainText(fill(zh.ofDeleted, '12-20'));
   await dialog(page).getByRole('button', { name: zh.ofRenew }).click();
+  await passChecks(page);
   await expect(dialog(page).locator('.link')).not.toHaveText(link);
 });
 
@@ -143,9 +152,11 @@ test('S17 T-C-54 an upload that times out is tried again under the same number',
   await service(page, { op: 'network', online: true, timeouts: 1 });
   await menu(page, zh.ofPublish);
   await dialog(page).getByRole('button', { name: zh.ofPublish, exact: true }).click();
+  await passChecks(page);
   await expect(dialog(page)).toContainText(zh.ofTimeout);
   const link = await dialog(page).locator('.link').textContent();
   await dialog(page).getByRole('button', { name: zh.ofUpdate }).click();
+  await passChecks(page);
   await expect(cloud(page)).toContainText('✓');
   await expect(dialog(page).locator('.link')).toHaveText(link!);
 });
@@ -231,6 +242,7 @@ test('S17 S17-N04 T-C-99 print and the IT3 say which versions paired which round
   t.office = { roundVersions: Object.fromEntries(t.rounds.map((_, i) => [String(i + 1), { program: i < 3 ? '0.1.0' : '1.4.2', engine: '0.5.0' }])) };
   await start(page, t, {});
   await page.getByRole('button', { name: zh.ofReports, exact: true }).click();
+  await passChecks(page);
   const centre = page.getByRole('dialog', { name: zh.rpTitle });
   await centre.getByLabel(zh.rpIt3).check();
   const download = page.waitForEvent('download');
@@ -257,10 +269,12 @@ test('S17 an account without the right is told so, and an event in the bin can b
   const account = dialog(page).getByRole('textbox', { name: zh.ofAccount });
   await account.fill('arbiter-b');
   await dialog(page).getByRole('button', { name: zh.ofUpdate }).click();
+  await passChecks(page);
   await expect(dialog(page)).toContainText(zh.ofNotAllowed);
   await account.fill('arbiter-a');
   await service(page, { op: 'site', change: { kind: 'trash', account: 'arbiter-a', number: `acm-${link.split('/').at(-1)}`, at: Date.now() } });
   await dialog(page).getByRole('button', { name: zh.ofUpdate }).click();
+  await passChecks(page);
   await expect(dialog(page)).toContainText(zh.ofInBin);
   await dialog(page).getByRole('button', { name: zh.ofRestore }).click();
   await expect(cloud(page)).toContainText('✓');
@@ -285,6 +299,7 @@ test('S17 T-C-29 T-C-61 S17-E03 the file carries the event, warns of what is mis
   await results(page).getByLabel(zh.crRatedFide).selectOption('yes');
   const first = page.waitForEvent('download');
   await results(page).getByRole('button', { name: zh.crExport }).click();
+  await passChecks(page);
   const xml = readFileSync((await (await first).path())!, 'utf8');
   expect(xml).toContain('<ratedFide>1</ratedFide>');
   await expect(results(page)).toContainText(fill(zh.crMissing, `${zh.crEvent}, ${zh.crRatedNational}`));
@@ -295,6 +310,7 @@ test('S17 T-C-29 T-C-61 S17-E03 the file carries the event, warns of what is mis
   await number.fill('');
   await number.blur();
   await results(page).getByRole('button', { name: zh.crExport }).click();
+  await passChecks(page);
   await expect(results(page)).toContainText(fill(zh.crSame, '12-20', '123456'));
   const again = page.waitForEvent('download');
   await results(page).getByRole('button', { name: zh.crUpdateThat }).click();

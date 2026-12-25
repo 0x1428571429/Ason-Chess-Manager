@@ -2,7 +2,7 @@
 // forty players, rounds 1 to 4 played, round 5 paired with nothing entered.
 import { expect, test, type Page } from '@playwright/test';
 import type { GameResult, Tournament } from '../src/lib/api';
-import { entry, f7, focused, open, progress, result, row, confirmPair } from './event';
+import { entry, f7, focused, open, progress, result, row, confirmPair, passChecks } from './event';
 import { at, fx } from './fx';
 
 type Made = Awaited<ReturnType<typeof fx>>;
@@ -255,6 +255,7 @@ test('S01-E02: an adjourned game stops the TRF export and no file is made', asyn
   page.on('download', () => downloads++);
   await page.getByRole('tab', { name: '设置' }).click();
   await page.getByRole('button', { name: 'TRF16' }).click();
+  await passChecks(page);
   await expect(page.getByRole('alert')).toHaveText('第 5 轮第 12 台还是续赛，请先录入最终结果再导出。');
   expect(downloads).toBe(0);
 });

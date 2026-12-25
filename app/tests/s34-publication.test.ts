@@ -160,6 +160,7 @@ test('T-Q-P17-N: a cancelled event says what readers will see', async () => {
   expect(b.says(0, 'p17')).toStartWith('赛事已设为取消，公开页会显示取消横幅');
   expect(b.publish(0).ok).toBe(true);
   expect(b.sent(0).info.stage).toBe('cancelled');
+  expect(b.says(0, 'p17')).toBe('赛事已设为取消，公开页会显示取消横幅，并从“进行中”列表移除。');
 });
 
 test('T-Q-P17-B: going on again takes the cancellation back', async () => {

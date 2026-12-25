@@ -43,7 +43,6 @@ export const es: Record<Key, string> = {
   ofSameOther: "Otro organizador publicó un torneo con el mismo título:",
   ofAdopt: "Actualizar este torneo",
   ofCancel: "Cancelar",
-  ofYearWhy: "Un torneo anual sin el año chocará con el del año próximo.",
   ofTitle: "Título",
   ofWithTitle: "Publicar con este título",
   ofAddYear: "Añadir el año: {n}",

@@ -11,6 +11,7 @@ test('T-Q-P31-N: a code FIDE replaced is changed and said', async () => {
   b.act(0, { do: 'tidy' });
   expect(b.all[0].players[0].federation).toBe('KSA');
   const lower = await from('usa');
+  expect(lower.says(0, 'p31')).toBe('协会“usa”已改为 USA。');
   lower.act(0, { do: 'tidy' });
   expect(lower.all[0].players[0].federation).toBe('USA');
 });
@@ -126,7 +127,7 @@ test('T-Q-P36-E: with consent confirmed the full name is published', async () =>
 test('T-Q-P37-N: a name in Chinese alone must have Latin letters before the TRF file', async () => {
   const b = await entered([{ name: '张三' }]);
   expect(b.says(0, 'p37')).toBe('张三 的姓名只有中文，TRF 和 FIDE 上报需要拉丁字母。');
-  expect(guarding(b.find(0), 'export').find((f) => f.id === 'p37')!.level).toBe('must');
+  expect(guarding(b.find(0), 'export').map((f) => f.id)).toContain('p37');
   b.act(0, { do: 'pinyin', numbers: [1] });
   expect(b.ids(0)).not.toContain('p37');
 });

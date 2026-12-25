@@ -42,7 +42,6 @@ export const en = {
   ofSameOther: "Another organizer has published an event of the same title:",
   ofAdopt: "Update this event",
   ofCancel: "Cancel",
-  ofYearWhy: "A yearly event without the year will clash with next year’s.",
   ofTitle: "Title",
   ofWithTitle: "Publish with this title",
   ofAddYear: "Add the year: {n}",
