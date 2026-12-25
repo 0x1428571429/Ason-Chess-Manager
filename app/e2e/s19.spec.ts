@@ -30,9 +30,10 @@ async function changed(page: Page, k: number, change: (t: Tournament) => void) {
   return stored(made);
 }
 
-async function publishIsOff(page: Page) {
+async function publishIsOff(page: Page, why: '编排不完整，请先修复。' | '测试赛事不能发布。') {
   await page.getByRole('button', { name: '互联网', exact: true }).click();
   await expect(page.getByRole('menuitem', { name: '发布', exact: true })).toBeDisabled();
+  await expect(page.getByRole('menuitem', { name: '发布', exact: true })).toHaveAttribute('title', why);
   await page.keyboard.press('Escape');
 }
 
@@ -44,9 +45,10 @@ test('T-C-32: a player left out of round 4 is named, and publishing is off', asy
     t.rounds[3].byes.push({ player: board.white, kind: 'zero' } as Tournament['rounds'][number]['byes'][number]);
     name = t.players[board.black - 1].name;
   });
-  await expect(page.getByRole('alert').filter({ hasText: `第 4 轮漏掉：${name}` })).toBeVisible();
-  await publishIsOff(page);
+  await expect(page.getByRole('alert').filter({ hasText: `第 4 轮漏掉：${name}` })).toContainText('编排不完整，修复前不能录入成绩和发布。');
+  await publishIsOff(page, '编排不完整，请先修复。');
   await page.keyboard.press('F7');
+  await expect(page.getByText('编排不完整，请先修复。')).toBeVisible();
   await expect(page.getByRole('dialog', { name: '录成绩' })).toHaveCount(0);
   const report = await checkNow(page);
   await expect(report.locator('.error')).toHaveText([`第 4 轮漏掉：${name}`]);
@@ -60,7 +62,7 @@ test('T-C-32: a player seated twice in round 5 is named, and publishing is off',
     name = t.players[player - 1].name;
   });
   await expect(page.getByRole('alert').filter({ hasText: `第 5 轮重复出现：${name}` })).toBeVisible();
-  await publishIsOff(page);
+  await publishIsOff(page, '编排不完整，请先修复。');
   const report = await checkNow(page);
   await expect(report.locator('.error')).toHaveText([`第 5 轮重复出现：${name}`]);
 });
@@ -104,9 +106,16 @@ test('a generated tournament is tagged as a test and cannot be published', async
   await form.getByRole('button', { name: '生成' }).click();
   await expect(page.getByRole('heading', { level: 1, name: '测试 12×3 #7' })).toBeVisible();
   await expect(page.locator('aside .badge').filter({ hasText: '测试' })).toBeVisible();
-  await publishIsOff(page);
+  await expect(page.getByText('随机生成的测试赛事不能发布。')).toBeVisible();
+  await publishIsOff(page, '测试赛事不能发布。');
   const report = await checkNow(page);
   await expect(report.locator('li[data-status="same"]')).toHaveCount(3);
+});
+
+test('a round robin is checked for the absolute conditions only', async ({ page }) => {
+  await open(page, await fx('FX-03'));
+  const report = await checkNow(page);
+  await expect(report.getByText('本赛制没有可对照的引擎，只检查绝对条件。')).toBeVisible();
 });
 
 test('a TRF file is checked without adding it to the list', async ({ page }) => {

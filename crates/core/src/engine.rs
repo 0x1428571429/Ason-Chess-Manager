@@ -14,13 +14,6 @@ pub(crate) const MOST_PAIRED: usize = 4000;
 thread_local! {
     static STAND_IN: Cell<Option<fn() -> Error>> = const { Cell::new(None) };
     static HANDED: RefCell<Option<Vec<String>>> = const { RefCell::new(None) };
-    static ANY_SIZE: Cell<bool> = const { Cell::new(false) };
-}
-
-/// The random generator (S19) pairs a field of any size; nobody waits on a
-/// round of it at the desk.
-pub(crate) fn any_size(on: bool) {
-    ANY_SIZE.set(on);
 }
 
 /// For tests only: keeps what the engine on this thread is handed, as TRF text,
@@ -44,7 +37,7 @@ pub(crate) fn pair_next(history: &[Vec<Round>], constraints: &Constraints, round
     });
     match STAND_IN.get() {
         Some(error) => Err(error()),
-        None if !ANY_SIZE.get() && history.len().saturating_sub(constraints.absent.len()) > MOST_PAIRED => Err(Error::Engine("too many players to pair at once".into())),
+        None if history.len().saturating_sub(constraints.absent.len()) > MOST_PAIRED => Err(Error::Engine("too many players to pair at once".into())),
         None => op_pairing::pair_next(history, constraints, rounds, first),
     }
 }

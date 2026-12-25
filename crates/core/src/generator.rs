@@ -152,9 +152,7 @@ pub fn generate_with(params: &Params, name: &str, mut after: impl FnMut(&Tournam
     for _ in 0..params.rounds {
         before_pairing(&mut event, &mut dice, params)?;
         crate::set_recording(explained);
-        crate::engine::any_size(true);
         let paired = event.pair_next_round();
-        crate::engine::any_size(false);
         crate::set_recording(true);
         match paired {
             Ok(()) => {}

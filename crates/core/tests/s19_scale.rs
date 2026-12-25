@@ -58,21 +58,6 @@ fn t_c_156_stress_2000_players_23_rounds() {
 }
 
 #[test]
-#[ignore = "long: 20000 players, 11 rounds"]
-fn t06_twenty_thousand_players_are_generated_and_paired_for_11_rounds() {
-    let started = Instant::now();
-    let params = Params { players: 20_000, rounds: 11, seed: 6, ..Params::default() };
-    let mut last = started;
-    let event = op_core::generator::generate_with(&params, "T06", |t| {
-        println!("round {}: {:?}", t.rounds.len(), last.elapsed());
-        last = Instant::now();
-    })
-    .unwrap();
-    println!("T06: {} players, {} rounds in {:?}", event.players.len(), event.rounds.len(), started.elapsed());
-    assert_eq!(event.rounds.len(), 11);
-}
-
-#[test]
 fn a_difference_is_kept_to_be_run_again() {
     let folder = failures().join("self-test");
     let _ = std::fs::remove_dir_all(&folder);
