@@ -48,7 +48,7 @@ export function CheckDialog({ t, index, tournament, onClose }: {
         <label><input type="radio" name="from" checked={from === 'event'} disabled={!tournament} onChange={() => { setFrom('event'); clear(); }} />{t('ckCurrent')}</label>
         <label><input type="radio" name="from" checked={from === 'trf'} onChange={() => { setFrom('trf'); clear(); }} />{t('ckTrfFile')}</label>
         {from === 'trf' && (
-          <label>{t('ckChoose')}
+          <label className="file button button--sm button--secondary">{file?.name ?? t('ckChoose')}
             <input type="file" accept=".trf,.trfx,.txt" onChange={(e) => {
               const picked = e.target.files?.[0];
               clear();
