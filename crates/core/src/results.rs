@@ -69,6 +69,7 @@ impl Tournament {
     }
 
     pub fn set_result(&mut self, round: usize, board: usize, result: Option<GameResult>) -> Result<(), Error> {
+        let board_index = board;
         let board = self.board_mut(round, board)?;
         if board.result != result {
             board.verified = None;
@@ -77,6 +78,7 @@ impl Tournament {
         if result.is_some() {
             self.note_entry(round as u32 + 1);
         }
+        self.note_local(round, board_index);
         Ok(())
     }
 

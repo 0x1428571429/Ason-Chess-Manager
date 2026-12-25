@@ -979,6 +979,7 @@ export const ru: Record<Key, string> = {
   numberRules: "Жеребьёвка",
   checkLateNumbered: "Перед туром {n} добавлено {m} чел.; номера пересортированы",
   checkRenumbered: "После тура {n} менялись стартовые номера; это записано.",
+  checkHeld: "Отложенных результатов: {n}",
   changeReason: "Причина",
   helpName: "Имя в парах и таблице, например Иванова, Анна.",
   helpTitle: "Шахматное звание, например GM, IM или FM. Учёные звания (Dr., Prof.) сюда не пишут.",

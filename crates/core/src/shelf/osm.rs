@@ -51,6 +51,11 @@ impl Shelf {
         if !contacts {
             strip(&mut event);
         }
+        // Who may send from a phone, and what they sent, stays on this computer.
+        let phone = |path: &[Seg]| matches!(path.first(), Some(Seg::Key(k)) if k == "phone");
+        if let Some(map) = event.as_object_mut() {
+            map.remove("phone");
+        }
         let mine: std::collections::HashSet<u64> = self.history.steps.iter().filter(|s| s.items_of(id).next().is_some() && s.deltas.iter().any(|d| matches!(d, Delta::Changed { id: of, .. } if of == id))).map(|s| s.seq).collect();
         // Each step hangs on the nearest one before it that goes along.
         let near = |mut seq: u64| {
@@ -65,6 +70,11 @@ impl Shelf {
             step.parent = near(step.parent);
             step.items.retain(|(of, _)| of == id);
             step.deltas.retain(|d| d.id() == id);
+            for delta in &mut step.deltas {
+                if let Delta::Changed { changes, .. } = delta {
+                    changes.retain(|c| !phone(c.path()));
+                }
+            }
             if !contacts {
                 for delta in &mut step.deltas {
                     if let Delta::Changed { changes, .. } = delta {

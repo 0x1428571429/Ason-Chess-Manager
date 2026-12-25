@@ -979,6 +979,7 @@ export const de: Record<Key, string> = {
   numberRules: "Auslosung",
   checkLateNumbered: "Vor Runde {n} kamen {m} Spieler hinzu; die Nummern wurden neu sortiert",
   checkRenumbered: "Nach Runde {n} wurden Startnummern geändert; das ist vermerkt.",
+  checkHeld: "Noch zurückgestellte Ergebnisse: {n}",
   changeReason: "Grund",
   helpName: "Name auf Paarungen und Tabelle, zum Beispiel Schmidt, Anna.",
   helpTitle: "Schachtitel, zum Beispiel GM, IM oder FM. Akademische Titel (Dr., Prof.) gehören nicht hierher.",

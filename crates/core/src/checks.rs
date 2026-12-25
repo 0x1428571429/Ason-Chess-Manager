@@ -130,6 +130,10 @@ impl Tournament {
         if last > 0 && !known.printed && !put_out {
             say("unprinted_prev", Level::Info, last, 0, vec![]);
         }
+        let held = self.phone_held();
+        if held > 0 {
+            say("held_reports", Level::Warn, last, held, vec![]);
+        }
         if let Some(minutes) = known.backup_minutes.filter(|&m| m > BACKUP_MINUTES) {
             say("unsaved_backup", Level::Info, last, minutes as usize, vec![]);
         }

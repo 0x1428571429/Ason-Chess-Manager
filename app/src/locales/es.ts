@@ -979,6 +979,7 @@ export const es: Record<Key, string> = {
   numberRules: "Emparejamiento",
   checkLateNumbered: "Antes de la ronda {n} se incorporaron {m}; los números se han reordenado",
   checkRenumbered: "Los números iniciales se cambiaron después de la ronda {n}; ha quedado anotado.",
+  checkHeld: "Resultados aún en espera: {n}",
   changeReason: "Motivo",
   helpName: "El nombre en emparejamientos y clasificación, por ejemplo García, Ana.",
   helpTitle: "Título de ajedrez, por ejemplo GM, IM o FM. Los títulos académicos (Dr., Prof.) no van aquí.",

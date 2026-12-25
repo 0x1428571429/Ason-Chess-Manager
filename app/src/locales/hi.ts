@@ -979,6 +979,7 @@ export const hi: Record<Key, string> = {
   numberRules: "जोड़ियाँ बनाना",
   checkLateNumbered: "राउंड {n} से पहले {m} नए खिलाड़ी आए; क्रमांक फिर से लगाए गए",
   checkRenumbered: "राउंड {n} के बाद आरंभिक क्रमांक बदले गए; यह दर्ज है।",
+  checkHeld: "रोके गए परिणाम अभी बाकी: {n}",
   changeReason: "कारण",
   helpName: "जोड़ियों और तालिका में दिखने वाला नाम, जैसे Sharma, Anita.",
   helpTitle: "शतरंज की उपाधि, जैसे GM, IM या FM। शैक्षणिक उपाधि (Dr., Prof.) यहाँ न लिखें।",

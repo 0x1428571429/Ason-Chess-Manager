@@ -116,7 +116,7 @@ impl Tournament {
     pub fn stamp_publications(&mut self, now: u64) -> bool {
         // Only what this change published: an older one with no time keeps none,
         // or opening an event would count as changing it.
-        let mut any = false;
+        let mut any = self.stamp_entries(now);
         for round in std::mem::take(&mut self.desk.fresh_publications.0) {
             if let Some(publication) = self.desk.publication.get_mut(&round) {
                 publication.at = now;

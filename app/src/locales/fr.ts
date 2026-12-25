@@ -979,6 +979,7 @@ export const fr: Record<Key, string> = {
   numberRules: "Appariement",
   checkLateNumbered: "{m} arrivés avant la ronde {n} ; les numéros ont été retriés",
   checkRenumbered: "Les numéros de départ ont été modifiés après la ronde {n} ; c’est consigné.",
+  checkHeld: "Résultats encore en attente : {n}",
   changeReason: "Motif",
   helpName: "Le nom affiché sur les appariements et le classement, par exemple Martin, Anne.",
   helpTitle: "Titre échiquéen, par exemple GM, IM ou FM. Les titres universitaires (Dr., Prof.) n’ont pas leur place ici.",

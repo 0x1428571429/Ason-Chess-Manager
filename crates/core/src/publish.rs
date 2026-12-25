@@ -118,7 +118,8 @@ impl Tournament {
             "page" => (self.results_page(), "results.html"),
             "cards" => (self.name_cards(), "cards.html"),
             "diagnostics" => (self.diagnostics(), "_diagnostics.txt"),
-            _ => (self.json().unwrap_or_default(), "json"),
+            // The codes of the assistant arbiters are passwords: not in a file.
+            _ => (Tournament { phone: Default::default(), ..self.clone() }.json().unwrap_or_default(), "json"),
         })
     }
 
