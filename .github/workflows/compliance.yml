@@ -17,6 +17,12 @@ jobs:
       - run: rustup target add wasm32-unknown-unknown
       - uses: Swatinem/rust-cache@v2
       - uses: oven-sh/setup-bun@v2
+      - uses: actions/cache@v4
+        with:
+          path: |
+            app/public/fonts
+            app/fonts/cache
+          key: fonts-${{ hashFiles('app/fonts/sources.json') }}
       - run: cargo test --release -p op-core -p open-pairing
       - name: C.07 official exercises
         run: cargo test --release -p op-core --test fide_c07_exercises
