@@ -253,7 +253,10 @@ pub fn split(all: &mut Vec<Tournament>, index: usize, plan: &SplitPlan, names: &
     }
     // Forbidden pairs and boards set by hand name starting numbers, which the groups do not keep.
     let desk = Desk { forbidden: Vec::new(), presets: Default::default(), ..t.desk.clone() };
-    let settings = Tournament { id: String::new(), players: Vec::new(), desk, ..t.clone() };
+    let mut settings = Tournament { id: String::new(), players: Vec::new(), desk, ..t.clone() };
+    // A group of its own has no publication number yet (S34 T-Q-12).
+    settings.office.online = Default::default();
+    settings.office.quality.corrections.clear();
     let mut made = Vec::with_capacity(filled);
     for (i, part) in cut.parts.iter().enumerate().filter(|(_, p)| !p.players.is_empty()) {
         let mut group = settings.clone();
