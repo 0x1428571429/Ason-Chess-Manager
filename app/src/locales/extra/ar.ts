@@ -16,7 +16,7 @@ export const ar: Record<keyof typeof en, string> = {
   nfNotSetSms: "ينقص مفتاح مزود الرسائل لديك",
   nfNotSetWechat: "ينقص حساب قوالب ويتشات",
   nfKey: "مفتاح الخدمة",
-  nfSave: "حفظ",
+  nfSave: "ربط",
   nfAnnText: "نص الإعلان",
   nfSend: "إرسال",
   nfConfirm: "سيُرسل إلى {n} من المشتركين.",

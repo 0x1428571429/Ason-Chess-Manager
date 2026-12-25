@@ -16,7 +16,7 @@ export const hi: Record<keyof typeof en, string> = {
   nfNotSetSms: "आपके SMS प्रदाता की कुंजी चाहिए",
   nfNotSetWechat: "WeChat टेम्पलेट खाता चाहिए",
   nfKey: "सेवा कुंजी",
-  nfSave: "सहेजें",
+  nfSave: "जोड़ें",
   nfAnnText: "घोषणा",
   nfSend: "भेजें",
   nfConfirm: "यह {n} सदस्यों को भेजा जाएगा।",

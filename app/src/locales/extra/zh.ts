@@ -16,7 +16,7 @@ export const zh: Record<keyof typeof en, string> = {
   nfNotSetSms: "缺少：自己的短信服务商密钥",
   nfNotSetWechat: "缺少：微信模板消息账号",
   nfKey: "服务密钥",
-  nfSave: "保存",
+  nfSave: "接入",
   nfAnnText: "公告内容",
   nfSend: "发送",
   nfConfirm: "将发送给 {n} 位订阅者。",

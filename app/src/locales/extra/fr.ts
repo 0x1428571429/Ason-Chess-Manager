@@ -16,7 +16,7 @@ export const fr: Record<keyof typeof en, string> = {
   nfNotSetSms: "Clé de votre fournisseur SMS manquante",
   nfNotSetWechat: "Compte de modèles WeChat manquant",
   nfKey: "Clé du service",
-  nfSave: "Enregistrer",
+  nfSave: "Connecter",
   nfAnnText: "Texte de l'annonce",
   nfSend: "Envoyer",
   nfConfirm: "Sera envoyé à {n} abonnés.",

@@ -15,7 +15,7 @@ export const en = {
   nfNotSetSms: "Needs the key of your own SMS provider",
   nfNotSetWechat: "Needs a WeChat template account",
   nfKey: "Service key",
-  nfSave: "Save",
+  nfSave: "Use this key",
   nfAnnText: "Announcement",
   nfSend: "Send",
   nfConfirm: "This will be sent to {n} subscribers.",

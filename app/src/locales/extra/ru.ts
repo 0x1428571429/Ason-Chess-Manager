@@ -16,7 +16,7 @@ export const ru: Record<keyof typeof en, string> = {
   nfNotSetSms: "Нужен ключ вашего SMS-провайдера",
   nfNotSetWechat: "Нужен аккаунт шаблонов WeChat",
   nfKey: "Ключ сервиса",
-  nfSave: "Сохранить",
+  nfSave: "Подключить",
   nfAnnText: "Текст объявления",
   nfSend: "Отправить",
   nfConfirm: "Будет отправлено подписчикам: {n}.",
