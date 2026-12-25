@@ -440,3 +440,12 @@ input[aria-invalid="true"] { outline: 2px solid #d70015; outline-offset: -1px; }
 .check-report .condition { white-space: nowrap; margin-inline-end: 8px; }
 .ask > div:has(.check-report), .ask > div:has(.generate-form) { width: min(640px, 94vw); max-height: 86vh; overflow: auto; }
 .generate-form { display: grid; grid-template-columns: 1fr 1fr; column-gap: 16px; }
+.show-panel { display: grid; gap: 8px; margin: 12px 0; max-width: 720px; }
+.show-preview { height: 45vh; overflow: hidden; border-radius: 8px; transform: translateZ(0); }
+.show-preview .show { height: 100%; }
+.deputy { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 6px; }
+.deputy input[type='number'] { width: 5em; }
+.table-cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+.table-cards figure { margin: 0; text-align: center; break-inside: avoid; border: 1px dashed currentColor; padding: 8px; }
+.table-cards img { width: 100%; max-width: 160px; background: #fff; }
+@media print { body:has(.table-cards) * { visibility: hidden; } body:has(.table-cards) .table-cards, body:has(.table-cards) .table-cards * { visibility: visible; } body:has(.table-cards) .table-cards { position: absolute; inset: 0 0 auto 0; } }

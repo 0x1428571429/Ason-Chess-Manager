@@ -2103,6 +2103,7 @@ dependencies = [
 name = "open-pairing"
 version = "0.1.0"
 dependencies = [
+ "getrandom 0.3.4",
  "op-core",
  "qrcode",
  "serde",

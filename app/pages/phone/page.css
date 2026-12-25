@@ -1,0 +1,14 @@
+:root { color-scheme: light dark; font: 17px/1.4 system-ui, sans-serif; }
+body { margin: 0; }
+main { max-width: 34rem; margin: 0 auto; padding: 16px; }
+h1 { font-size: 1.3rem; }
+button, input { font: inherit; min-height: 48px; padding: 8px 14px; border-radius: 10px; border: 1px solid #8886; }
+button { cursor: pointer; background: #8882; color: inherit; }
+button.primary { background: #0071e3; color: #fff; border-color: transparent; }
+button[aria-pressed='true'] { outline: 3px solid #0071e3; }
+.big { display: grid; gap: 10px; margin: 12px 0; }
+.big button { min-height: 72px; font-size: 1.4rem; }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.row { display: flex; gap: 8px; align-items: center; justify-content: space-between; width: 100%; margin: 6px 0; text-align: start; }
+.waiting { position: fixed; top: 8px; inset-inline-end: 8px; background: #d70015; color: #fff; border-radius: 999px; padding: 4px 12px; font-size: 0.85rem; }
+.error { color: #d70015; }

@@ -3,6 +3,7 @@
 mod checker;
 mod download;
 mod files;
+mod lan;
 mod live;
 mod online;
 mod organize;
@@ -10,6 +11,7 @@ mod team;
 mod pgn;
 mod printing;
 mod qr;
+mod screen;
 mod share;
 mod ratings;
 mod rounds;
@@ -303,6 +305,8 @@ fn main() {
         .setup(|app| {
             let dir = app.path().app_data_dir()?;
             app.manage(share::Sharing::default());
+            app.manage(lan::Chosen::default());
+            app.manage(screen::Shown::default());
             app.manage(ratings::Lists::default());
             app.manage(Store::open(dir.join("tournaments.json"))?);
             let handle = app.handle().clone();
@@ -422,11 +426,24 @@ fn main() {
             download::rating_progress,
             download::rating_cancel,
             live::qr_code,
-            live::open_screen,
+            screen::open_screen,
+            screen::screen_data,
+            screen::live_boards,
+            screen::displays,
+            screen::screen_fullscreen,
+            screen::set_screen,
+            screen::screen_sharing,
             live::set_sharing,
             live::decide_registration,
             live::signup,
-            live::sharing
+            live::sharing,
+            lan::set_lan,
+            lan::lan_status,
+            lan::lan_check,
+            lan::table_cards,
+            lan::set_phone,
+            lan::phone_queue,
+            lan::phone_act
         ])
         .run(tauri::generate_context!())
         .expect("failed to start");

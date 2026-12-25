@@ -5,7 +5,7 @@ import type { Key, Translate } from './i18n';
 
 export interface Finding {
   id: 'missing_result' | 'adjourned' | 'unknown_absence' | 'known_absence' | 'odd_players' | 'pab_candidates' | 'duplicate_fide'
-    | 'missing_rating_source' | 'tpn_locked' | 'forbidden_conflict' | 'unprinted_prev' | 'unsaved_backup' | 'late_numbered' | 'renumbered';
+    | 'missing_rating_source' | 'tpn_locked' | 'forbidden_conflict' | 'unprinted_prev' | 'unsaved_backup' | 'late_numbered' | 'renumbered' | 'held_reports';
   level: 'error' | 'warn' | 'info';
   round: number;
   count: number;
@@ -15,7 +15,7 @@ export interface Finding {
 const TEXT: Record<Finding['id'], Key> = {
   missing_result: 'checkMissing', adjourned: 'checkAdjourned', unknown_absence: 'checkUnknownAbsence', known_absence: 'checkKnownAbsence',
   odd_players: 'checkOdd', pab_candidates: 'checkByes', duplicate_fide: 'checkSameId', missing_rating_source: 'checkUnrated',
-  tpn_locked: 'checkNumbersLocked', forbidden_conflict: 'checkForbidden', unprinted_prev: 'checkUnprinted', unsaved_backup: 'checkBackup', late_numbered: 'checkLateNumbered', renumbered: 'checkRenumbered',
+  tpn_locked: 'checkNumbersLocked', forbidden_conflict: 'checkForbidden', unprinted_prev: 'checkUnprinted', unsaved_backup: 'checkBackup', late_numbered: 'checkLateNumbered', renumbered: 'checkRenumbered', held_reports: 'checkHeld',
 };
 
 /** None when no backups are kept, or none has been made yet. */
@@ -32,7 +32,7 @@ export function say(finding: Finding, t: Translate, tournament: Tournament, lang
   const { id, round, count, players } = finding;
   const names = () => new Intl.ListFormat(language, { type: 'conjunction' }).format(players.map((n) => tournament.players[n - 1].name));
   const [n, m] = {
-    missing_result: [round, count], late_numbered: [round, count], adjourned: [round, count], unprinted_prev: [round], renumbered: [round],
+    missing_result: [round, count], late_numbered: [round, count], adjourned: [round, count], unprinted_prev: [round], renumbered: [round], held_reports: [count],
     unknown_absence: [names], duplicate_fide: [names], forbidden_conflict: [names],
     odd_players: [count, points(tournament.scoring[tournament.byeRules.pabPoints] / 2).replace(/^0\.5$/, '½')],
   }[id as string] ?? [count];

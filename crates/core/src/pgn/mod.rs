@@ -3,7 +3,7 @@
 
 mod chess;
 mod export;
-mod parse;
+pub(crate) mod parse;
 pub mod pinyin;
 
 use std::collections::{BTreeMap, HashMap, HashSet};

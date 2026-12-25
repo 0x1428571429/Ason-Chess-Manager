@@ -979,6 +979,7 @@ export const ar: Record<Key, string> = {
   numberRules: "الاقتران",
   checkLateNumbered: "انضم {m} قبل الجولة {n} وأعيد ترتيب الأرقام",
   checkRenumbered: "تغيّرت أرقام البداية بعد الجولة {n}، وقد سُجّل ذلك.",
+  checkHeld: "نتائج ما زالت معلّقة: {n}",
   changeReason: "السبب",
   helpName: "الاسم الظاهر في الاقتران والترتيب، مثل Smith, Anna.",
   helpTitle: "اللقب الشطرنجي، مثل GM أو IM أو FM. الألقاب العلمية (Dr. وProf.) لا تُكتب هنا.",

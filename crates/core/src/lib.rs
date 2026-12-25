@@ -20,6 +20,8 @@ pub mod numbers;
 pub mod office;
 pub mod online;
 mod pairing;
+pub mod phone;
+pub mod screen;
 mod results;
 mod robin;
 mod roster;
@@ -308,6 +310,9 @@ pub struct Tournament {
     pub rounds: Vec<Round>,
     /// Sent in by players, waiting for the arbiter to accept them.
     pub registrations: Vec<Player>,
+    /// Results sent from phones, and who may send them (S28).
+    #[serde(skip_serializing_if = "phone::Phone::is_unused")]
+    pub phone: phone::Phone,
     /// What players are asked when they register.
     pub form: Form,
     pub card: Card,
@@ -381,6 +386,10 @@ pub enum Error {
     BadRound,
     /// This FIDE ID is already entered.
     Duplicate,
+    /// An assistant arbiter without a name, a range of tables or a code of their own.
+    BadDeputy,
+    /// Reports that disagree are taken by keying in the result.
+    NeedsCheck,
     /// A registration leaves out something the form requires.
     MissingField,
     /// No more places.

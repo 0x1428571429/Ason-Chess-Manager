@@ -1,5 +1,6 @@
 import { boardNumber } from './lib/seats';
-import { RatingMenu, RatingWindow, type Window as RatingView } from './views/rating/Panel';
+import { RatingWindow, type Window as RatingView } from './views/rating/Panel';
+import { PrintBar } from './views/PrintBar';
 import { done, next, over, STEPS } from './lib/steps';
 import { PairWindows } from './views/PairWindows';
 import { Tabs } from '@heroui/react';
@@ -9,7 +10,7 @@ import { call, invoke, nextRoundNo, type PairOptions, type Tournament, type TrfC
 import { TrfExport, TrfImportDialog, type ReportKind } from './components/TrfDialogs';
 import { PrintCenter, type Ask as CenterAsk } from './views/PrintCenter';
 import { PrintTemplates } from './views/PrintTemplates';
-import { CHECK_LISTS, LIST_NAMES, LISTS, make, PACKS, save as saveMade, TAB_LISTS, type List } from './lib/print';
+import { LISTS, make, save as saveMade, TAB_LISTS, type List } from './lib/print';
 import { NewTournament } from './views/NewTournament';
 import { OrganizeWindows, type Organizing } from './views/organize/Organizing';
 import { LANGUAGES, initialLanguage, preference, translator, type Key, type Language } from './lib/i18n';
@@ -26,6 +27,7 @@ import { PlayerCard } from './views/PlayerCard';
 import { Settings } from './views/Settings';
 import { Invite } from './views/Invite';
 import { ScreenSettings } from './views/ScreenSettings';
+import { PhoneSettings } from './views/PhoneSettings';
 import { Btn } from './components/ui';
 import { Entry } from './views/Entry';
 import { UndoList } from './views/UndoList';
@@ -105,10 +107,10 @@ export function App() {
 
   // Registrations arrive from phones while the window is open.
   useEffect(() => {
-    if (tab !== 'players' || !registering) return;
-    const timer = setInterval(() => void call('list').then(setAll, () => {}), 4000);
+    if (!entering && (tab !== 'players' || !registering)) return;
+    const timer = setInterval(() => void call('list').then(setAll, () => {}), entering ? 2000 : 4000);
     return () => clearInterval(timer);
-  }, [tab, registering]);
+  }, [tab, registering, entering]);
 
   useEffect(() => {
     document.documentElement.lang = language;
@@ -380,37 +382,7 @@ export function App() {
             </>
           ) : tournament && (
             <>
-              <div className="print-bar">
-                <Btn onClick={() => { setPrintMenu(false); setListsMenu(!listsMenu); }}>{t('listsMenu')} ▾</Btn>
-                {listsMenu && (
-                  <ul role="menu" aria-label={t('listsMenu')} onKeyDown={(e) => { if (e.key === 'Escape') setListsMenu(false); }}>
-                    <li role="none"><button type="button" role="menuitem" onClick={() => showRanking('cross')}>{t('crossTable')}</button></li>
-                    <li role="none"><button type="button" role="menuitem" onClick={openCard}>{t('listPlayerCards')}</button></li>
-                    <li role="none"><button type="button" role="menuitem" onClick={() => showRanking('statistics')}>{t('listStatistics')}</button></li>
-                    <li role="none"><ul role="group" aria-label={t('checkLists')} className="submenu"><li role="none" className="hint">{t('checkLists')}</li>
-                      {CHECK_LISTS.map((list) => (
-                        <li key={list} role="none"><button type="button" role="menuitem" onClick={() => { setListsMenu(false); setCenter({ lists: CHECK_LISTS, list }); }}>{t(LIST_NAMES[list])}</button></li>
-                      ))}
-                    </ul></li>
-                  </ul>
-                )}
-                <RatingMenu t={t} canAdd={!tournament.rounds.length || tournament.system === 'swiss'} onOpen={setRatings} />
-                <Btn onClick={() => { setListsMenu(false); setPrintMenu(!printMenu); }}>{t('print')} ▾</Btn>
-                {printMenu && (
-                  <ul role="menu" onKeyDown={(e) => { if (e.key === 'Escape') setPrintMenu(false); }}>
-                    {(tab === 'players' || tab === 'pairings' || tab === 'standings' ? TAB_LISTS[tab] : LISTS).map((list) => (
-                      <li key={list} role="none"><button type="button" role="menuitem" onClick={() => openCenter(list)}>{t(LIST_NAMES[list])}</button></li>
-                    ))}
-                    {(tab === 'pairings' || tab === 'standings') && (
-                      <li role="none"><button type="button" role="menuitem" onClick={() => {
-                        setPrintMenu(false);
-                        setCenter({ lists: PACKS[tab].offered, list: PACKS[tab].offered[0], pack: tab });
-                      }}>{t(tab === 'pairings' ? 'printRoundSet' : 'printRankingSet')}</button></li>
-                    )}
-                    <li role="none"><button type="button" role="menuitem" onClick={() => { setPrintMenu(false); setCenter('templates'); }}>{t('templateLibrary')}</button></li>
-                  </ul>
-                )}
-              </div>
+              <PrintBar {...{ t, tab, tournament, listsMenu, setListsMenu, printMenu, setPrintMenu, openCard, showRanking, openCenter, setCenter, setRatings }} />
               <Tabs selectedKey={tab} onSelectionChange={(key) => setTab(key as Tab)}>
                 <Tabs.ListContainer>
                   <Tabs.List aria-label={tournament.name}>
@@ -445,7 +417,7 @@ export function App() {
                 if (tab === 'pairings') return <Rounds key={`${index}-${tournament.rounds.length}-${byHand}`} byHand={byHand > 0} {...props} onPair={ask} onForbid={() => setTab('settings')} onCheckIn={() => setTab('players')} onAbsences={() => setAbsent({})} onEnter={(round) => enterResults({ round, missing: false })} onPrint={openCenter} />;
                 if (tab === 'standings') return <Standings key={index} {...props} language={language} onSettings={() => setTab('settings')} onPrint={openCenter} onCsv={csv} view={ranking} onView={setRanking} onCard={openCard} onGame={(round, board) => enterResults({ round: round - 1, missing: false, board })} />;
                 if (tab === 'invite') return <Invite key={index} {...props} {...{ language }} />;
-                if (tab === 'settings') return <Settings key={`${index}-${tournament.name}`} {...props} onDelete={() => void remove()} onImport={openFile} onKeepTemplate={() => setOrganizing('saveTemplate')} />;
+                if (tab === 'settings') return <><Settings key={`${index}-${tournament.name}`} {...props} onDelete={() => void remove()} onImport={openFile} onKeepTemplate={() => setOrganizing('saveTemplate')} /><PhoneSettings key={`phone-${index}`} {...props} /></>;
                 return <ScreenSettings {...props} {...{ registering, setRegistering }} />;
               })()}
             </>

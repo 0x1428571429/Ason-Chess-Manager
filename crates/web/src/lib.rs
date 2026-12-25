@@ -34,6 +34,14 @@ enum Call {
     Online { index: usize, call: op_core::online::Call },
     OnlineRead { index: usize, call: op_core::online::Call },
     CheckerRead { call: op_core::checker::Call },
+    SetPhone { index: usize, settings: op_core::phone::Settings },
+    PhoneQueue { index: usize },
+    PhoneAct { index: usize, action: op_core::phone::Action },
+    /// What a phone or a board sent; the desktop takes it through its server.
+    PhoneSubmit { index: usize, report: op_core::phone::Incoming, now: u64 },
+    DeputyView { index: usize, code: String },
+    ScreenData { index: usize, options: op_core::screen::Options },
+    LiveBoards { index: usize, pgn: String, boards: Vec<u32>, now: u64 },
     GenerateEvent { params: op_core::generator::Params, name: String },
     PostReport { index: usize },
     List {},
@@ -290,6 +298,25 @@ fn run(call: Call, all: &mut Vec<Tournament>) -> Result<Value, Error> {
         Call::SetKnockout { index, groups, qualifiers, games } => at(all, index)?.set_knockout(groups, qualifiers, games)?,
         Call::SetGroupPlaces { index, group, order } => at(all, index)?.set_group_places(group, &order)?,
         Call::DrawNumbers { index, numbers, seed } => at(all, index)?.draw_numbers(&numbers, seed)?,
+        Call::SetPhone { index, settings } => at(all, index)?.set_phone(settings)?,
+        Call::PhoneQueue { index } => return Ok(json!(at(all, index)?.phone_queue())),
+        Call::PhoneAct { index, action } => at(all, index)?.phone_act(action)?,
+        Call::PhoneSubmit { index, report, now } => {
+            let taken = at(all, index)?.phone_submit(report, now);
+            return Ok(match taken {
+                Ok(taken) => json!({ "taken": taken }),
+                Err(refused) => json!({ "refused": refused }),
+            });
+        }
+        Call::DeputyView { index, code } => return Ok(json!(at(all, index)?.deputy_view(&code))),
+        Call::ScreenData { index, options } => return Ok(json!(at(all, index)?.screen_data(&options))),
+        // Reports only ever wait for the arbiter: no step to undo.
+        Call::LiveBoards { index, pgn, boards, now } => {
+            let t = at(all, index)?;
+            let live = t.live_boards(&pgn, &boards);
+            t.live_report(&live, now);
+            return Ok(json!({ "boards": live, "connected": !pgn.is_empty() }));
+        }
         Call::Checks { index, known } => return Ok(json!(at(all, index)?.checks(&known))),
         Call::StandingsAfter { index, rounds } => return Ok(json!(at(all, index)?.standings_after(rounds))),
         Call::Explain { index, number, tie, rounds } => return Ok(json!(at(all, index)?.explain(number, tie, rounds))),
@@ -377,7 +404,9 @@ fn reply(input: &[u8]) -> Value {
         _ => {}
     }
     // A check of a result is not something undo takes back.
-    let unrecorded = matches!(call, Call::Undo {} | Call::Redo {} | Call::VerifyResult { .. });
+    // Nor is what a phone sent, nor who may send. A deputy's word that went
+    // straight in is kept with it: undo takes the result back through the queue.
+    let unrecorded = matches!(call, Call::Undo {} | Call::Redo {} | Call::VerifyResult { .. } | Call::SetPhone { .. });
     // Kept only if the change succeeds, as on the desktop.
     let mut next = all.clone();
     let done = run(call, &mut next).and_then(|value| Shelf::guard(&all, &next).map(|()| value));
@@ -390,7 +419,9 @@ fn reply(input: &[u8]) -> Value {
                 value = json!(views(&next));
             }
             let before = std::mem::replace(&mut *all, next);
-            if !unrecorded {
+            // Only a report that changed a result is a step.
+            let waiting = value.get("taken").is_some_and(|taken| taken != "applied") || value.get("refused").is_some();
+            if !unrecorded && !waiting {
                 shelf.changed(before, &all);
             }
             json!({ "ok": value })

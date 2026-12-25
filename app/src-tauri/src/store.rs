@@ -301,6 +301,26 @@ impl Store {
         Ok(views(&state.all))
     }
 
+    /// What a phone sent: saved at once, and a step to undo only when the
+    /// closure says it changed a result.
+    pub fn take<T>(&self, index: usize, apply: impl FnOnce(&mut Tournament) -> (T, bool)) -> Result<T, String> {
+        let mut state = self.writing()?;
+        let mut next = state.all.clone();
+        let (answer, step) = apply(next.get_mut(index).ok_or_else(|| Error::NoSuchEntry.code())?);
+        if step {
+            next[index].stamp_publications(now());
+        }
+        Shelf::guard(&state.all, &next).map_err(Error::code)?;
+        let before = std::mem::replace(&mut state.all, next);
+        let State { all, shelf, .. } = &mut *state;
+        if step {
+            shelf.number(all);
+            shelf.changed(before, all);
+        }
+        self.save(&mut state).map_err(|e| e.to_string())?;
+        Ok(answer)
+    }
+
     /// A request from the registration page. What it changes is saved like any
     /// change, but undo does not take it back.
     pub fn public(&self, index: usize, request: Request, now: &str, seed: &str) -> Result<Value, String> {

@@ -7,7 +7,7 @@ use std::{
 };
 
 use op_core::signup::{lookup, stamp, Action};
-use tauri::{Manager, State, WebviewUrl, WebviewWindowBuilder};
+use tauri::{Manager, State};
 
 use crate::{qr, share, Reply, Store};
 
@@ -16,8 +16,8 @@ use crate::{qr, share, Reply, Store};
 #[tauri::command(async)]
 pub fn set_sharing(app: tauri::AppHandle, index: Option<usize>, registration: bool, utc_offset: Option<i64>) -> Result<Option<String>, String> {
     let sharing = app.state::<share::Sharing>();
-    let mut server = sharing.0.lock().map_err(|e| e.to_string())?;
-    *server = None;
+    let slot = &sharing.routes.results;
+    *slot.lock().map_err(|e| e.to_string())? = None;
     if let Some(index) = index {
         let handle = app.clone();
         let source = move || handle.state::<Store>().read(index, |t| t.published().to_string()).ok();
@@ -43,10 +43,11 @@ pub fn set_sharing(app: tauri::AppHandle, index: Option<usize>, registration: bo
             };
             share::Registration { answer: Box::new(answer), lookup: Box::new(find), writes: Default::default() }
         });
-        let started = share::Server::start(std::sync::Arc::new(source), registration.map(std::sync::Arc::new)).map_err(|e| e.to_string())?;
-        *server = Some((index, started));
+        let registration = registration.map(std::sync::Arc::new);
+        *slot.lock().map_err(|e| e.to_string())? = Some((index, std::sync::Arc::new(source), registration));
     }
-    Ok(server.as_ref().map(|(_, s)| s.url.clone()))
+    let url = sharing.settle()?;
+    Ok(url.filter(|_| index.is_some()))
 }
 
 #[tauri::command(async)]
@@ -64,8 +65,8 @@ pub fn signup(store: State<Store>, index: usize, action: Action) -> Reply {
 #[tauri::command(async)]
 pub fn sharing(app: tauri::AppHandle, index: usize) -> Result<Option<String>, String> {
     let sharing = app.state::<share::Sharing>();
-    let server = sharing.0.lock().map_err(|e| e.to_string())?;
-    Ok(server.as_ref().filter(|(shared, _)| *shared == index).map(|(_, s)| s.url.clone()))
+    let shared = sharing.routes.results.lock().map_err(|e| e.to_string())?.as_ref().is_some_and(|r| r.0 == index);
+    Ok(sharing.settle()?.filter(|_| shared))
 }
 
 #[tauri::command(async)]
@@ -73,18 +74,3 @@ pub fn qr_code(text: String) -> Result<String, String> {
     qr::svg(&text)
 }
 
-/// The big screen is its own window, to be dragged onto a projector while the
-/// arbiter keeps working in the main one.
-#[tauri::command(async)]
-pub fn open_screen(app: tauri::AppHandle, index: usize) -> Result<(), String> {
-    if let Some(window) = app.get_webview_window("screen") {
-        window.close().map_err(|e| e.to_string())?;
-    }
-    WebviewWindowBuilder::new(&app, "screen", WebviewUrl::App("index.html".into()))
-        .title("Ason Chess Manager")
-        .inner_size(1280.0, 720.0)
-        .initialization_script(format!("window.__SCREEN__ = {index};"))
-        .build()
-        .map(|_| ())
-        .map_err(|e| e.to_string())
-}
