@@ -15,7 +15,7 @@ export function formSpec(t: Described, form: Form) {
     info: some({ startDate, city, timeControl, organizer, prizes }),
     ...(t.cancelled ? { cancelled: true } : {}),
     // S33: a guardian is told how a minor's name will show on the results site.
-    ...(t.office?.online ? { minorName: t.office.online.minorInitials ? 'initials' : 'full' } : {}),
+    ...(t.office?.online?.number || t.office?.online?.minorInitials ? { minorName: t.office.online.minorInitials ? 'initials' : 'full' } : {}),
     fields: Object.fromEntries(Object.entries(form.fields).filter(([f, v]) => FIELDS[f as keyof typeof FIELDS] !== v)),
     questions: form.questions.filter((q) => q.label.trim()),
     ...some({ fee: form.fee, deadline: form.deadline, payLink: form.payLink, payNote: form.payNote, venue: form.venue, mapLink: form.mapLink }),

@@ -36,7 +36,7 @@ test('S33 the registration form says how a minor\'s name will show only when res
   const t = { name: '公开赛', info: {} } as never;
   const form = { fields: {}, questions: [], cap: 0, fee: '', deadline: '', payLink: '', payNote: '', venue: '', mapLink: '' } as never;
   expect('minorName' in formSpec(t, form)).toBe(false);
-  expect(formSpec({ name: '公开赛', info: {}, office: { online: { minorInitials: true } } } as never, form)).toMatchObject({ minorName: 'initials' });
+  expect(formSpec({ name: '公开赛', info: {}, office: { online: { number: '', minorInitials: true } } } as never, form)).toMatchObject({ minorName: 'initials' });
 });
 
 test('S33 the player form explains the Chinese name, the level and the school year', () => {

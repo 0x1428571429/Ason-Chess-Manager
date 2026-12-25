@@ -77,7 +77,7 @@ impl Tournament {
     }
 
     pub fn form_spec(&self, now: &str) -> Value {
-        json!({
+        let mut spec = json!({
             "format": "open-pairing.form",
             "version": 1,
             "name": self.name,
@@ -96,7 +96,14 @@ impl Tournament {
             "mapLink": self.form.map_link,
             "card": self.card.svg,
             "signup": self.summary(now),
-        })
+        });
+        // S33: a guardian is told how a minor's name will show on the results site.
+        // Said once the event has its number there, or initials are already chosen.
+        let online = &self.office.online;
+        if !online.number.is_empty() || online.minor_initials {
+            spec["minorName"] = json!(if online.minor_initials { "initials" } else { "full" });
+        }
+        spec
     }
 
     fn holder(&self, secret: &str) -> Option<(&Player, bool)> {

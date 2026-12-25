@@ -70,6 +70,12 @@ test('S33 T-R2-32 three groups on one screen, and Ctrl+↓ goes to the next grou
   await page.getByRole('button', { name: '甲组 台次 1', exact: true }).focus();
   await page.keyboard.press('Control+ArrowDown');
   await expect(page.getByRole('button', { name: '乙组 台次 1', exact: true })).toBeFocused();
+  // A result keyed there is that group's, not the open one's.
+  const results = () => page.evaluate(() => (JSON.parse(sessionStorage.getItem('open-pairing-demo-zh')!) as Tournament[]).map((g) => g.rounds[0]!.boards[0]!.result));
+  const before = await results();
+  await page.keyboard.press(before[1] === 'draw' ? '1' : '5');
+  await expect.poll(async () => (await results())[1]).not.toBe(before[1]);
+  expect((await results())[0]).toBe(before[0]);
 });
 
 test.describe('in WeChat', () => {
@@ -101,5 +107,16 @@ test.describe('in WeChat', () => {
     await page.getByRole('button', { name: '提交报名' }).tap();
     await expect(page.locator('input[name=last]')).toHaveCount(0);
     expect(JSON.stringify(made.saved())).toContain('one@example.com');
+  });
+
+  test('S33 a guardian is told how a minor\'s name will show', async ({ page }) => {
+    const t = { ...json('FX-01'), players: [] } as Tournament;
+    const made = await fx({ ...t, office: { ...t.office, online: { number: '', bound: '', auto: false, birthYear: false, minorInitials: true } } });
+    const html = readFileSync(new URL('../../docs/register.html', import.meta.url), 'utf8');
+    await page.route(/\/register(\?[^/]*)?$/, (route) => route.fulfill({ contentType: 'text/html', body: html }));
+    await page.route(/\/register\/(form\.json|ask)$/, (route) => route.fulfill({ json: made.send<object>('public', { index: 0, request: { do: 'form' }, now: '2026-12-25T10:00', seed: 's33-minor' }) }));
+    await page.goto('/register?lang=zh');
+    await page.getByLabel('出生日期').fill('2016-05-01');
+    await expect(page.getByText('成绩网站上未成年人只显示姓和名字首字母。')).toBeVisible();
   });
 });
