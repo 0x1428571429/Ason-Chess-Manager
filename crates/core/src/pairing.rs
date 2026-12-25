@@ -5,6 +5,13 @@ use op_pairing::{ByeKind, Color, Constraints, Float, Strength};
 
 use crate::{engine, Board, Bye, ByeType, Check, Error, GameResult, Round, Source, System, Tournament, PAIRING_RULES};
 
+pub(crate) struct EngineInput {
+    pub history: Vec<Vec<op_pairing::Round>>,
+    pub constraints: Constraints,
+    pub planned: u32,
+    pub first: Color,
+}
+
 impl Tournament {
     fn unfinished(&self) -> bool {
         self.rounds.iter().flat_map(|r| &r.boards).any(|b| b.result.is_none())
@@ -214,6 +221,20 @@ impl Tournament {
         format!("{}### engine: {answer}\n", op_pairing::report(&history, &constraints, self.rounds_planned, first))
     }
 
+    /// What the engine is handed to pair the next round without `held`, before
+    /// any condition is let go.
+    pub(crate) fn engine_input(&self, held: &[u32]) -> EngineInput {
+        let numbers = 1..=self.players.len() as u32;
+        let mut out: Vec<(u32, ByeKind)> = numbers.filter_map(|n| self.absence(n)).map(|b| (b.player, self.bye_kind(b.kind))).collect();
+        out.extend(held.iter().map(|&n| (n, ByeKind::Zero)));
+        EngineInput {
+            constraints: self.constraints(out, true),
+            history: if self.two_games { self.match_histories() } else { self.histories() },
+            planned: if self.two_games { self.rounds_planned.div_ceil(2) } else { self.rounds_planned },
+            first: if self.black_first { Color::Black } else { Color::White },
+        }
+    }
+
     /// The engine's round with `held` players left out, and whether the clubs
     /// had to be let meet to find one.
     pub(crate) fn swiss_round_without(&self, held: &[u32]) -> Result<(Round, bool), Error> {
@@ -222,15 +243,10 @@ impl Tournament {
         if held.is_empty() && self.players.len() - absent.len() < 2 {
             return Err(Error::TooFewPlayers);
         }
-        let mut out: Vec<(u32, ByeKind)> = absent.iter().map(|b| (b.player, self.bye_kind(b.kind))).collect();
-        out.extend(held.iter().map(|&n| (n, ByeKind::Zero)));
-        if out.len() == self.players.len() {
+        let EngineInput { history, mut constraints, planned, first } = self.engine_input(held);
+        if constraints.absent.len() == self.players.len() {
             return Ok((Round { byes: absent, ..Round::default() }, false));
         }
-        let mut constraints = self.constraints(out, true);
-        let history = if self.two_games { self.match_histories() } else { self.histories() };
-        let planned = if self.two_games { self.rounds_planned.div_ceil(2) } else { self.rounds_planned };
-        let first = if self.black_first { Color::Black } else { Color::White };
         let mut answer = engine::pair_next(&history, &constraints, planned, first);
         let mut dropped = false;
         if matches!(answer, Err(op_pairing::Error::NoValidPairing(_))) && !self.club_groups_in(self.rounds.len() as u32 + 1).is_empty() {

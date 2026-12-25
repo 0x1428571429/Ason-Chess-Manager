@@ -112,6 +112,33 @@ pub(super) fn relaxed(t: &Tournament, round: u32, seen: &[Seen], pairs: &[(u32, 
     missed.into_iter().map(|criterion| format!("C{criterion}")).collect()
 }
 
+/// What tells the arbiter's round from the engine's, by the first criterion that
+/// does. `t` holds the rounds before `round` only.
+pub(crate) fn why_differs(t: &Tournament, round: u32, engine: &[(u32, u32)], actual: &[(u32, u32)]) -> WhyNot {
+    let seen = t.seen_before(round);
+    let before = Before { t: t.clone(), round, seen, present: Vec::new() };
+    for &(w, b) in actual.iter().filter(|p| p.1 > 0 && !engine.contains(p)) {
+        if let Some(round) = before.met(w, b) {
+            return WhyNot::Met { round };
+        }
+        if before.forbidden(w, b) {
+            return WhyNot::Forbidden;
+        }
+        if before.same_absolute(w, b) {
+            return WhyNot::Colour;
+        }
+    }
+    let (now, then) = (before.costs(actual), before.costs(engine));
+    match first_difference(&now, &then) {
+        None => WhyNot::Equal,
+        Some((criterion, false, _)) => WhyNot::Better { criterion },
+        Some((criterion, true, _)) => {
+            let (then, now) = (floaters(&before.seen, actual), floaters(&before.seen, engine));
+            if then > now { WhyNot::Floaters { then, now, criterion } } else { WhyNot::Worse { criterion } }
+        }
+    }
+}
+
 /// Why a player does not meet another in place of their opponent.
 #[derive(Clone, Debug, PartialEq, Serialize)]
 #[serde(tag = "kind", rename_all = "camelCase")]

@@ -4,6 +4,7 @@
 mod compare;
 mod view;
 
+pub(crate) use compare::why_differs;
 pub use compare::{Candidate, WhyNot};
 pub use view::{Explanation, Manual, Side};
 

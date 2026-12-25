@@ -13,6 +13,8 @@ pub mod fide;
 pub mod exchange;
 mod byes;
 pub mod checks;
+pub mod checker;
+pub mod generator;
 pub mod stats;
 pub mod numbers;
 pub mod office;
@@ -256,6 +258,9 @@ pub struct Tournament {
     /// Tells events apart through renames and between computers.
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub id: String,
+    /// Made up by the random generator (S19): never published.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub test: bool,
     /// Finished with and read only until taken out again.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub archived: bool,

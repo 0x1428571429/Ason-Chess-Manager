@@ -9,6 +9,7 @@ use crate::{history::key, Delta, Error, History, Item, Step, Tournament};
 mod commands;
 pub mod compare;
 mod osm;
+pub(crate) use osm::stored_zip;
 mod snapshot;
 pub use commands::Call;
 pub use snapshot::{Meta, Why};
