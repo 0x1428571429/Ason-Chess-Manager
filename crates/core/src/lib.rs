@@ -15,6 +15,8 @@ mod byes;
 pub mod checks;
 pub mod stats;
 pub mod numbers;
+pub mod office;
+pub mod online;
 mod pairing;
 mod results;
 mod robin;
@@ -332,6 +334,9 @@ pub struct Tournament {
     /// Teams, lineups and matches of a team event (S15).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub teams: Option<Box<team::TeamEvent>>,
+    /// Report details and publication (S17, S18).
+    #[serde(skip_serializing_if = "office::Office::is_default")]
+    pub office: office::Office,
 }
 
 /// One line of the arbiter's pairing checklist.

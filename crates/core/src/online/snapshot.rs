@@ -1,0 +1,251 @@
+//! What is sent: fields are listed one by one, so that a new field of a player
+//! is never published by accident. Contacts, notes, tags, full dates of birth
+//! are not among them.
+
+use serde::{Deserialize, Serialize};
+use serde_json::{json, Value};
+
+use crate::office::Version;
+use crate::reports::birth_year;
+use crate::{Player, RoundState, Tournament};
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Info {
+    pub title: String,
+    pub group: String,
+    pub city: String,
+    pub organizer: String,
+    pub arbiter: String,
+    pub start_date: String,
+    pub end_date: String,
+    pub time_control: String,
+    pub system: String,
+    pub rounds: u32,
+    pub tie_breaks: Vec<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Entrant {
+    pub number: u32,
+    pub name: String,
+    pub title: String,
+    pub fide_id: Option<u64>,
+    pub federation: String,
+    pub rating: Option<u32>,
+    pub club: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub birth_year: Option<i32>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct Game {
+    pub board: u32,
+    pub white: u32,
+    pub black: u32,
+    /// The result as `GameResult` is written; nothing while it is being played.
+    pub result: Value,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct Sat {
+    pub player: u32,
+    pub kind: Value,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct Paired {
+    pub round: u32,
+    pub games: Vec<Game>,
+    pub byes: Vec<Sat>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct Place {
+    pub rank: u32,
+    pub number: u32,
+    pub points: f64,
+    pub values: Vec<f64>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct Table {
+    pub round: u32,
+    pub places: Vec<Place>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct Status {
+    /// The last published round, 0 before the first.
+    pub round: u32,
+    /// Games of that round with a result.
+    pub recorded: u32,
+    pub finished: bool,
+}
+
+/// Which rounds were paired with which versions.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct Used {
+    pub from: u32,
+    pub to: u32,
+    pub program: String,
+    pub engine: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Snapshot {
+    pub internal_id: String,
+    pub info: Info,
+    pub players: Vec<Entrant>,
+    pub rounds: Vec<Paired>,
+    /// After every round with all its results, however late first published.
+    pub standings: Vec<Table>,
+    pub status: Status,
+    pub source: Vec<Used>,
+    pub corrections: Vec<Correction>,
+    pub chess_results: String,
+    /// Set by `seal`: the order of sending, the time and the checksum.
+    #[serde(default)]
+    pub seq: u64,
+    #[serde(default)]
+    pub sent_at: u64,
+    #[serde(default)]
+    pub checksum: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct Correction {
+    pub round: u32,
+    pub reason: String,
+}
+
+/// FNV-1a, enough to notice damage; it is no signature.
+fn fnv(text: &str) -> String {
+    let hash = text.bytes().fold(0xcbf2_9ce4_8422_2325u64, |h, b| (h ^ u64::from(b)).wrapping_mul(0x100_0000_01b3));
+    format!("{hash:016x}")
+}
+
+impl Snapshot {
+    /// The sum of what it says, not of when it was sent.
+    pub fn digest(&self) -> String {
+        let mut content = self.clone();
+        (content.seq, content.sent_at, content.checksum) = (0, 0, String::new());
+        fnv(&serde_json::to_string(&content).unwrap_or_default())
+    }
+
+    pub fn seal(&mut self, seq: u64, at: u64) {
+        (self.seq, self.sent_at, self.checksum) = (seq, at, self.digest());
+    }
+}
+
+fn initials(name: &str) -> String {
+    let (surname, given) = match name.split_once(',') {
+        Some((s, g)) => (s.trim(), g.trim()),
+        None => match name.split_once(' ') {
+            Some((s, g)) => (s.trim(), g.trim()),
+            // A name in Chinese characters: the first is the surname.
+            None => {
+                let mut chars = name.chars();
+                return chars.next().map(|c| format!("{c}*")).unwrap_or_default();
+            }
+        },
+    };
+    match given.chars().next() {
+        Some(first) => format!("{surname}, {first}."),
+        None => surname.to_owned(),
+    }
+}
+
+impl Tournament {
+    fn entrant(&self, number: u32, p: &Player) -> Entrant {
+        let online = &self.office.online;
+        let born = birth_year(&p.birth);
+        let year = birth_year(&self.info.start_date);
+        let minor = born.zip(year).is_some_and(|(born, year)| year - born < 18);
+        Entrant {
+            number,
+            name: if online.minor_initials && minor { initials(&p.name) } else { p.name.clone() },
+            title: p.title.clone(),
+            fide_id: p.fide_id,
+            federation: p.federation.clone(),
+            rating: p.rating,
+            club: p.club.clone(),
+            birth_year: born.filter(|_| online.birth_year),
+        }
+    }
+
+    fn versions_used(&self) -> Vec<Used> {
+        let mut used: Vec<Used> = Vec::new();
+        for (&round, Version { program, engine }) in &self.office.round_versions {
+            match used.last_mut() {
+                Some(last) if &last.program == program && &last.engine == engine && last.to + 1 == round => last.to = round,
+                _ => used.push(Used { from: round, to: round, program: program.clone(), engine: engine.clone() }),
+            }
+        }
+        used
+    }
+
+    /// The event as it may be shown: drafts are left out.
+    pub fn snapshot(&self) -> Snapshot {
+        let published = |n: u32| self.round_state(n) >= RoundState::Published;
+        let complete = |n: u32| self.round_state(n) == RoundState::Complete;
+        let rounds: Vec<Paired> = self
+            .rounds
+            .iter()
+            .enumerate()
+            .filter(|(i, _)| published(*i as u32 + 1))
+            .map(|(i, r)| Paired {
+                round: i as u32 + 1,
+                games: r.boards.iter().enumerate().map(|(b, g)| Game { board: b as u32 + 1, white: g.white, black: g.black, result: json!(g.result) }).collect(),
+                byes: r.byes.iter().map(|b| Sat { player: b.player, kind: json!(b.kind) }).collect(),
+            })
+            .collect();
+        let standings = (1..=self.rounds.len() as u32)
+            .filter(|&n| complete(n))
+            .map(|n| Table {
+                round: n,
+                places: self.standings_after(n).into_iter().map(|s| Place { rank: s.rank, number: s.number, points: s.points, values: s.values }).collect(),
+            })
+            .collect();
+        let status = Status {
+            round: rounds.last().map_or(0, |r| r.round),
+            recorded: rounds.last().map_or(0, |r| r.games.iter().filter(|g| !g.result.is_null()).count() as u32),
+            finished: self.rounds_planned > 0 && self.rounds.len() as u32 >= self.rounds_planned && (1..=self.rounds.len() as u32).all(complete),
+        };
+        let corrections = self
+            .desk
+            .log
+            .iter()
+            .filter(|c| !c.reason.is_empty() && published(c.round))
+            .map(|c| Correction { round: c.round, reason: c.reason.clone() })
+            .collect();
+        Snapshot {
+            internal_id: self.id.clone(),
+            info: Info {
+                title: self.name.clone(),
+                group: self.group.clone(),
+                city: self.info.city.clone(),
+                organizer: self.info.organizer.clone(),
+                arbiter: self.info.arbiter.clone(),
+                start_date: self.info.start_date.clone(),
+                end_date: self.info.end_date.clone(),
+                time_control: self.info.time_control.clone(),
+                system: json!(self.system).as_str().unwrap_or_default().to_owned(),
+                rounds: self.rounds_planned,
+                tie_breaks: self.tie_break_list().iter().map(|s| s.label()).collect(),
+            },
+            players: self.players.iter().enumerate().map(|(i, p)| self.entrant(i as u32 + 1, p)).collect(),
+            rounds,
+            standings,
+            status,
+            source: self.versions_used(),
+            corrections,
+            chess_results: if self.office.chess_results_for == self.id { self.office.chess_results.clone() } else { String::new() },
+            seq: 0,
+            sent_at: 0,
+            checksum: String::new(),
+        }
+    }
+}
