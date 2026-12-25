@@ -204,6 +204,23 @@ test('S17 without the service nothing is sent, and it says so', async ({ page })
 
 const results = (page: Page) => page.getByRole('dialog', { name: zh.crTitle });
 
+test('S17 an account without the right is told so, and an event in the bin can be restored', async ({ page }) => {
+  await start(page);
+  const link = await publish(page);
+  await expect(dialog(page)).toContainText(zh.ofShown);
+  const account = dialog(page).getByRole('textbox', { name: zh.ofAccount });
+  await account.fill('arbiter-b');
+  await dialog(page).getByRole('button', { name: zh.ofUpdate }).click();
+  await expect(dialog(page)).toContainText(zh.ofNotAllowed);
+  await account.fill('arbiter-a');
+  await service(page, { op: 'site', change: { kind: 'trash', account: 'arbiter-a', number: `acm-${link.split('/').at(-1)}`, at: Date.now() } });
+  await dialog(page).getByRole('button', { name: zh.ofUpdate }).click();
+  await expect(dialog(page)).toContainText(zh.ofInBin);
+  await dialog(page).getByRole('button', { name: zh.ofRestore }).click();
+  await expect(cloud(page)).toContainText('✓');
+  await expect(dialog(page).locator('.link')).toHaveText(link);
+});
+
 test('S17 S17-E09 automatic upload asks for chess-results’ credential and sends no request', async ({ page }) => {
   await start(page, event(), {});
   await menu(page, zh.crTitle);
@@ -216,6 +233,7 @@ test('S17 S17-E09 automatic upload asks for chess-results’ credential and send
 });
 
 test('S17 T-C-29 T-C-61 S17-E03 the file carries the event, warns of what is missing and remembers an upload', async ({ page }) => {
+  await page.clock.setFixedTime(new Date('2026-12-20T12:00:00'));
   await start(page, event(), { 'publish.account': 'arbiter-a' });
   await menu(page, zh.crTitle);
   await results(page).getByLabel(zh.crRatedFide).selectOption('yes');
@@ -231,7 +249,7 @@ test('S17 T-C-29 T-C-61 S17-E03 the file carries the event, warns of what is mis
   await number.fill('');
   await number.blur();
   await results(page).getByRole('button', { name: zh.crExport }).click();
-  await expect(results(page)).toContainText('上传过同名赛事（Chess-Results 编号 123456）。');
+  await expect(results(page)).toContainText(fill(zh.crSame, '12-20', '123456'));
   const again = page.waitForEvent('download');
   await results(page).getByRole('button', { name: zh.crUpdateThat }).click();
   expect(readFileSync((await (await again).path())!, 'utf8')).toContain('<tournament number="123456">');

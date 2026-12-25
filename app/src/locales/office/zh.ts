@@ -34,7 +34,6 @@ export const zh: Record<Key, string> = {
   ofTeam: "AsonChess App 暂不支持团体赛显示，可用场馆大屏或上传 chess-results",
   ofTimeout: "发布超时，重试仍用同一发布编号。",
   ofNotAllowed: "你没有这场赛事的发布权限。",
-  ofOlder: "发布服务上的数据比这里新。",
   ofInBin: "这个赛事在网站上的回收站里。",
   ofRestore: "恢复并更新",
   ofDeleted: "这个赛事在网站上已于 {n} 被删除。",

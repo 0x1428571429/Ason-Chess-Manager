@@ -5,7 +5,7 @@ import { LINK, type Answer } from '../../lib/office';
 import { Btn } from '../../components/ui';
 
 const PLAIN: Record<string, Key> = {
-  needLogin: 'ofNeedLogin', timeout: 'ofTimeout', notAllowed: 'ofNotAllowed', older: 'ofOlder', noService: 'ofNoService',
+  needLogin: 'ofNeedLogin', timeout: 'ofTimeout', notAllowed: 'ofNotAllowed', noService: 'ofNoService',
 };
 export const day = (at: number) => { const d = new Date(at); return `${d.getMonth() + 1}-${d.getDate()}`; };
 

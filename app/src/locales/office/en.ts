@@ -33,7 +33,6 @@ export const en = {
   ofTeam: "The AsonChess App does not show team events yet. Use the hall screen or upload to chess-results.",
   ofTimeout: "The upload timed out. Try again; the number stays the same.",
   ofNotAllowed: "This account may not publish this event.",
-  ofOlder: "The service already holds newer data.",
   ofInBin: "This event is in the recycle bin on the site.",
   ofRestore: "Restore and update",
   ofDeleted: "This event was deleted on the site on {n}.",

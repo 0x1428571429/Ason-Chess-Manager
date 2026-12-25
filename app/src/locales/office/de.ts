@@ -34,7 +34,6 @@ export const de: Record<Key, string> = {
   ofTeam: "Die AsonChess-App zeigt noch keine Mannschaftsturniere. Nutzen Sie den Saalbildschirm oder chess-results.",
   ofTimeout: "Zeitüberschreitung. Erneut versuchen; die Nummer bleibt.",
   ofNotAllowed: "Dieses Konto darf das Turnier nicht veröffentlichen.",
-  ofOlder: "Der Dienst hat bereits neuere Daten.",
   ofInBin: "Das Turnier liegt auf der Website im Papierkorb.",
   ofRestore: "Wiederherstellen und aktualisieren",
   ofDeleted: "Das Turnier wurde am {n} auf der Website gelöscht.",

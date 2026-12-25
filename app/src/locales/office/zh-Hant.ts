@@ -34,7 +34,6 @@ export const zhHant: Record<Key, string> = {
   ofTeam: "AsonChess App 暫不支援團體賽顯示，可用場館大螢幕或上傳 chess-results",
   ofTimeout: "發佈逾時，重試仍用同一發佈編號。",
   ofNotAllowed: "你沒有這場賽事的發佈權限。",
-  ofOlder: "發佈服務上的資料比這裡新。",
   ofInBin: "這個賽事在網站上的資源回收筒裡。",
   ofRestore: "復原並更新",
   ofDeleted: "這個賽事在網站上已於 {n} 被刪除。",
