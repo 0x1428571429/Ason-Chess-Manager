@@ -4,6 +4,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
+pub use deviation::Deviation;
 use serde::{Deserialize, Serialize};
 
 use crate::{Board, ByeType, Round};
@@ -12,6 +13,7 @@ mod comments;
 mod desk_pairing;
 mod marks;
 mod ops;
+mod deviation;
 mod review;
 
 /// Same-club avoidance stops after this many rounds unless told otherwise.

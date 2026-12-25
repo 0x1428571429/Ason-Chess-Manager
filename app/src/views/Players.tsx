@@ -2,6 +2,7 @@ import { useDeferredValue, useRef, useState, type KeyboardEvent } from 'react';
 import { Cell } from '../components/Cell';
 import { move, numberOf, typed, type At, type Field } from '../lib/edit';
 import { arrange, type SortKey } from '../lib/arrange';
+import { PasteList } from './extras/PasteList';
 import { invoke, type Player, type Tournament } from '../lib/api';
 import { LockIcon } from '../components/icons';
 import { canNumber, LateEntry, MoveNumber, numbering, numbersLocked, SortNumbers } from './Numbers';
@@ -190,6 +191,7 @@ export function Players({ t, index, tournament, run, exportFile, fail, onAbsence
           <textarea rows={4} value={text} placeholder={t('pasteHint')} onChange={(e) => setText(e.target.value)} />
           <div className="actions">
             <Btn onClick={() => setOrganizing('import')}>{t('importOpen')}</Btn>
+            <PasteList t={t} entered={tournament.players.map((p) => p.name)} onAdd={async (text) => !!(await run('add_players', { index, text }))} />
             <Btn variant="primary" onClick={() => void add(text)}>{t('add')}</Btn>
           </div>
         </div>

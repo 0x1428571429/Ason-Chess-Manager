@@ -3,12 +3,16 @@
 
 pub mod chess_results;
 mod client;
+mod client_notify;
+pub mod notify;
+
 pub mod push;
 pub mod service;
 pub mod snapshot;
 pub mod title;
 
 pub use client::{Call, Client, Site};
+pub use client_notify::Ask;
 
 use std::sync::Mutex;
 

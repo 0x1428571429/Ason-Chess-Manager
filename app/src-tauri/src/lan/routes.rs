@@ -8,6 +8,7 @@ use std::{
     time::{SystemTime, UNIX_EPOCH},
 };
 
+use super::members::{Asked, Join};
 use op_core::{
     phone::{Incoming, Side, Source, Submitted},
     GameResult, Tournament,
@@ -61,17 +62,17 @@ pub fn now() -> u64 {
 }
 
 /// 128 bits from the system.
-fn token() -> Result<String, String> {
+pub(super) fn token() -> Result<String, String> {
     let mut bytes = [0u8; 16];
     getrandom::fill(&mut bytes).map_err(|e| e.to_string())?;
     Ok(bytes.iter().map(|b| format!("{b:02x}")).collect())
 }
 
-fn ok(value: Value) -> Reply {
+pub(super) fn ok(value: Value) -> Reply {
     ("200 OK", "application/json", value.to_string())
 }
 
-fn no(status: &'static str, why: &str) -> Reply {
+pub(super) fn no(status: &'static str, why: &str) -> Reply {
     (status, "application/json", json!({ "error": why }).to_string())
 }
 
@@ -118,6 +119,10 @@ struct Entry {
 }
 
 impl Desk {
+    pub(super) fn book(&self) -> &dyn Book {
+        self.book.as_ref()
+    }
+
     pub fn new(book: Box<dyn Book>) -> Self {
         Desk { book, tables: Mutex::default(), devices: Mutex::default(), failures: Mutex::default() }
     }
@@ -163,6 +168,8 @@ impl Desk {
             "/phone/report" => with(body, |said: Said| self.report(said)),
             "/phone/deputy" => with(body, |who: SignIn| self.deputy(&who.code, peer)),
             "/phone/deputy/report" => with(body, |batch: Batch| self.batch(batch, peer)),
+            "/team/join" => with(body, |join: Join| self.join(&join.invite, peer)),
+            "/team/apply" => with(body, |asked: Asked| self.apply(&asked.key, asked.request, peer)),
             "/phone/test" => {
                 if let Ok(mut devices) = self.devices.lock() {
                     if devices.len() < DEVICES {
@@ -225,6 +232,17 @@ impl Desk {
             Ok(taken) => ok(json!({ "taken": taken })),
             Err(why) => no("409 Conflict", why),
         }
+    }
+
+    /// Whether this address has guessed wrongly too often this minute.
+    pub(super) fn guessing(&self, peer: IpAddr, wrong: bool) -> bool {
+        let minute = now() / 60_000;
+        let Ok(mut failures) = self.failures.lock() else { return true };
+        failures.retain(|_, (when, _)| *when == minute);
+        if wrong && failures.len() < DEVICES {
+            failures.entry(peer).or_insert((minute, 0)).1 += 1;
+        }
+        failures.get(&peer).is_some_and(|(_, count)| *count >= GUESSES)
     }
 
     /// Who the code belongs to; wrong guesses are counted for each phone and

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { Tournament } from '../../lib/api';
 import type { Key, Translate } from '../../lib/i18n';
+import { Deviations } from '../extras/Deviations';
 import { postReport, saveText, signed, type Norm, type PostReport } from '../../lib/office';
 import { Btn } from '../../components/ui';
 import { arbiterNorms, earned, escape, it1, it3, page } from './forms';
@@ -54,6 +55,7 @@ export function Reports({ t, index, tournament, exportFile, onSettings, onClose,
     <div className="ask wide">
       <div role="dialog" aria-modal="true" aria-label={t('rpTitle')} onKeyDown={(e) => { if (e.key === 'Escape') onClose(); }}>
         <h2>{t('rpTitle')}</h2>
+        <Deviations {...{ t, index }} rounds={tournament.rounds.length} />
         {!report ? <p>{t('updating')}</p> : (
           <>
             {report.unrecorded > 0 && <p role="alert">{t('rpUnrecorded', report.unrecorded)}</p>}

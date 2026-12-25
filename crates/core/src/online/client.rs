@@ -6,6 +6,8 @@ use std::collections::{BTreeMap, VecDeque};
 use serde::Deserialize;
 use serde_json::{json, Value};
 
+use super::client_notify::Ask;
+use super::notify::Notifier;
 use super::service::{Listed, Meta, Refusal, Service, State};
 use super::snapshot::Snapshot;
 use super::title::{dated, normalise};
@@ -39,6 +41,8 @@ pub enum Call {
     Offer { account: String, to: String },
     Accept { account: String, number: String },
     Grant { account: String, to: String },
+    /// Subscriptions, announcements and the send log (S30).
+    Notify { ask: Ask },
     /// What the app is given for a number.
     View { number: String },
     /// The group's list of events.
@@ -78,6 +82,7 @@ pub struct Client {
     /// What waits for the network, oldest first, by internal id.
     queue: BTreeMap<String, VecDeque<Snapshot>>,
     uploads: Vec<Uploaded>,
+    pub notifier: Notifier,
 }
 
 /// The first year of the event, or of now.
@@ -170,6 +175,8 @@ impl Client {
                 }
                 Value::Null
             }
+            // The switches are the event's own; they show with no service too.
+            Call::Notify { ask } => self.notify(t, ask),
             other => {
                 if self.service.is_none() {
                     return json!({ "refused": "noService" });
@@ -179,7 +186,7 @@ impl Client {
         }
     }
 
-    fn service(&mut self) -> &mut Service {
+    pub(super) fn service(&mut self) -> &mut Service {
         self.service.get_or_insert_with(Service::default)
     }
 
@@ -250,7 +257,7 @@ impl Client {
                 };
                 done.map_or_else(|r| refused(&r), |number| json!({ "number": number }))
             }
-            Call::Connect | Call::Reset | Call::Network { .. } | Call::Set { .. } | Call::Event { .. } | Call::Export { .. } | Call::ChessResults { .. } => Value::Null,
+            Call::Connect | Call::Reset | Call::Network { .. } | Call::Set { .. } | Call::Event { .. } | Call::Export { .. } | Call::ChessResults { .. } | Call::Notify { .. } => Value::Null,
         }
     }
 
@@ -284,6 +291,9 @@ impl Client {
         }
         // A generated event is for trying the program out (S19); a round with
         // someone left out or seated twice is put right first.
+        if t.office.sample {
+            return json!({ "refused": "sampleEvent" });
+        }
         if t.test || !t.seats_in_order() {
             return json!({ "refused": if t.test { "testEvent" } else { "seatsBroken" } });
         }
@@ -310,6 +320,7 @@ impl Client {
         if waiting.back().is_none_or(|last| last.digest() != now.digest()) {
             waiting.push_back(now);
         }
+        let before = self.service().events.get(&n).and_then(|e| e.snapshot.clone());
         let mut sent = 0;
         while let Some(mut snapshot) = waiting.pop_front() {
             if self.timeouts > 0 {
@@ -327,7 +338,12 @@ impl Client {
             }
             sent += 1;
         }
+        self.published(t, &n, before.as_ref(), at);
         json!({ "ok": true, "number": n, "sent": sent })
+    }
+
+    pub(super) fn number_here(t: &Tournament) -> &str {
+        number(t)
     }
 
     fn status(&mut self, t: &Tournament) -> Value {
@@ -366,6 +382,9 @@ impl Client {
     }
 
     fn export(&mut self, t: &mut Tournament, account: &str, at: u64) -> Value {
+        if t.office.sample {
+            return json!({ "refused": "sampleEvent" });
+        }
         let has = t.office.chess_results_for == t.id && !t.office.chess_results.is_empty();
         if !has {
             let title = normalise(&t.name);

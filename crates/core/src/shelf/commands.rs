@@ -25,6 +25,8 @@ pub enum Call {
     Compare { index: usize, bytes: Vec<u8> },
     /// Who the steps to come are noted as.
     Operator { who: String, device: String },
+    /// The operation log of an event (S31).
+    Log { index: usize },
     // Changing.
     Undo,
     Redo,
@@ -77,6 +79,10 @@ impl Shelf {
     pub fn run(&mut self, call: Call, all: &mut Vec<Tournament>) -> Result<Value, Error> {
         use Call::*;
         match call {
+            Log { index } => {
+                let t = get(all, index)?;
+                return Ok(json!(self.operations(key(t))));
+            }
             History { index } => {
                 let t = get(all, index)?;
                 let groups: Vec<Value> = self

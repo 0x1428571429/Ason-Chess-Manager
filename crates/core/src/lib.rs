@@ -21,6 +21,7 @@ pub mod office;
 pub mod online;
 mod pairing;
 pub mod phone;
+pub mod sample;
 pub mod screen;
 mod results;
 mod robin;

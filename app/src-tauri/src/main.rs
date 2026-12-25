@@ -1,6 +1,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod checker;
+mod crew;
 mod download;
 mod files;
 mod lan;
@@ -71,6 +72,15 @@ fn create(store: State<Store>, name: String, system: System, rounds: u32) -> Rep
             return Err(Error::EmptyName);
         }
         all.push(Tournament::new(&name, system, rounds));
+        Ok(())
+    })
+}
+
+/// Makes one of the built-in examples anew (S32).
+#[tauri::command(async)]
+fn sample(store: State<Store>, kind: op_core::sample::Example, chinese: bool) -> Reply {
+    store.change(|all| {
+        all.push(Tournament::example(kind, chinese)?);
         Ok(())
     })
 }
@@ -442,6 +452,10 @@ fn main() {
             lan::lan_check,
             lan::table_cards,
             lan::set_phone,
+            sample,
+            crew::crew_state,
+            crew::crew_manage,
+            crew::deviations,
             lan::phone_queue,
             lan::phone_act
         ])

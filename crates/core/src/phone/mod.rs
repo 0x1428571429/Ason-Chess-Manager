@@ -10,6 +10,7 @@ use crate::{Error, GameResult, Tournament};
 mod intake;
 pub mod network;
 mod queue;
+pub mod crew;
 pub use intake::{DeputyBoard, DeputyView, Incoming, Submitted, PLAYER_RESULTS};
 pub use queue::{Action, Kind, Row};
 
@@ -90,6 +91,8 @@ pub struct Phone {
     pub reports: Vec<Report>,
     /// When the computer's own results were entered, by "round.board".
     pub entered: BTreeMap<String, u64>,
+    /// The people working with the chief arbiter (S31).
+    pub crew: crew::Crew,
     #[serde(skip)]
     fresh: Vec<(u32, u32)>,
 }

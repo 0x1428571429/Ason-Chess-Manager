@@ -41,6 +41,8 @@ import { Banners } from './views/shelf/Banners';
 import { TournamentList } from './views/shelf/Sidebar';
 import { useShelf } from './views/shelf/useShelf';
 import { useSwitch } from './views/shelf/useSwitch';
+import { Onboarding } from './views/extras/Onboarding';
+import { SettingsExtras } from './views/extras/SettingsExtras';
 import { OfficeButtons } from './views/office/Office'; import { ToolsMenu } from './views/checker/Tools';
 import { change } from './lib/shelf';
 import { firstLive, publishing, recentEvents } from './lib/shelfState';
@@ -370,7 +372,8 @@ export function App() {
               )}
             </>
           )}
-          <ToolsMenu {...{ t, index }} tournament={shown} onData={setAll} onOpened={opened} /></header>
+          <ToolsMenu {...{ t, language, index }} tournament={shown} onData={setAll} onOpened={opened} /></header>
+        <Onboarding {...{ t, language, tab }} tournament={shown} printing={!!center || printMenu} onLanguage={() => setLanguage(initialLanguage())} onOpened={opened} fail={setError} />
         <Banners t={t} index={index} tournament={shown} status={shelf.status} said={shelf.said} redoKey={keyOf(loadBindings(), 'redo')}
           onRedo={() => void step('redo')} onData={setAll} onSettings={() => setConfiguring(true)} fail={setError} />
         <div className="content"><div className="page" key={epoch}>
@@ -417,7 +420,7 @@ export function App() {
                 if (tab === 'pairings') return <Rounds key={`${index}-${tournament.rounds.length}-${byHand}`} byHand={byHand > 0} {...props} onPair={ask} onForbid={() => setTab('settings')} onCheckIn={() => setTab('players')} onAbsences={() => setAbsent({})} onEnter={(round) => enterResults({ round, missing: false })} onPrint={openCenter} />;
                 if (tab === 'standings') return <Standings key={index} {...props} language={language} onSettings={() => setTab('settings')} onPrint={openCenter} onCsv={csv} view={ranking} onView={setRanking} onCard={openCard} onGame={(round, board) => enterResults({ round: round - 1, missing: false, board })} />;
                 if (tab === 'invite') return <Invite key={index} {...props} {...{ language }} />;
-                if (tab === 'settings') return <><Settings key={`${index}-${tournament.name}`} {...props} onDelete={() => void remove()} onImport={openFile} onKeepTemplate={() => setOrganizing('saveTemplate')} /><PhoneSettings key={`phone-${index}`} {...props} /></>;
+                if (tab === 'settings') return <><Settings key={`${index}-${tournament.name}`} {...props} onDelete={() => void remove()} onImport={openFile} onKeepTemplate={() => setOrganizing('saveTemplate')} /><PhoneSettings key={`phone-${index}`} {...props} /><SettingsExtras key={`extras-${index}`} {...props} language={language} onData={setAll} /></>;
                 return <ScreenSettings {...props} {...{ registering, setRegistering }} />;
               })()}
             </>

@@ -301,3 +301,41 @@ fn lan_codes_are_random_and_guessing_is_throttled() {
     assert_eq!(hall.desk.answer("/phone/deputy", body.as_bytes(), other).0, "200 OK");
 }
 
+
+fn member(hall: &Hall, role: op_core::phone::crew::Role, to: u32) -> String {
+    use op_core::phone::crew::Manage;
+    let invite = format!("invite-{to:0>16}");
+    let mut kept = hall.book.0.lock().unwrap();
+    kept.0.crew_manage(Manage::Switch { on: true }).unwrap();
+    let from = u32::from(to > 0);
+    kept.0.crew_manage(Manage::Invite { name: "Helper".into(), role, from, to, token: invite.clone(), now: super::routes::now() }).unwrap();
+    drop(kept);
+    let (status, joined) = hall.post("/team/join", json!({ "invite": invite }));
+    assert_eq!(status, 200, "{joined}");
+    joined["key"].as_str().unwrap().to_owned()
+}
+
+#[test]
+fn s31_b01_the_server_refuses_what_the_role_does_not_allow() {
+    use op_core::phone::crew::Role;
+    let hall = Hall::open(|_| ());
+    let key = member(&hall, Role::Deputy, 3);
+    let ask = |request: Value| hall.post("/team/apply", json!({ "key": key, "request": request }));
+    assert_eq!(ask(json!({ "do": "pair" })), (403, json!({ "error": "chiefOnly" })));
+    assert_eq!(ask(json!({ "do": "publish" })).0, 403);
+    assert_eq!(ask(json!({ "do": "result", "round": 1, "board": 3, "result": "draw" })), (200, json!({ "answer": "ok" })));
+    assert_eq!(ask(json!({ "do": "result", "round": 1, "board": 4, "result": "draw" })), (403, json!({ "error": "notYourBoard" })));
+    assert_eq!((hall.result(2), hall.result(3)), (Some(GameResult::Draw), None));
+    let view = ask(json!({ "do": "look" })).1;
+    assert_eq!(view["boards"][2]["result"], "draw");
+}
+
+#[test]
+fn s31_t07_t08_no_way_in_without_an_invitation() {
+    use op_core::phone::crew::{Manage, Role};
+    let hall = Hall::open(|_| ());
+    assert_eq!(hall.post("/team/join", json!({ "invite": "invite-0000000000000000" })).0, 403);
+    let key = member(&hall, Role::Viewer, 0);
+    hall.book.0.lock().unwrap().0.crew_manage(Manage::Switch { on: false }).unwrap();
+    assert_eq!(hall.post("/team/apply", json!({ "key": key, "request": { "do": "look" } })), (403, json!({ "error": "collabOff" })));
+}

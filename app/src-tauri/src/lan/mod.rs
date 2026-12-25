@@ -13,6 +13,7 @@ use tauri::{Manager, State};
 
 use crate::{qr, share, Reply, Store};
 
+mod members;
 mod routes;
 pub use routes::{limit, Book, Desk, Reply as PhoneReply, SCREEN_PAGE};
 #[cfg(test)]

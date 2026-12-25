@@ -29,7 +29,7 @@ pub(super) fn closed(deadline: &str, now: &str) -> bool {
 }
 
 /// Under 18 on `day`. A year alone counts as the youngest it could mean.
-pub(super) fn minor(birth: &str, day: &str) -> bool {
+pub(crate) fn minor(birth: &str, day: &str) -> bool {
     let year = |s: &str| s.get(..4).and_then(|y| y.parse::<i32>().ok());
     let (Some(born), Some(now)) = (year(birth), year(day)) else { return false };
     let age = now - born;

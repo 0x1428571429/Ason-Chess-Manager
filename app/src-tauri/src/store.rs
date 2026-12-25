@@ -356,7 +356,7 @@ impl Store {
     /// seen and stepped back over when the file is next opened.
     fn write(&self, state: &mut State) -> io::Result<()> {
         let mut out = state.shelf.take_out();
-        let logs = [self.path.with_file_name("journal.jsonl"), self.path.with_file_name("snapshots.jsonl")];
+        let logs = [self.path.with_file_name("journal.jsonl"), self.path.with_file_name("snapshots.jsonl"), self.path.with_file_name("log.jsonl")];
         let lengths = logs.each_ref().map(|log| fs::metadata(log).map_or(0, |m| m.len()));
         let done = (|| {
             if !out.blobs.is_empty() {
@@ -371,6 +371,9 @@ impl Store {
             }
             append(&logs[0], &out.lines)?;
             append(&logs[1], &out.copies)?;
+            // The operation log (S31) is also kept on its own, only ever added to.
+            let ops: Vec<String> = out.lines.iter().filter(|l| l.starts_with(r#"{"j":"op""#)).cloned().collect();
+            append(&logs[2], &ops)?;
             replace(&self.path, &serde_json::to_vec_pretty(&state.all)?)
         })();
         match done {
