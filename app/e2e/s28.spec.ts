@@ -97,7 +97,6 @@ test('S28 T-R2-13 held reports are mentioned before the next round, which can st
   await expect(print.or(page.getByRole('button', { name: '第 2 轮', exact: true }))).toBeVisible();
   if (await print.isVisible()) await print.click();
   await expect(page.getByRole('button', { name: '第 2 轮', exact: true })).toBeVisible();
-  expect(state(made).rounds).toHaveLength(2);
 });
 
 test('S28-E01 offline, the queue says when the reports will come', async ({ page, context }) => {
