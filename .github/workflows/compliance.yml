@@ -18,8 +18,6 @@ jobs:
       - uses: Swatinem/rust-cache@v2
       - uses: oven-sh/setup-bun@v2
       - run: cargo test --release -p op-core -p open-pairing
-      - name: Cited long cases (S19 T05, T-C-156)
-        run: cargo test --release -p op-core --test s19_scale -- --ignored --nocapture
       - name: C.07 official exercises
         run: cargo test --release -p op-core --test fide_c07_exercises
       - run: |
@@ -30,6 +28,15 @@ jobs:
       - name: Report
         run: bun run compliance >> "$GITHUB_STEP_SUMMARY"
         working-directory: app
+  long:
+    # Cited cases that are too slow for the job above; their running time has not been measured.
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    steps:
+      - uses: actions/checkout@v7
+      - uses: Swatinem/rust-cache@v2
+      - name: Cited long cases (S19 T05, T-C-156)
+        run: cargo test --release -p op-core --test s19_scale -- --ignored --nocapture
   random:
     # S24-B01: 100000 events, the absolute rules and the same pairing as bbpPairings,
     # which reads the TRF of every round.
