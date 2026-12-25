@@ -285,3 +285,9 @@ fn s30_t05_a_failed_message_is_listed_and_can_be_sent_again() {
     assert_eq!(ask(&mut c, &mut t, Ask::Retry { id: 1, now: NOW + 2 * MIN })["ok"], true);
     assert_eq!(ask(&mut c, &mut t, Ask::State {})["failed"], 0);
 }
+
+/// Said by the same run as N03: only a confirmed result is sent.
+#[test]
+fn s30_t02_a_result_goes_out_only_once_confirmed() {
+    s30_n03_t02_a_confirmed_result_is_told_and_nothing_before();
+}

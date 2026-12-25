@@ -316,7 +316,7 @@ fn member(hall: &Hall, role: op_core::phone::crew::Role, to: u32) -> String {
 }
 
 #[test]
-fn s31_t03_b01_the_server_refuses_what_the_role_does_not_allow() {
+fn s31_b01_the_server_refuses_what_the_role_does_not_allow() {
     use op_core::phone::crew::Role;
     let hall = Hall::open(|_| ());
     let key = member(&hall, Role::Deputy, 3);

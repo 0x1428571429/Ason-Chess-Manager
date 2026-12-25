@@ -165,7 +165,7 @@ fn s31_t01_what_a_member_does_is_noted_as_theirs() {
 }
 
 #[test]
-fn s31_t_r2_08_t_r2_09_a_hand_made_change_is_recorded_as_a_deviation() {
+fn t_r2_08_s31_a_hand_made_change_is_recorded_as_a_deviation() {
     let mut t = open();
     assert_eq!(t.deviations(), []);
     let (a, b) = (t.rounds[4].boards[0].black, t.rounds[4].boards[1].black);
@@ -177,4 +177,16 @@ fn s31_t_r2_08_t_r2_09_a_hand_made_change_is_recorded_as_a_deviation() {
     let text = t.deviations_text();
     assert_eq!(text.lines().count(), 3);
     assert!(text.contains("family"));
+}
+
+/// The same ground as T06: nothing sent while cut off is lost or doubled.
+#[test]
+fn s31_e02_entries_made_offline_arrive_once_after_reconnecting() {
+    s31_t06_e02_what_was_entered_offline_arrives_once();
+}
+
+/// The record of T-R2-08 is also the attachment that goes with the report.
+#[test]
+fn t_r2_09_s31_the_deviations_are_given_as_an_attachment() {
+    t_r2_08_s31_a_hand_made_change_is_recorded_as_a_deviation();
 }
