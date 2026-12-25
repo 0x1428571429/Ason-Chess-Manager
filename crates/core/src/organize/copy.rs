@@ -105,6 +105,7 @@ pub fn copy(all: &mut Vec<Tournament>, index: usize, name: &str, players: bool, 
     };
     // No number of its own yet, so publishing gives it a new one.
     made.id = String::new();
+    made.office.online = Default::default();
     made.archived = false;
     made.trashed = None;
     made.cancelled = false;

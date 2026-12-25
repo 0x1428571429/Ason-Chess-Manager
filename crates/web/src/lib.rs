@@ -94,6 +94,7 @@ enum Call {
     Checks { index: usize, known: Known },
     /// S34: what the data checks find, and their one-click corrections.
     Quality { index: usize, today: String, account: String },
+    QualityHub { index: usize, today: String, account: String },
     QualityDraft { players: Vec<op_core::Player>, text: String },
     QualityAct { index: usize, act: op_core::office::quality::Act },
     QualitySections { index: usize, names: Vec<String> },
@@ -348,6 +349,7 @@ fn run(call: Call, all: &mut Vec<Tournament>) -> Result<Value, Error> {
         }
         Call::Checks { index, known } => return Ok(json!(at(all, index)?.checks(&known))),
         Call::Quality { index, today, account } => return Ok(json!(op_core::office::quality::findings(all, index, &today, &account, ratings::lists()?.as_ref()))),
+        Call::QualityHub { index, today, account } => return Ok(json!(op_core::office::quality::hub(all, index, &today, &account, ratings::lists()?.as_ref()))),
         Call::QualityDraft { players, text } => return Ok(json!(op_core::office::quality::draft(players, &text))),
         Call::QualityAct { index, act } => at(all, index)?.quality_act(&act)?,
         Call::QualitySections { index, names } => op_core::office::quality::fill_sections(all, index, &names),

@@ -404,6 +404,7 @@ fn main() {
             rounds::checks,
             quality::quality,
             quality::quality_draft,
+            quality::quality_hub,
             quality::quality_act,
             quality::quality_sections,
             explain,

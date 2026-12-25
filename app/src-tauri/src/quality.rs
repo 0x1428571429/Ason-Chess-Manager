@@ -15,6 +15,12 @@ pub fn quality(app: AppHandle, lists: State<Lists>, store: State<Store>, index: 
 }
 
 #[tauri::command(async)]
+pub fn quality_hub(app: AppHandle, lists: State<Lists>, store: State<Store>, index: usize, today: String, account: String) -> Result<quality::Hub, String> {
+    let all = store.all()?;
+    lists.with(&app, |library| quality::hub(&all, index, &today, &account, Some(library))).or_else(|_| Ok(quality::hub(&all, index, &today, &account, None)))
+}
+
+#[tauri::command(async)]
 pub fn quality_draft(players: Vec<Player>, text: String) -> Vec<Finding> {
     quality::draft(players, &text)
 }

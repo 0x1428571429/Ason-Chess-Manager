@@ -18,8 +18,8 @@ export interface Merging { players: number; duplicates: { event: number; eventNa
 export type ImportField = 'name' | 'latinName' | 'localName' | 'grade' | 'level' | 'rating' | 'nationalRating' | 'fideId' | 'nationalId' | 'birth' | 'sex' | 'club'
   | 'federation' | 'title' | 'contact' | 'type' | 'group' | 'uid';
 export type ImportChoice = 'skip' | 'update' | 'takeNew' | 'add';
-export interface ImportOptions { mapping?: (ImportField | null)[]; fill: boolean; year: number; choices: Record<number, ImportChoice> }
-export type ProblemCode = 'emptyName' | 'badRating' | 'badBirth' | 'badFideId' | 'otherPerson' | 'repeated' | 'nameKept';
+export interface ImportOptions { mapping?: (ImportField | null)[]; fill: boolean; year: number; dayFirst?: boolean; choices: Record<number, ImportChoice> }
+export type ProblemCode = 'emptyName' | 'badRating' | 'badBirth' | 'ambiguousBirth' | 'badFideId' | 'otherPerson' | 'repeated' | 'nameKept';
 export interface ImportLine {
   row: number; name: string; status: 'new' | 'match' | 'confirm' | 'error'; number: number | null; oldName: string; uid: string;
   problems: { column: ImportField | null; code: ProblemCode }[]; taken: boolean;

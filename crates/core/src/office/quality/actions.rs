@@ -2,7 +2,9 @@
 
 use serde::Deserialize;
 
-use super::text;
+use super::encoding::{redecode, visible};
+use super::fields::{mark, pair, title_code};
+use super::{text, Level};
 use crate::signup::{Origin, Signup};
 use crate::{Error, Tournament};
 
@@ -38,6 +40,23 @@ pub enum Act {
     Waiting { text: String },
     /// Latin letters for a Chinese name (P37).
     Pinyin { numbers: Vec<u32> },
+    Restore { keys: Vec<String> },
+    ResetIgnored,
+    /// A finding held to be more serious; no level puts it back.
+    Raise { id: String, level: Option<Level> },
+    Kind { kind: String },
+    Pairs { on: bool },
+    GroupNote { code: String, text: String },
+    /// Text read in the wrong code page, everywhere it shows (P44).
+    Redecode,
+    /// "(ZJ)" goes from the name to the field of its own (P48).
+    Mark { number: u32 },
+    ClubToTitle { numbers: Vec<u32> },
+    ClearRatings { numbers: Vec<u32> },
+    /// Codes that are no federation go to the region column (Q45).
+    Region { numbers: Vec<u32>, federation: String },
+    /// "Wang + Li" becomes two players without ratings (Q46).
+    Split { number: u32 },
 }
 
 impl Tournament {
@@ -45,9 +64,15 @@ impl Tournament {
         match act {
             Act::Tidy => {
                 for p in &mut self.players {
+                    for value in [&mut p.name, &mut p.local_name, &mut p.latin_name, &mut p.club, &mut p.title] {
+                        if value.chars().any(super::encoding::invisible) {
+                            *value = visible(value);
+                        }
+                    }
                     p.name = text::tidy_name(&p.name);
                     p.federation = text::federation(&p.federation);
                 }
+                self.name = visible(&self.name);
             }
             Act::Ignore { keys } => self.office.quality.ignored.extend(keys.iter().cloned()),
             Act::Finished => self.office.quality.finished = true,
@@ -126,6 +151,74 @@ impl Tournament {
                     if let Some(latin) = crate::latin_name(&p.name).filter(|_| p.latin_name.is_empty()) {
                         p.latin_name = latin;
                     }
+                }
+            }
+            Act::Restore { keys } => keys.iter().for_each(|k| {
+                self.office.quality.ignored.remove(k);
+            }),
+            Act::ResetIgnored => self.office.quality.ignored.clear(),
+            Act::Raise { id, level } => {
+                match level {
+                    Some(level) => self.office.quality.raised.insert(id.clone(), *level),
+                    None => self.office.quality.raised.remove(id),
+                };
+            }
+            Act::Kind { kind } => self.office.quality.kind = kind.clone(),
+            Act::Pairs { on } => self.office.quality.pairs = *on,
+            Act::GroupNote { code, text } => {
+                self.office.quality.group_notes.insert(code.clone(), text.trim().to_owned());
+            }
+            Act::Redecode => {
+                let fix = |value: &mut String| {
+                    if let Some((read, _)) = redecode(value) {
+                        *value = read;
+                    }
+                };
+                for value in [&mut self.name, &mut self.info.organizer, &mut self.info.arbiter, &mut self.office.quality.notice] {
+                    fix(value);
+                }
+                for p in &mut self.players {
+                    for value in [&mut p.name, &mut p.local_name, &mut p.latin_name, &mut p.club] {
+                        fix(value);
+                    }
+                }
+            }
+            Act::Mark { number } => {
+                let p = self.player_mut(*number)?;
+                if let Some((name, mark)) = mark(&p.name) {
+                    (p.name, p.mark) = (name, mark);
+                }
+            }
+            Act::ClubToTitle { numbers } => {
+                for &number in numbers {
+                    let p = self.player_mut(number)?;
+                    if let Some(title) = title_code(&p.club) {
+                        if p.title.is_empty() {
+                            p.title = title.to_owned();
+                        }
+                        p.club.clear();
+                    }
+                }
+            }
+            Act::ClearRatings { numbers } => {
+                for &number in numbers {
+                    self.player_mut(number)?.rating = None;
+                }
+            }
+            Act::Region { numbers, federation } => {
+                for &number in numbers {
+                    let p = self.player_mut(number)?;
+                    p.region = std::mem::replace(&mut p.federation, federation.clone());
+                }
+            }
+            Act::Split { number } => {
+                let p = self.player_mut(*number)?;
+                if let Some((first, second)) = pair(&p.name) {
+                    let mut other = p.clone();
+                    (p.name, p.rating, p.fide_id) = (first, None, None);
+                    (other.name, other.rating, other.fide_id) = (second, None, None);
+                    (other.uid, other.public_id) = Default::default();
+                    self.add_player(other)?;
                 }
             }
             Act::ClearClubs { numbers } => {

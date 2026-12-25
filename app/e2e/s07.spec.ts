@@ -1,4 +1,5 @@
 // Starting numbers, late entries, the lock and checking in (S07).
+import { zh as quality } from '../src/locales/quality/zh';
 import { zh } from '../src/locales/zh';
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import type { Numbering, Tournament } from '../src/lib/api';
@@ -281,7 +282,6 @@ test('T-F8 every field of a player says what it is for', async ({ page }) => {
   await press(player(page, 1), '编辑');
   const help: Record<string, string> = {
     name: '在对阵表和名次表上显示的姓名，例如：张三。',
-    title: '棋衔，例如 GM、IM、FM。学位（Dr.、Prof.）不填在这里。',
     rating: 'FIDE 等级分，用于排起始编号和计算表现分，例如 1850。没有就留空。',
     nationalRating: '本国棋协的等级分。没有 FIDE 等级分时可以代替它排编号。',
     fideId: 'FIDE 给每位棋手的编号，上报成绩时靠它认人，例如 8600000。',
@@ -299,7 +299,11 @@ test('T-F8 every field of a player says what it is for', async ({ page }) => {
     chineseName: zh.helpChineseName,
     level: zh.helpLevel,
     grade: zh.helpGrade,
+    mark: quality.qcMarkHelp,
+    region: quality.qcRegionHelp,
   };
+  // The title is picked from a list (S34 T-Q-16), and says the same about itself.
+  await expect(page.locator('form.editor select[name="title"]')).toHaveAttribute('aria-description', '棋衔，例如 GM、IM、FM。学位（Dr.、Prof.）不填在这里。');
   const inputs = page.locator('form.editor input');
   await expect(inputs).toHaveCount(Object.keys(help).length);
   for (const [field, text] of Object.entries(help)) {

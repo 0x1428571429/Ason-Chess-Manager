@@ -14,7 +14,7 @@ const flag = (value?: boolean | null) => (value === true ? 'yes' : value === fal
 export function ChessResults({ t, index, tournament, send, onData, onClose, fail, onGo, onRatings }: {
   t: Translate; index: number; tournament: Tournament; send: Send;
   onData: (all: Tournament[]) => void; onClose: () => void; fail: (reason: string) => void;
-  onGo: (tab: 'settings' | 'players', players?: number[]) => void; onRatings: () => void;
+  onGo: (tab: 'settings' | 'players' | 'pairings', players?: number[]) => void; onRatings: () => void;
 }) {
   const office = tournament.office ?? {};
   const held = office.chessResultsFor === tournament.id ? office.chessResults ?? '' : '';

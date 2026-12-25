@@ -1,8 +1,9 @@
 //! The same checks, asked for by the screens and by publication.
 
+use serde::Serialize;
+
 use crate::office::quality::{Context, Finding, Level, Peer, PUBLISH};
 use crate::online::snapshot::Snapshot;
-use crate::online::title::normalise;
 use crate::online::{Client, CLIENT};
 use crate::ratings::Library;
 use crate::{Player, Tournament};
@@ -23,8 +24,8 @@ impl Client {
         // Away from the network the others cannot be asked for; what was sent from here is known.
         let others = if offline { Vec::new() } else { numbers.iter().filter(|&n| *n != number).filter_map(|n| Some((n.clone(), at(n)?))).collect() };
         // Under the same title S17 stops it itself, and offers to take the number over.
-        let title = normalise(&t.public_title());
-        let others: Vec<(String, Snapshot)> = others.into_iter().filter(|(_, o)| normalise(&o.info.title) != title).collect();
+        let title = t.public_title().trim().to_owned();
+        let others: Vec<(String, Snapshot)> = others.into_iter().filter(|(_, o)| o.info.title.trim() != title).collect();
         (own, others)
     }
 
@@ -44,6 +45,29 @@ pub fn findings(all: &[Tournament], index: usize, today: &str, account: &str, li
     let peers = all.iter().filter(|t| t.trashed.is_none()).map(|t| Peer { name: t.name.clone(), occasion: t.group.clone(), section: t.office.quality.section.clone() }).collect();
     let (own, others) = CLIENT.lock().unwrap_or_else(std::sync::PoisonError::into_inner).get_or_insert_with(Client::default).seen(t, account);
     t.quality(&Context { today: today.to_owned(), peers, lists, own, others })
+}
+
+/// What the bell lists: what is open, and what was waved through.
+#[derive(Debug, Serialize)]
+pub struct Hub {
+    pub open: Vec<Finding>,
+    pub ignored: Vec<Finding>,
+}
+
+pub fn hub(all: &[Tournament], index: usize, today: &str, account: &str, lists: Option<&Library>) -> Hub {
+    let mut open = findings(all, index, today, account, lists);
+    // One said twice, as advice at entry and as a must at publication, is listed once.
+    let musts: Vec<_> = open.iter().filter(|f| f.level == Level::Must).map(|f| (f.id, f.players.clone())).collect();
+    open.retain(|f| f.level != Level::Should || !musts.contains(&(f.id, f.players.clone())));
+    let Some(t) = all.get(index).filter(|t| !t.office.quality.ignored.is_empty()) else { return Hub { open, ignored: Vec::new() } };
+    let mut copy = all.to_vec();
+    copy[index].office.quality.ignored.clear();
+    let mut ignored = findings(&copy, index, today, account, lists);
+    for f in &mut ignored {
+        f.keys.retain(|k| t.office.quality.ignored.contains(k));
+    }
+    ignored.retain(|f| !f.keys.is_empty());
+    Hub { open, ignored }
 }
 
 /// What may not be saved at all: names that are not players, impossible ratings.

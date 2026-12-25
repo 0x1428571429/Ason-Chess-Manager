@@ -11,7 +11,7 @@ const FIELDS: Record<ImportField, Key> = {
   contact: 'contact', type: 'fieldType', group: 'fieldGroup', uid: 'fieldUid',
 };
 const PROBLEMS: Record<ProblemCode, Key> = {
-  emptyName: 'importNoName', badRating: 'importBadRating', badBirth: 'importBadBirth', badFideId: 'importBadFideId',
+  emptyName: 'importNoName', badRating: 'importBadRating', badBirth: 'importBadBirth', ambiguousBirth: 'importAmbiguousBirth', badFideId: 'importBadFideId',
   otherPerson: 'importOtherPerson', repeated: 'importRepeated', nameKept: 'importNameKept',
 };
 /** The columns chosen last time for a file with these headings. */
@@ -43,7 +43,9 @@ export function Import({ t, index, tournament, onData, onClose }: Props) {
     setOptions({ ...options, mapping: undefined, choices: {} });
     setBytes(Array.from(new Uint8Array(await file.arrayBuffer())));
   };
-  const ready = !!preview && (preview.registration || preview.new + preview.updated > 0);
+  // Dates that read two ways are asked about before anything is taken (S34 T-Q-15).
+  const unsure = !!preview?.lines.some((l) => l.problems.some((p) => p.code === 'ambiguousBirth'));
+  const ready = !!preview && !unsure && (preview.registration || preview.new + preview.updated > 0);
   const run = () => {
     if (!ready) return;
     if (preview.headings.length) localStorage.setItem(kept(preview.headings), JSON.stringify(preview.mapping));
@@ -70,6 +72,15 @@ export function Import({ t, index, tournament, onData, onClose }: Props) {
       </label>
       <label className="check"><input type="checkbox" checked={options.fill} onChange={(e) => setOptions({ ...options, fill: e.target.checked })} />{t('importFill')}</label>
       {error && <p className="error" role="alert">{errorText(t, error)}</p>}
+      {(unsure || options.dayFirst !== undefined) && (
+        <label>{t('importDateOrder')}
+          <select value={options.dayFirst === undefined ? '' : String(options.dayFirst)} onChange={(e) => setOptions({ ...options, dayFirst: e.target.value === '' ? undefined : e.target.value === 'true' })}>
+            <option value="">—</option>
+            <option value="true">{t('importDayFirst')}</option>
+            <option value="false">{t('importMonthFirst')}</option>
+          </select>
+        </label>
+      )}
       {preview && (
         <>
           <div className="scroll">

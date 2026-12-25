@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react';
 import { invoke, type Tournament } from '../../lib/api';
 import type { Translate } from '../../lib/i18n';
-import { account, setAccount, type Answer, type Send, type Status } from '../../lib/office';
+import { account, saveText, setAccount, type Answer, type Send, type Status } from '../../lib/office';
 import { Btn } from '../../components/ui';
 import { Refused } from './Refused';
 import { QualityGate } from '../quality/Gate';
 import { findings, sentence } from '../../lib/quality';
+import { Corrections } from '../quality/Corrections';
 
 const clock = (at: number) => new Date(at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false });
 
@@ -13,7 +14,7 @@ const clock = (at: number) => new Date(at).toLocaleTimeString([], { hour: '2-dig
 export function Publish({ t, index, tournament, status, send, refresh, onData, onClose, onGo, onRatings, fail }: {
   t: Translate; index: number; tournament: Tournament; status?: Status; send: Send; refresh: () => void;
   onData: (all: Tournament[]) => void; onClose: () => void;
-  onGo: (tab: 'settings' | 'players', players?: number[]) => void; onRatings: () => void; fail: (reason: string) => void;
+  onGo: (tab: 'settings' | 'players' | 'pairings', players?: number[]) => void; onRatings: () => void; fail: (reason: string) => void;
 }) {
   const [name, setName] = useState(account);
   const [refusal, setRefusal] = useState<Answer>();
@@ -23,6 +24,8 @@ export function Publish({ t, index, tournament, status, send, refresh, onData, o
   const [qr, setQr] = useState('');
   const [gate, setGate] = useState(false);
   const [behind, setBehind] = useState('');
+  // Why a published result is being changed; it goes out with the correction.
+  const [reason, setReason] = useState('');
   const service = !!status && !status.refused;
   const online = tournament.office?.online;
   const settings = { auto: !!online?.auto, birthYear: !!online?.birthYear, minorInitials: !!online?.minorInitials, bothNames: !!online?.bothNames };
@@ -37,7 +40,7 @@ export function Publish({ t, index, tournament, status, send, refresh, onData, o
     refresh();
     return answer;
   };
-  const publish = () => run({ op: 'publish' });
+  const publish = () => run({ op: 'publish', reason: reason.trim() });
   // Every press of the button goes past the data checks (S34).
   const check = () => { setRefusal(undefined); setGate(true); };
   useEffect(() => {
@@ -57,6 +60,11 @@ export function Publish({ t, index, tournament, status, send, refresh, onData, o
     await publish();
   };
   const published = !!status?.number;
+  const download = async () => {
+    const data = await send({ op: 'data', number: status?.number });
+    if (data.refused) return setRefusal(data);
+    await saveText(`${status?.number}-osm-publish`, 'json', `${JSON.stringify(data, null, 2)}\n`).catch((reason) => fail(String(reason)));
+  };
   const remote = status?.remote;
   return (
     <div className="ask wide">
@@ -87,6 +95,8 @@ export function Publish({ t, index, tournament, status, send, refresh, onData, o
                 : remote ? t('ofSynced', remote.round, remote.seq) : ''}
         </p>
         {behind && <p className="hint">{behind}</p>}
+        {published && !status.upToDate && <label className="typed">{t('qcReason')}<input value={reason} onChange={(e) => setReason(e.target.value)} /></label>}
+        <Corrections t={t} tournament={tournament} />
         {checked && remote && (status.upToDate ? <p>{t('ofLatest', remote.round, clock(remote.sentAt))}</p> : (
           <p className="row">{t('ofBehind', remote.round)}<Btn onClick={check}>{t('ofPublishNow')}</Btn></p>
         ))}
@@ -103,6 +113,7 @@ export function Publish({ t, index, tournament, status, send, refresh, onData, o
         <div className="row">
           {published && status.state === 'live' && <Btn onClick={() => setWithdrawing(true)}>{t('ofWithdraw')}</Btn>}
           {published && <Btn onClick={() => { refresh(); setChecked(true); }}>{t('ofCheck')}</Btn>}
+          {published && status.state === 'live' && <Btn onClick={() => void download()}>{t('qcData')}</Btn>}
           <span className="spacer" />
           <Btn onClick={onClose}>{t('close')}</Btn>
           <Btn variant="primary" autoFocus disabled={!service || busy} onClick={check}>{t(published ? 'ofUpdate' : 'ofPublish')}</Btn>

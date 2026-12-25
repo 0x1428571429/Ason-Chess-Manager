@@ -35,6 +35,9 @@ pub struct Options {
     pub fill: bool,
     /// The year it is, which no birth is after.
     pub year: Option<i32>,
+    /// How "01/02/2014" is read, once said.
+    #[serde(rename = "dayFirst")]
+    pub day_first: Option<bool>,
     /// By row number.
     #[serde(deserialize_with = "super::numbered")]
     pub choices: BTreeMap<u32, Choice>,
@@ -56,6 +59,7 @@ pub enum Code {
     EmptyName,
     BadRating,
     BadBirth,
+    AmbiguousBirth,
     BadFideId,
     /// The rating list has another person under this FIDE ID.
     OtherPerson,
@@ -101,7 +105,7 @@ pub struct Preview {
 }
 
 /// One row as a player, with what is wrong with it.
-fn parse(cells: &[String], mapping: &Mapping, year: i32) -> (Player, Vec<Problem>) {
+fn parse(cells: &[String], mapping: &Mapping, year: i32, day_first: Option<bool>) -> (Player, Vec<Problem>) {
     let mut player = Player::default();
     let mut problems = Vec::new();
     let mut contacts = Vec::new();
@@ -137,9 +141,10 @@ fn parse(cells: &[String], mapping: &Mapping, year: i32) -> (Player, Vec<Problem
                 Ok(id) => player.fide_id = Some(id).filter(|&id| id > 0),
                 Err(_) => wrong(Code::BadFideId),
             },
-            Field::Birth => match columns::birth(value, year) {
-                Some(birth) => player.birth = birth,
-                None => wrong(Code::BadBirth),
+            Field::Birth => match columns::birth(value, year, day_first) {
+                Ok(birth) => player.birth = birth,
+                Err(columns::Unread::Bad) => wrong(Code::BadBirth),
+                Err(columns::Unread::Ambiguous) => wrong(Code::AmbiguousBirth),
             },
             Field::NationalId => player.national_id = value.to_owned(),
             Field::Sex => player.sex = value.to_owned(),
@@ -207,7 +212,10 @@ fn lines(t: &Tournament, rows: &[(u32, Vec<String>)], mapping: &Mapping, options
     let mut used = BTreeSet::new();
     let mut fresh: Vec<(u32, Player)> = Vec::new();
     for (row, cells) in rows {
-        let (mut player, mut problems) = parse(cells, mapping, options.year.unwrap_or(2100));
+        let (mut player, mut problems) = parse(cells, mapping, options.year.unwrap_or(2100), options.day_first);
+        if t.discipline == crate::Discipline::default() {
+            crate::office::quality::fields::category_from_title(&mut player);
+        }
         let choice = options.choices.get(row).copied();
         let mut status = Status::New;
         let (mut number, mut old_name) = (None, String::new());

@@ -2,6 +2,7 @@
 import { invoke, type Tournament } from './api';
 import type { Key, Translate } from './i18n';
 import { account } from './office';
+import { dataButtons, dataSentence } from './quality-data';
 
 export interface Finding {
   id: string; level: 'must' | 'should' | 'note'; when: string[];
@@ -14,7 +15,7 @@ export type Exit = 'publish' | 'pairing' | 'export';
 export type Do =
   | { act: Record<string, unknown> }
   | { command: string; args?: Record<string, unknown> }
-  | { go: 'settings' | 'players'; players?: number[] }
+  | { go: 'settings' | 'players' | 'pairings'; players?: number[] }
   | { sections: string[] }
   | { adopt: string }
   | { retitle: true }
@@ -25,6 +26,8 @@ export const today = () => {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 };
 
+export interface Hub { open: Finding[]; ignored: Finding[] }
+export const hub = (index: number) => invoke<Hub>('quality_hub', { index, today: today(), account: account() });
 export const findings = (index: number) => invoke<Finding[]>('quality', { index, today: today(), account: account() });
 
 /** The findings that guard one way out. The TRF file cannot do without Latin letters (P37). */
@@ -77,7 +80,7 @@ export function sentence(t: Translate, f: Finding, tournament: Tournament): stri
     case 'p33': return t(key, p.club);
     case 'p34': return t(key, f.players.length, `${names(t, tournament, f.players)}…`);
     case 'p20': case 'p22': case 'p23': case 'p24': case 'p37': return t(key, first);
-    default: return t(key);
+    default: return dataSentence(t, f) ?? t(key);
   }
 }
 
@@ -125,8 +128,8 @@ export function buttons(t: Translate, f: Finding, tournament: Tournament): { lab
     p35: () => [button('qcGo', players)],
     p37: () => [button('qcPinyin', { act: { do: 'pinyin', numbers: f.players } })],
   };
-  const made = list[f.id]?.() ?? [];
+  const made = list[f.id]?.() ?? dataButtons(t, f, tournament) ?? [];
   // Whatever is only advice can be waved through; P26 has its own word for it.
-  if (f.level === 'should' && f.id !== 'p26' && f.id !== 'p16') made.push(button('qcIgnore', { act: { do: 'ignore', keys: f.keys } }));
+  if (f.level === 'should' && !['p26', 'p16', 'p41', 'q46'].includes(f.id)) made.push(button('qcIgnore', { act: { do: 'ignore', keys: f.keys } }));
   return made;
 }

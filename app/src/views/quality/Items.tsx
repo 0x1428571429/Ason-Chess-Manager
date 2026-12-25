@@ -8,7 +8,7 @@ import { Btn } from '../../components/ui';
 export interface Hands {
   index: number;
   onData: (all: Tournament[]) => void;
-  go: (tab: 'settings' | 'players', players?: number[]) => void;
+  go: (tab: 'settings' | 'players' | 'pairings', players?: number[]) => void;
   ratings: () => void;
   fail: (reason: string) => void;
   adopt?: (number: string) => void;
