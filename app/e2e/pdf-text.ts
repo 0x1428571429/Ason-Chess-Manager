@@ -3,12 +3,12 @@
 // the tests run on. Only what that browser writes is understood.
 import { inflateSync } from 'node:zlib';
 
-function objectsOf(pdf: Buffer) {
+export function objectsOf(pdf: Buffer) {
   const raw = pdf.toString('latin1');
   return new Map(Array.from(raw.matchAll(/(?:^|\n)(\d+) 0 obj\b([\s\S]*?)endobj/g), (m) => [Number(m[1]), m[2]]));
 }
 
-function streamOf(body: string) {
+export function streamOf(body: string) {
   const stream = /stream\r?\n([\s\S]*?)\r?\nendstream/.exec(body)?.[1] ?? '';
   return /FlateDecode/.test(body) ? inflateSync(Buffer.from(stream, 'latin1')).toString('latin1') : stream;
 }

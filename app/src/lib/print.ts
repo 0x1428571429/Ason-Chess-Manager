@@ -4,6 +4,7 @@
  * themselves are made by `op_core::reports`, the same for the desktop app and
  * the web demo.
  */
+import { fontFaces, loadFonts } from './fonts';
 import { invoke, type Tournament } from './api';
 import type { Key, Language, Translate } from './i18n';
 import { nameKey } from './ties';
@@ -339,7 +340,7 @@ export function printPages(html: string, name?: string) {
   document.getElementById('print-style')?.remove();
   const style = document.createElement('style');
   style.id = 'print-style';
-  style.textContent = `#print-host{display:none}@media print{html,body{margin:0!important;padding:0!important;height:auto!important;min-height:0!important;overflow:visible!important;background:#fff!important}`
+  style.textContent = `${fontFaces(document.documentElement.lang)}#print-host{display:none}@media print{html,body{margin:0!important;padding:0!important;height:auto!important;min-height:0!important;overflow:visible!important;background:#fff!important}`
     + `body>:not(#print-host){display:none!important}#print-host{display:block}}${page.getElementById('pages')?.textContent ?? ''}`;
   const host = document.createElement('div');
   host.id = 'print-host';
@@ -360,5 +361,5 @@ export function printPages(html: string, name?: string) {
   };
   window.addEventListener('afterprint', done);
   const images = Array.from(root.querySelectorAll('img'), (image) => image.decode().catch(() => {}));
-  void Promise.all(images).then(() => requestAnimationFrame(() => window.print()));
+  void Promise.all([...images, loadFonts(root)]).then(() => requestAnimationFrame(() => window.print()));
 }

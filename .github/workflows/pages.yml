@@ -21,7 +21,7 @@ jobs:
       - run: |
           cargo build --release -p op-web --target wasm32-unknown-unknown
           cp target/wasm32-unknown-unknown/release/op_web.wasm app/src/demo/
-      - run: bun install --frozen-lockfile
+      - run: bun install --frozen-lockfile && bun run fonts
         working-directory: app
       - run: bun test pages tests
         working-directory: app

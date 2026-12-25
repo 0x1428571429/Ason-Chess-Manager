@@ -21,6 +21,8 @@ pub(super) struct Fit {
     pub caps: Vec<Option<f64>>,
     /// Cells with half the space at their sides.
     pub tight: bool,
+    /// Set in the narrower face: the cross table, and lists too wide without it.
+    pub narrow: bool,
 }
 
 /// What the tighter padding takes off a column, in ems.
@@ -126,25 +128,26 @@ pub(super) fn fit(table: &Table, item: &Item) -> Fit {
         _ => upright,
     };
     if cards(table.list) || table.empty.is_some() {
-        return Fit { sheet, size, blocks: vec![(0..table.columns.len()).collect()], caps: vec![None; table.columns.len()], tight: false };
+        return Fit { sheet, size, blocks: vec![(0..table.columns.len()).collect()], caps: vec![None; table.columns.len()], tight: false, narrow: false };
     }
     let many = columns_of(table.list) as f64;
     let (mut widths, caps) = widths(table, if poster { 12.0 } else { NARROWEST });
     let needed: f64 = widths.iter().sum::<f64>() * many + (many - 1.0) * 2.0;
     let gutter = if layout.binding || layout.duplex { GUTTER } else { 0.0 };
     let room = |sheet: Sheet| sheet.width - 2.0 * layout.margin - gutter;
+    // F4 step 1: the narrower face before anything is made smaller.
+    let narrow = table.list == List::CrossTable || needed * size * MM_PER_PT > room(sheet);
     while needed * size * MM_PER_PT > room(sheet) && size > SMALLEST {
         size = (size - 0.5).max(SMALLEST);
     }
     if !fixed && needed * size * MM_PER_PT > room(sheet) {
         sheet = turned;
     }
-    // There is no narrow face to set it in yet (F4 step 1), so before columns
-    // are dealt out the space beside each cell is halved.
+    // Before columns are dealt out the space beside each cell is halved.
     let tight = needed * size * MM_PER_PT > room(sheet);
     if tight {
         widths.iter_mut().for_each(|width| *width -= TIGHTENED);
     }
     let blocks = if many > 1.0 { vec![(0..table.columns.len()).collect()] } else { deal(table, &widths, room(sheet) / (size * MM_PER_PT)) };
-    Fit { sheet, size, blocks, caps, tight }
+    Fit { sheet, size, blocks, caps, tight, narrow }
 }

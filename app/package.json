@@ -5,8 +5,9 @@
   "type": "module",
   "license": "AGPL-3.0-or-later",
   "scripts": {
-    "dev": "vite",
-    "build": "tsc --noEmit && bun run checks && vite build",
+    "dev": "bun run fonts && vite",
+    "fonts": "bun scripts/fonts.ts",
+    "build": "bun run fonts && tsc --noEmit && bun run checks && vite build",
     "checks": "bun checks/run.ts",
     "checks:prune": "bun checks/run.ts --prune",
     "checks:extract": "bun checks/extract.ts",
