@@ -102,7 +102,7 @@ tr.out { opacity: .45; }
 .jump { margin: 0 20px 8px; max-width: 420px; }
 .jump input { width: 100%; }
 .ask { position: fixed; inset: 0; z-index: 30; display: grid; place-items: center; background: #0006; }
-.ask > div { width: min(420px, 90vw); padding: 20px; background: var(--surface); border-radius: calc(var(--radius) * 1.5); box-shadow: 0 16px 48px #0004; }
+.ask > div { width: min(420px, 90vw); max-height: 92vh; overflow: auto; padding: 20px; background: var(--surface); border-radius: calc(var(--radius) * 1.5); box-shadow: 0 16px 48px #0004; }
 .ask p { white-space: pre-line; }
 .ask h2 { margin: 0 0 8px; font-size: 18px; }
 .ask .column { display: flex; flex-direction: column; gap: 8px; margin-top: 16px; }

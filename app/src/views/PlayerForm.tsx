@@ -29,7 +29,7 @@ export function PlayerForm({ t, number, tournament, onSave, onClose, onAbsences 
       name: text('name'), latinName: text('latinName'), title: text('title'), federation: text('federation'), club: text('club'),
       birth: text('birth'), sex: text('sex'), type: text('type'), group: text('group'), rating: whole('rating'), nationalRating: whole('nationalRating'), fideId: whole('fideId'),
       rankCorrection: whole('rankCorrection'), playoffPoints: whole('playoffPoints'),
-      localName: text('localName'), level: text('level'), grade: text('grade'),
+      localName: text('chineseName'), level: text('level'), grade: text('grade'),
       tags: text('tags').split(/[,，;；]/).map((tag) => tag.trim()).filter(Boolean), fixedBoard: whole('fixedBoard') || null,
     });
   };
@@ -45,7 +45,7 @@ export function PlayerForm({ t, number, tournament, onSave, onClose, onAbsences 
         </label>
       ))}
       <label>{named('latinName', 'helpLatinName')}<input name="latinName" aria-description={t('helpLatinName')} defaultValue={player.latinName ?? ''} /></label>
-      <label>{named('chineseName', 'helpChineseName')}<input name="localName" aria-description={t('helpChineseName')} defaultValue={player.localName ?? ''} /></label>
+      <label>{named('chineseName', 'helpChineseName')}<input name="chineseName" aria-description={t('helpChineseName')} defaultValue={player.localName ?? ''} /></label>
       <label>{named('level', 'helpLevel')}<input name="level" list="levels" aria-description={t('helpLevel')} defaultValue={player.level ?? ''} /></label>
       <datalist id="levels">{(tournament.categories?.levelList ?? []).map((level) => <option key={level} value={level} />)}</datalist>
       <label>{named('schoolGrade', 'helpGrade')}<input name="grade" aria-description={t('helpGrade')} defaultValue={player.grade ?? ''} /></label>

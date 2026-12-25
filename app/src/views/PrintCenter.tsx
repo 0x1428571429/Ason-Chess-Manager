@@ -1,5 +1,5 @@
 import { fontFaces } from '../lib/fonts';
-import { chineseScreen } from '../lib/names';
+import { chineseName, chineseScreen } from '../lib/names';
 import { CategoryPick } from './CategoryPick';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Tournament } from '../lib/api';
@@ -285,7 +285,7 @@ export function PrintCenter({ t, language, index, tournament, ask, onClose, onOu
             </fieldset>
             {!printer && <p className="error" role="status">{t('noPrinter')}</p>}
             {output === 'pdf' && <p className="hint">{t('pdfHint')}</p>}
-            {chineseScreen(tournament, language) && (
+            {chineseScreen(tournament, language) && tournament.players.some(chineseName) && (
               <label>{t('namesPrinted')}
                 <select value={names} onChange={(e) => { const next = e.target.value as Names; setNames(next); keepOptions({ names: next }); }}>
                   <option value="local">{t('namesLocal')}</option>

@@ -4,6 +4,7 @@
  * themselves are made by `op_core::reports`, the same for the desktop app and
  * the web demo.
  */
+import { chineseName } from './names';
 import { fontFaces, loadFonts } from './fonts';
 import { invoke, type Tournament } from './api';
 import type { Key, Language, Translate } from './i18n';
@@ -293,7 +294,8 @@ export async function make(index: number, tournament: Tournament, t: Translate, 
       version: import.meta.env?.VITE_APP_VERSION ?? '',
       rtl: language === 'ar', copies: more.copies ?? 1, maxPages: more.maxPages ?? 0, comments: more.comments ?? options().comments,
       machine: more.machine ?? false, decimal: decimalMark(language),
-      names: more.names ?? options().names ?? (language.startsWith('zh') ? 'local' : 'latin'),
+      // Names are rewritten only where someone has a Chinese one (S33).
+      names: tournament.players.some(chineseName) ? more.names ?? options().names ?? (language.startsWith('zh') ? 'local' : 'latin') : '',
       qr: qrText ? await invoke<string>('qr_code', { text: qrText }) : '',
     },
   });

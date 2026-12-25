@@ -1,4 +1,5 @@
 // Starting numbers, late entries, the lock and checking in (S07).
+import { zh } from '../src/locales/zh';
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import type { Numbering, Tournament } from '../src/lib/api';
 import { event, open, confirmPair } from './event';
@@ -295,6 +296,9 @@ test('T-F8 every field of a player says what it is for', async ({ page }) => {
     playoffPoints: '加赛得分，只在排名依据里选了“加赛”时起作用。',
     type: '如 U14；留空时按出生年自动生成',
     group: '自定的分组，分类条件可以用',
+    chineseName: zh.helpChineseName,
+    level: zh.helpLevel,
+    grade: zh.helpGrade,
   };
   const inputs = page.locator('form.editor input');
   await expect(inputs).toHaveCount(Object.keys(help).length);
