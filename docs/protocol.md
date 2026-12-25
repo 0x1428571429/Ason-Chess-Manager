@@ -11,7 +11,7 @@
 - `info`：可有 `startDate`、`city`、`timeControl`、`organizer`
 - `fields`：只写与默认不同的项。键为 `birth`、`sex`、`federation`、`club`、`fideId`、`rating`、`title`、`contact`；值为 `hidden`、`optional`、`required`。姓名总是要填
 - `questions`：主办方自己的问题，每项有 `label`、`options`（空表示填一行字）、`required`
-- `fee`、`deadline`（`YYYY-MM-DD`）：原样显示；截止日由页面和 App 检查
+- `fee`、`deadline`（`YYYY-MM-DD` 或 `YYYY-MM-DDTHH:MM`）：原样显示；只写日期时当天结束前都可报名；由页面和 App 检查
 - `payLink`：主办方自己的收款链接，只接受 https，最长 300 字符
 - `payNote`：收款说明，例如银行账户
 - `venue`：会场地址，页面据此给出地图按钮
