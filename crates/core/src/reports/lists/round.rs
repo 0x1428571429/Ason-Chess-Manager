@@ -13,6 +13,8 @@ pub(super) fn games(c: &Context, mut table: Table) -> Table {
     table.subtitle = round_title(c);
     let points = c.points_after(c.round - 1);
     let list = table.list;
+    let team = |player: u32| c.t.teams.as_ref().and_then(|e| e.teams.iter().position(|t| t.members.contains(&player)));
+    let mut playing = None;
     for (i, board) in round.boards.iter().enumerate() {
         if !c.shown(board.white) && !c.shown(board.black) {
             continue;
@@ -36,6 +38,12 @@ pub(super) fn games(c: &Context, mut table: Table) -> Table {
                 _ => Cell::text(""),
             }
         }).collect();
+        let sides = (team(board.white), team(board.black));
+        let these = (sides.0.min(sides.1), sides.0.max(sides.1));
+        if sides.0.is_some() && playing != Some(these) {
+            table.blocks.push(table.rows.len());
+            playing = Some(these);
+        }
         table.rows.push(row);
     }
     // Those who sit out are on the wall too.
