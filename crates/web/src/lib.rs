@@ -449,7 +449,7 @@ fn reply(input: &[u8]) -> Value {
     // A check of a result is not something undo takes back.
     // Nor is what a phone sent, nor who may send. A deputy's word that went
     // straight in is kept with it: undo takes the result back through the queue.
-    let unrecorded = matches!(call, Call::Undo {} | Call::Redo {} | Call::VerifyResult { .. } | Call::SetPhone { .. } | Call::CrewManage { .. } | Call::CrewJoin { .. } | Call::CrewApply { .. });
+    let unrecorded = matches!(call, Call::Undo {} | Call::Redo {} | Call::VerifyResult { .. } | Call::SetPhone { .. } | Call::SetChecklist { .. } | Call::CrewManage { .. } | Call::CrewJoin { .. } | Call::CrewApply { .. });
     // Kept only if the change succeeds, as on the desktop.
     let mut next = all.clone();
     let done = run(call, &mut next).and_then(|value| Shelf::guard(&all, &next).map(|()| value));

@@ -47,3 +47,13 @@ test('S32 T-C-19 the Chinese chapters as they are read, with the window’s labe
     phones: '同一局域网内可以用手机记录成绩，其他人也可以凭邀请链接协助办赛。',
   });
 });
+
+test('S32 T-C-18 every window that names its chapter names one there is', async () => {
+  const src = new URL('../src/', import.meta.url).pathname;
+  const named: string[] = [];
+  for (const file of new Bun.Glob('**/*.tsx').scanSync(src)) {
+    for (const [, chapter] of (await Bun.file(src + file).text()).matchAll(/data-help="(\w+)"/g)) named.push(chapter!);
+  }
+  expect(named.length).toBeGreaterThan(0);
+  for (const chapter of named) expect(HELP.en.chapters).toHaveProperty(chapter);
+});

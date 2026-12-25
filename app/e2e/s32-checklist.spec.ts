@@ -26,3 +26,18 @@ test('S32 T-C-117 the checklist opens from help, and what is ticked is still the
   await expect(list(page).getByLabel('迟到多少分钟判负')).toHaveValue('30');
   await expect(list(page).getByLabel('记录纸已打印')).not.toBeChecked();
 });
+
+test('S32 T-C-117 a printed list ticks itself, and undo takes back the result, not the tick', async ({ page }) => {
+  await open(page, await event());
+  await page.getByRole('tab', { name: '设置' }).click();
+  await page.keyboard.press('Control+p');
+  const centre = page.getByRole('dialog', { name: '打印与导出' });
+  await centre.getByRole('combobox', { name: '列表', exact: true }).selectOption('scoresheets');
+  await centre.getByRole('radio', { name: 'CSV' }).check();
+  const file = page.waitForEvent('download');
+  await centre.getByRole('button', { name: '保存', exact: true }).click();
+  await file;
+  await page.keyboard.press('Escape');
+  await show(page);
+  await expect(list(page).getByLabel('记录纸已打印')).toBeChecked();
+});

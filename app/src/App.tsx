@@ -384,7 +384,7 @@ export function App() {
               )}
             </>
           )}
-          <ToolsMenu {...{ t, language, index }} tournament={shown} onData={setAll} onOpened={opened} /><Btn variant="ghost" aria-keyshortcuts="F1" onClick={openHelp}>?</Btn></header>
+          <ToolsMenu {...{ t, language, index }} tournament={shown} onData={setAll} onOpened={opened} /><Btn variant="ghost" aria-keyshortcuts="F1" onClick={() => openHelp()}>?</Btn></header>
         <Onboarding {...{ t, language, tab }} tournament={shown} printing={!!center || printMenu} onLanguage={() => setLanguage(initialLanguage())} onOpened={opened} fail={setError} />
         <Banners t={t} index={index} tournament={shown} status={shelf.status} said={shelf.said} redoKey={keyOf(loadBindings(), 'redo')}
           onRedo={() => void step('redo')} onData={setAll} onSettings={() => setConfiguring(true)} fail={setError} />

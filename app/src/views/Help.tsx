@@ -22,7 +22,9 @@ function clear(mark: HTMLElement) {
   };
   for (let end = 2.5; end < 20 && covers(); end += 2) mark.style.insetInlineEnd = `${end}rem`;
 }
-export const openHelp = () => window.dispatchEvent(new Event(OPEN));
+/** Opens the chapter a window says is its own, or that of the tab. */
+export const openHelp = (chapter?: string) => window.dispatchEvent(new CustomEvent(OPEN, { detail: chapter }));
+const chapterOf = (at?: Element) => at?.closest<HTMLElement>('[data-help]')?.dataset.help;
 
 export function Help({ t, language, tab, onGo, index, tournament, onData }: {
   t: Translate; language: Language; tab?: keyof typeof TAB_CHAPTER; onGo: (tab: keyof typeof TAB_CHAPTER) => void;
@@ -37,8 +39,14 @@ export function Help({ t, language, tab, onGo, index, tournament, onData }: {
   here.current = tab ? TAB_CHAPTER[tab] : 'start';
 
   useEffect(() => {
-    const open = () => { setSearch(''); setChapter(here.current); };
-    const key = (e: KeyboardEvent) => { if (e.key === 'F1') { e.preventDefault(); open(); } };
+    const show = (own?: string) => { setSearch(''); setChapter(own && own in HELP.en.chapters ? own as Chapter : here.current); };
+    const open = (e: Event) => show((e as CustomEvent<string | undefined>).detail);
+    const key = (e: KeyboardEvent) => {
+      if (e.key !== 'F1') return;
+      e.preventDefault();
+      // The window on top, if one is open.
+      show(chapterOf([...document.querySelectorAll(DIALOGS)].filter((d) => !d.matches('.manual') && d.getClientRects().length).at(-1)));
+    };
     window.addEventListener(OPEN, open);
     window.addEventListener('keydown', key, true);
     return () => { window.removeEventListener(OPEN, open); window.removeEventListener('keydown', key, true); };
@@ -54,7 +62,7 @@ export function Help({ t, language, tab, onGo, index, tournament, onData }: {
       mark.className = 'help-mark';
       mark.title = words.help;
       mark.setAttribute('aria-label', words.help);
-      mark.addEventListener('click', (e) => { e.preventDefault(); openHelp(); });
+      mark.addEventListener('click', (e) => { e.preventDefault(); openHelp(chapterOf(mark)); });
       // A window whose top row is full says where the mark goes in it.
       const row = at.querySelector('[data-help-row]');
       (row ?? at).append(mark);

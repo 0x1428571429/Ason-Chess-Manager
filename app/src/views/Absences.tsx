@@ -38,7 +38,7 @@ function Pick({ t, tournament, onPick, onClose }: Props & { onPick: (number: num
   const scores = new Map(tournament.standings.map((s) => [s.number, s.points]));
   return (
     <div className="ask">
-      <div role="dialog" aria-modal="true" aria-label={t('absences')}>
+      <div data-help="withdraw" role="dialog" aria-modal="true" aria-label={t('absences')}>
         <h2>{t('absences')}</h2>
         <input autoFocus aria-label={t('pickPlayer')} placeholder={t('pickPlayer')} value={text}
           onChange={(e) => { setText(e.target.value); setAt(0); }}
@@ -216,7 +216,7 @@ function Sheet({ t, index, tournament, number, onData, onClose }: Props & { numb
   return (
     <>
       <div className="ask">
-        <div className="absences" role="dialog" aria-modal="true" aria-label={t('absences')}>
+        <div className="absences" data-help="withdraw" role="dialog" aria-modal="true" aria-label={t('absences')}>
           <h2>{player.rating ? t('absencesTitle', number, player.name, player.rating) : t('absencesTitleUnrated', number, player.name)}</h2>
           {!first && <p className="hint">{t('noOpenRound')}</p>}
           <div className="rounds" ref={row} role="group">

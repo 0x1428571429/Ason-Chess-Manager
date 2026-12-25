@@ -26,8 +26,8 @@ test('S32 T-C-18 the pages and their windows each have a “?” that opens a ch
   await expect(help(page)).toHaveAttribute('data-chapter', 'pairings');
   await close(page);
   // Result entry and the print centre are windows over the page.
-  for (const press of ['F7', 'Control+p']) {
-    await page.keyboard.press(press);
+  for (const [press, chapter] of [['F7', 'results'], ['Control+p', 'print']]) {
+    await page.keyboard.press(press!);
     const window = page.getByRole('dialog').first();
     await expect(window).toBeVisible();
     const mark = window.locator('.help-mark');
@@ -42,7 +42,10 @@ test('S32 T-C-18 the pages and their windows each have a “?” that opens a ch
     });
     expect(covered).toEqual([]);
     await mark.click();
-    await expect(help(page)).toHaveAttribute('data-chapter', 'pairings');
+    await expect(help(page)).toHaveAttribute('data-chapter', chapter!);
+    await close(page);
+    await page.keyboard.press('F1');
+    await expect(help(page)).toHaveAttribute('data-chapter', chapter!);
     await close(page);
     await page.keyboard.press('Escape');
     await expect(window).toBeHidden();

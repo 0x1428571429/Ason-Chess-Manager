@@ -296,10 +296,11 @@ fn statistics(store: State<Store>, index: usize, rounds: u32, today: String) -> 
 
 #[tauri::command]
 fn set_checklist(store: State<Store>, index: usize, checklist: op_core::checklist::Checklist) -> Reply {
-    store.edit(index, |t| {
+    store.mark(index, |t| {
         t.set_checklist(checklist);
         Ok(())
-    })
+    })?;
+    store.views()
 }
 
 // Not async: saves must land in the order they were made.

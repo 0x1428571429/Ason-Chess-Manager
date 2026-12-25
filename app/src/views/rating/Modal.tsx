@@ -6,7 +6,7 @@ export function Modal({ label, onClose, children }: { label: string; onClose: ()
   const dialog = useRef<HTMLDialogElement>(null);
   useEffect(() => { if (!dialog.current?.open) dialog.current?.showModal(); }, []);
   return (
-    <dialog ref={dialog} className="rating-window" aria-label={label} onClose={(e) => { if (e.target === e.currentTarget) onClose(); }}>
+    <dialog ref={dialog} className="rating-window" data-help="ratings" aria-label={label} onClose={(e) => { if (e.target === e.currentTarget) onClose(); }}>
       <h2>{label}</h2>
       {children}
     </dialog>
