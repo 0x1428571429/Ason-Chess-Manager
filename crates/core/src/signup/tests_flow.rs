@@ -50,6 +50,7 @@ fn t06_after_check_in_closes_the_missing_are_listed() {
     t.form.rules.first_round_at = "2027-01-10T09:00".into();
     assert_eq!(t.form.rules.check_in_closes(), seconds("2027-01-10T08:30"));
     assert_eq!(t.unseen(), [5, 6]);
+    assert_eq!(stamp(seconds("2027-02-28T23:59:59").unwrap() + 1), "2027-03-01T00:00:00");
     t.check_in(&[5], true).unwrap();
     assert_eq!(t.unseen(), [6]);
 }

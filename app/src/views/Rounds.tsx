@@ -88,7 +88,7 @@ export function Rounds({ t, index, tournament, run, exportFile, onEnter, byHand,
   const byeNote = (player: number) => {
     const bye = current?.byes.find((b) => b.player === player);
     if (!bye) return t(BYES.pairing);
-    return `${t(BYES[bye.kind])}${bye.source === 'arbiter' && tournament.players[player - 1].requested[String(round + 1)] === bye.kind ? ` · ${t('preEntered')}` : ''}`;
+    return `${t(BYES[bye.kind])}${bye.source === 'noShow' ? ` · ${t('suNoShow')}` : ''}${bye.source === 'arbiter' && tournament.players[player - 1].requested[String(round + 1)] === bye.kind ? ` · ${t('preEntered')}` : ''}`;
   };
   const stepBar = (r: number) => <StepBar {...{ t, tournament }} round={r + 1} go={{
     checkIn: onCheckIn, absences: onAbsences,

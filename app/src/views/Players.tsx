@@ -16,6 +16,7 @@ import type { Key, Translate } from '../lib/i18n';
 import { usePage } from '../components/Pager';
 import { Btn } from '../components/ui';
 import { Registrations } from './Registrations';
+import { CodeScan } from './CodeScan';
 import { Translated, type Asked } from '../components/Ask';
 import { Import } from './organize/Import';
 import { Split } from './organize/Split';
@@ -205,6 +206,7 @@ export function Players({ t, index, tournament, run, exportFile, fail, onAbsence
       <div className="toolbar">
         <strong>{t('playerCount', tournament.players.length)}</strong>
         {numbering(tournament).checkIn && <span>{t('checkedIn', tournament.players.filter((p) => p.present).length, tournament.players.length)}</span>}
+        {numbering(tournament).checkIn && <CodeScan {...{ t, index, tournament, run }} />}
         <input type="search" aria-label={t('findPlayer')} placeholder={t('findPlayer')} value={find} onChange={(e) => setFind(e.target.value)} />
         {only && <Btn selected onClick={onAll}>{t('onlyThese', only.length)} ×</Btn>}
         <span className="spacer" />

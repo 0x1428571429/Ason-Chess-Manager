@@ -11,7 +11,9 @@ use std::{
 };
 
 use op_core::shelf::{Call, Shelf};
-use op_core::{views, Error, Listed, Player, Tournament, View};
+#[cfg(test)]
+use op_core::Player;
+use op_core::{signup::Request, views, Error, Listed, Tournament, View};
 use serde::Serialize;
 use serde_json::{json, Value};
 
@@ -299,19 +301,23 @@ impl Store {
         Ok(views(&state.all))
     }
 
-    /// A registration from a phone: saved like any change, but not one that
-    /// undo takes back.
-    pub fn register(&self, index: usize, player: Player) -> Result<(), String> {
+    /// A request from the registration page. What it changes is saved like any
+    /// change, but undo does not take it back.
+    pub fn public(&self, index: usize, request: Request, now: &str, seed: &str) -> Result<Value, String> {
+        if !request.writes() {
+            return self.read(index, |t| t.clone().answer(request, now, seed).map_err(Error::code))?;
+        }
         let mut state = self.writing()?;
         let mut next = state.all.clone();
         let t = next.get_mut(index).ok_or_else(|| Error::NoSuchEntry.code())?;
         let had = t.registrations.len();
-        t.register(player).map_err(Error::code)?;
+        let answer = t.answer(request, now, seed).map_err(Error::code)?;
         Shelf::guard(&state.all, &next).map_err(Error::code)?;
         state.all = next;
         let State { all, shelf, .. } = &mut *state;
-        shelf.history.arrived(&all[index].name, &all[index].registrations[had..]);
-        self.save(&mut state).map_err(|e| e.to_string())
+        shelf.history.arrived(&all[index].name, all[index].registrations.get(had..).unwrap_or_default());
+        self.save(&mut state).map_err(|e| e.to_string())?;
+        Ok(answer)
     }
 
     pub fn edit(

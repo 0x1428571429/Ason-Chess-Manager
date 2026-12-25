@@ -19,6 +19,15 @@
 
 App 一键报名：把保存的个人信息按 `fields` 的键名填入即可。
 
+局域网报名页的接口（只在裁判开启报名时存在）：
+
+- `GET register/form.json`：表单，另有 `signup` 字段给出名额、候补、是否截止、金额与附加项。
+- `GET register/lookup?fideId=N`：公开等级分名单里的姓名、等级分、称号、协会、性别。
+- `POST register`：一位棋手的 JSON（与之前相同的字段）。
+- `POST register/ask`：`{"do": …}`，取值 `form`、`register`（`players` 数组，同一联系人可多人）、`status`、`change`、`confirm`、`seekers`、`seek`、`invite`、`agree`。
+- 出错时返回 400 和错误码（如 `closed`、`full`、`missingField`、`busy`）。
+- 状态链接 `register?s=<token>`。软件只记录金额和支付状态，不经手款项。
+
 ## 报名文字（CSV）
 
 页面生成两行：表头和一个棋手。棋手把它发给主办方，主办方粘贴到“棋手”页，进入审核队列。

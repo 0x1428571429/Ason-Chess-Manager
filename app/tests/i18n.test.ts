@@ -2,6 +2,7 @@ import { describe, expect, test } from 'bun:test';
 import { Glob } from 'bun';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { MORE as signup } from '../pages/register/signupStrings';
 import { STRINGS as register } from '../pages/register/strings';
 import { STRINGS as results } from '../pages/results/strings';
 import { STRINGS as site } from '../pages/site/strings';
@@ -12,7 +13,7 @@ const app = join(import.meta.dirname, '..');
 const codes = Object.keys(NAMES) as Language[];
 const sets: Record<string, Record<Language, Record<string, string>>> = {
   app: Object.fromEntries(codes.map((c) => [c, LANGUAGES[c].text])) as never,
-  register, results, site,
+  register, signup, results, site,
 };
 const holes = (text: string) => (text.match(/\{\w+\}/g) ?? []).sort().join();
 

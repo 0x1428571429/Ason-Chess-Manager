@@ -21,7 +21,7 @@ pub use desk::{Action, Mailer, Notice, Scan, Verdict, NO_SHOW};
 pub use intake::{Context, Entrant, Receipt, Submission, Ticket};
 pub use public::{lookup, Request, Summary};
 pub use seekers::{Invite, Seeker};
-pub use time::seconds;
+pub use time::{seconds, stamp};
 
 /// The organizer's own rules for taking entries; see the invitation tab.
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]

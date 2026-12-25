@@ -53,7 +53,7 @@ fn step(app: tauri::AppHandle, store: State<Store>, redo: bool) -> Reply {
     let before = store.views()?.len();
     let after = store.step(redo)?;
     if after.len() != before {
-        live::set_sharing(app.clone(), None, false)?;
+        live::set_sharing(app.clone(), None, false, None)?;
         if let Some(window) = app.get_webview_window("screen") {
             window.close().map_err(|e| e.to_string())?;
         }
@@ -137,7 +137,7 @@ fn set_cancelled(store: State<Store>, index: usize, cancelled: bool) -> Reply {
 /// The others move up a place, so whatever points at one by its place is closed.
 #[tauri::command(async)]
 fn delete_tournament(app: tauri::AppHandle, store: State<Store>, index: usize) -> Reply {
-    live::set_sharing(app.clone(), None, false)?;
+    live::set_sharing(app.clone(), None, false, None)?;
     if let Some(window) = app.get_webview_window("screen") {
         window.close().map_err(|e| e.to_string())?;
     }
@@ -422,6 +422,7 @@ fn main() {
             live::open_screen,
             live::set_sharing,
             live::decide_registration,
+            live::signup,
             live::sharing
         ])
         .run(tauri::generate_context!())

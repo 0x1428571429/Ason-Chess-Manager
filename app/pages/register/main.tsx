@@ -1,8 +1,13 @@
-import { StrictMode, useEffect, useState, type ReactNode } from 'react';
+import { StrictMode, useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { NAMES, type Language } from '../../src/lib/languages';
 import { pageLanguage, setDocumentLanguage } from '../shared/document';
 import { USUAL, fromFragment, mapLinks, toCsv, toPlayer, web, withForm, type Spec } from './form';
+import { Choices, Extras, Field, Row } from './parts';
+import { Seekers } from './seekers';
+import { ask, money, statusLink, type Receipt } from './server';
+import { MORE, type More } from './signupStrings';
+import { StatusPage } from './status';
 import { STRINGS, type Strings } from './strings';
 import './style.css';
 
@@ -11,56 +16,11 @@ const query = new URLSearchParams(location.search);
 const live = location.pathname === '/register';
 // Looking, not registering: the organizer's preview of this page.
 const preview = !live && query.has('preview');
-const TITLES = ['GM', 'IM', 'FM', 'CM', 'WGM', 'WIM', 'WFM', 'WCM'];
 
-type Sent = { failure: string; reference: string; text: string };
-
-function Row({ label, required, group, children }: { label: string; required?: boolean; group?: boolean; children: ReactNode }) {
-  const content = <><span>{label}{required && <em aria-hidden="true"> *</em>}</span>{children}</>;
-  // A group of radios cannot sit inside one label, so its row is a plain box.
-  return group ? <div className="row">{content}</div> : <label className="row">{content}</label>;
-}
-
-function Choices({ name, options, required }: { name: string; options: string[]; required?: boolean }) {
-  return (
-    <select name={name} required={required}>
-      <option value="">–</option>
-      {options.map((o) => <option key={o} value={o}>{o}</option>)}
-    </select>
-  );
-}
-
-function Field({ name, T, required }: { name: string; T: Strings; required: boolean }) {
-  const text = { name, required, maxLength: 80 };
-  const digits = { inputMode: 'numeric', pattern: '[0-9]*' } as const;
-  switch (name) {
-    case 'sex':
-      return (
-        <Row label={T.sex} required={required} group>
-          <span className="seg" role="radiogroup" aria-label={T.sex}>
-            {([['m', T.male], ['f', T.female]] as const).map(([value, label]) => (
-              <label key={value}><input type="radio" name="sex" value={value} required={required} /><span>{label}</span></label>
-            ))}
-          </span>
-        </Row>
-      );
-    case 'birth':
-      return <Row label={T.birth} required={required}><input {...text} maxLength={10} placeholder="YYYY-MM-DD" inputMode="numeric" dir="ltr" /></Row>;
-    case 'federation':
-      return <Row label={T.federation} required={required}><input {...text} maxLength={3} placeholder="FIDE" autoCapitalize="characters" /></Row>;
-    case 'fideId':
-      return <Row label="FIDE ID" required={required}><input {...text} {...digits} maxLength={10} /></Row>;
-    case 'rating':
-      return <Row label={T.rating} required={required}><input {...text} {...digits} maxLength={4} /></Row>;
-    case 'title':
-      return <Row label={T.title} required={required}><Choices name="title" options={TITLES} required={required} /></Row>;
-    case 'club':
-    case 'contact':
-      return <Row label={T[name]} required={required}><input {...text} /></Row>;
-    default:
-      return null;
-  }
-}
+type Sent = { failure: string; reference: string; text: string; receipt?: Receipt };
+type Entrant = ReturnType<typeof toPlayer> & { guardian: string; guardianConsent: boolean; extras: string[] };
+// The secret link to one's own status.
+const secret = live ? query.get('s') : null;
 
 function useSpec() {
   const [spec, setSpec] = useState<Spec>(() => (live ? USUAL : fromFragment(location.hash)));
@@ -77,7 +37,7 @@ function useSpec() {
   return spec;
 }
 
-function Done({ sent, spec, T }: { sent: Sent; spec: Spec; T: Strings }) {
+function Done({ sent, spec, T, M }: { sent: Sent; spec: Spec; T: Strings; M: More }) {
   const [copied, setCopied] = useState(false);
   const copy = () => {
     const line = document.getElementById('line') as HTMLTextAreaElement;
@@ -89,8 +49,23 @@ function Done({ sent, spec, T }: { sent: Sent; spec: Spec; T: Strings }) {
   return (
     <div id="done">
       {!sent.failure && <div id="mark" aria-hidden="true">✓</div>}
-      <p id="message" role="status">{!live ? T.manual : sent.failure ? failed : T.sent}</p>
-      {!sent.failure && spec.fee && (
+      <p id="message" role="status">{!live ? T.manual : sent.failure ? (M as Record<string, string>)[sent.failure] ?? failed : T.sent}</p>
+      {sent.receipt?.players.map((p) => (
+        <section className="card" key={p.number}>
+          <p dir="auto"><b>{p.name}</b> · {M.number} <b>{p.number}</b></p>
+          {p.already && <p>{M.already}</p>}
+          {!!p.waiting && <p>{M.onWaitlist.replace('{n}', String(p.waiting))}</p>}
+          {p.token && <p><a href={statusLink(p.token)}>{M.statusLink}</a></p>}
+        </section>
+      ))}
+      {!!sent.receipt?.totalCents && (
+        <section className="card">
+          <p><strong>{M.total}</strong> {money(sent.receipt.totalCents)}</p>
+          {spec.payNote && <p dir="auto">{spec.payNote}</p>}
+          {web(spec.payLink) && <div className="buttons"><a href={spec.payLink} target="_blank" rel="noreferrer">{T.payNow}</a></div>}
+        </section>
+      )}
+      {!sent.failure && spec.fee && !sent.receipt?.totalCents && (
         <section id="pay">
           <p><strong>{T.pay}</strong> <span id="amount" dir="auto">{spec.fee}</span></p>
           <p>{T.refHint}</p>
@@ -116,24 +91,66 @@ function Registration() {
   const [error, setError] = useState(false);
   const spec = useSpec();
   const T = STRINGS[language];
+  const M = MORE[language];
+  const [others, setOthers] = useState<Entrant[]>([]);
+  const [birth, setBirth] = useState('');
+  const formElement = useRef<HTMLFormElement>(null);
+  const summary = live ? spec.signup : undefined;
   useEffect(() => setDocumentLanguage(language), [language]);
 
   const name = spec.name ?? query.get('event')?.slice(0, 80);
   const { startDate, city, timeControl, organizer } = spec.info ?? {};
-  const closed = !!spec.cancelled || !!spec.deadline && new Date().toLocaleDateString('sv') > spec.deadline;
+  const late = !!spec.deadline && (spec.deadline.includes('T') ? Date.now() >= Date.parse(spec.deadline) : new Date().toLocaleDateString('sv') > spec.deadline);
+  const closed = !!spec.cancelled || (summary ? summary.closed : late);
+  const noPlace = !!summary?.full && !summary.waitlist;
   const venue = spec.venue ?? '';
+
+  function entrant(form: HTMLFormElement): Entrant {
+    const values = Object.fromEntries(new FormData(form)) as Record<string, string>;
+    const extras = (summary?.extras ?? []).filter((_, n) => values[`x${n}`]).map((e) => e.label);
+    return { ...toPlayer(values, spec), guardian: (values.guardian ?? '').trim(), guardianConsent: !!values.guardianConsent, extras };
+  }
+
+  /** The same contact enters the next one. */
+  function another() {
+    const form = formElement.current;
+    if (!form?.reportValidity()) return;
+    const added = entrant(form);
+    setOthers([...others, added]);
+    form.reset();
+    const contact = form.elements.namedItem('contact');
+    if (contact instanceof HTMLInputElement) contact.value = added.contact;
+    setBirth('');
+  }
+
+  /** The public list's name and rating for a FIDE ID, into what is still empty. */
+  function fill(input: HTMLInputElement) {
+    const form = input.form;
+    if (!live || !form || !/^\d+$/.test(input.value)) return;
+    void fetch(`register/lookup?fideId=${input.value}`).then((r) => (r.ok ? r.json() : null)).then((found: Record<string, string | number> | null) => {
+      if (!found) return;
+      const [last, first = ''] = String(found.name).split(/,\s*/);
+      for (const [name, value] of Object.entries({ last, first, rating: found.rating, title: found.title, federation: found.federation, sex: found.sex })) {
+        const field = form.elements.namedItem(name);
+        if (value && field && 'value' in field && !field.value) field.value = String(value);
+      }
+    }, () => {});
+  }
 
   async function submit(form: HTMLFormElement) {
     if (preview) return;
-    const player = toPlayer(Object.fromEntries(new FormData(form)) as Record<string, string>, spec);
+    const player = entrant(form);
     let failure = '';
+    let receipt: Receipt | undefined;
     if (live) {
-      failure = await fetch('register', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(player) })
-        .then(async (r) => (r.ok ? '' : (await r.text()) || 'failed'), () => 'failed');
+      const website = String(new FormData(form).get('website') ?? '');
+      const reply = await ask<Receipt>({ do: 'register', players: [...others, player], website });
+      if ('failure' in reply) failure = reply.failure;
+      else receipt = reply.ok;
     }
     // A refusal the player can put right keeps the form open.
     setError(failure === 'missingField');
-    if (failure !== 'missingField') setSent({ failure, reference: player.reference, text: live ? '' : toCsv(player) });
+    if (failure !== 'missingField') setSent({ failure, reference: player.reference, text: live ? '' : toCsv(player), receipt });
   }
 
   return (
@@ -154,26 +171,38 @@ function Registration() {
           <a key={label} href={href} target="_blank" rel="noreferrer">{label}</a>
         ))}
       </nav>
-      {sent ? <Done sent={sent} spec={spec} T={T} /> : (
-        <form onSubmit={(e) => { e.preventDefault(); void submit(e.currentTarget); }}>
+      {secret ? <StatusPage token={secret} T={T} M={M} /> : sent ? <Done sent={sent} spec={spec} T={T} M={M} /> : !closed && (
+        <form ref={formElement} onSubmit={(e) => { e.preventDefault(); void submit(e.currentTarget); }}
+          onInput={(e) => { const input = e.target as HTMLInputElement; if (input.name === 'birth') setBirth(input.value); }}>
+          {summary?.full && <p id="full" role="status">{summary.waitlist ? M.fullWait : T.full}</p>}
+          {others.length > 0 && (
+            <fieldset aria-label={M.added}>
+              {others.map((o, n) => (
+                <div className="row" key={n}><span dir="auto">{o.name}</span><button type="button" className="quiet" onClick={() => setOthers(others.filter((_, i) => i !== n))}>{M.remove}</button></div>
+              ))}
+            </fieldset>
+          )}
           <fieldset>
             <Row label={T.last} required><input name="last" required maxLength={40} autoComplete="family-name" /></Row>
             <Row label={T.first} required><input name="first" required maxLength={40} autoComplete="given-name" /></Row>
           </fieldset>
           <fieldset>
-            {Object.entries(spec.fields).filter(([, need]) => need !== 'hidden').map(([key, need]) => <Field key={key} name={key} T={T} required={need === 'required'} />)}
+            {Object.entries(spec.fields).filter(([, need]) => need !== 'hidden').map(([key, need]) => <Field key={key} name={key} T={T} M={M} required={need === 'required'} onLeave={fill} />)}
             {spec.questions.map((q, n) => (
               <Row key={`q${n}`} label={q.label} required={q.required}>
                 {q.options.length ? <Choices name={`q${n}`} options={q.options} required={q.required} /> : <input name={`q${n}`} maxLength={80} required={q.required} />}
               </Row>
             ))}
           </fieldset>
+          {live && <Extras summary={summary} birth={birth} T={T} M={M} />}
           <fieldset><label className="row"><input type="checkbox" required /><span>{T.consent}</span></label></fieldset>
           <p className="note">{T.privacy}</p>
           <p id="error" role="alert">{error && T.missingField}</p>
-          <button disabled={closed}>{T.send}</button>
+          <button disabled={noPlace}>{T.send}</button>
+          {live && <button type="button" className="quiet" onClick={another}>{M.addPlayer}</button>}
         </form>
       )}
+      {!secret && summary?.teamSeekers && <Seekers T={T} M={M} />}
     </>
   );
 }

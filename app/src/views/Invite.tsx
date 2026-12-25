@@ -6,6 +6,7 @@ import { FORM_PAGE, fragment } from '../lib/formLink';
 import { LANGUAGES, materialsLanguage, translator, type Language } from '../lib/i18n';
 import type { ViewProps } from './Players';
 import { Btn } from '../components/ui';
+import { SignupSettings } from './SignupSettings';
 
 const NEEDS: Need[] = ['hidden', 'optional', 'required'];
 interface Props extends ViewProps { language: Language }
@@ -110,7 +111,7 @@ export function Invite({ t, index, tournament, run, fail, language }: Props) {
           ))}
           <Btn disabled={form.questions.length >= 5} onClick={() => setForm({ ...form, questions: [...form.questions, { label: '', options: [], required: false }] })}>{t('addQuestion')}</Btn>
           <label>{t('fee')}<input value={form.fee} maxLength={40} onChange={(e) => setForm({ ...form, fee: e.target.value })} /></label>
-          <label>{t('deadline')}<input type="date" value={form.deadline} onChange={(e) => setForm({ ...form, deadline: e.target.value })} /></label>
+          <label>{t('deadline')}<input type="datetime-local" value={form.deadline && !form.deadline.includes('T') ? `${form.deadline}T23:59` : form.deadline} onChange={(e) => setForm({ ...form, deadline: e.target.value })} /></label>
           <label>{t('payLink')}<input type="url" dir="ltr" value={form.payLink} placeholder="https://paypal.me/…" onChange={(e) => setForm({ ...form, payLink: e.target.value.trim() })} /></label>
           <label>{t('payNote')}<input value={form.payNote} maxLength={80} onChange={(e) => setForm({ ...form, payNote: e.target.value })} /></label>
           <p className="hint">{t('payHint')}</p>
@@ -118,6 +119,7 @@ export function Invite({ t, index, tournament, run, fail, language }: Props) {
           <label>{t('mapLink')}<input type="url" dir="ltr" value={form.mapLink} placeholder="https://…" onChange={(e) => setForm({ ...form, mapLink: e.target.value.trim() })} /></label>
           <label>{t('places')}<input type="number" min={0} value={form.cap || ''} placeholder="∞" onChange={(e) => setForm({ ...form, cap: Math.max(0, Math.floor(+e.target.value)) || 0 })} /></label>
         </section>
+        <SignupSettings {...{ t, form, setForm }} team={!!tournament.teams} />
       </div>
 
       <div className="invite-preview">
