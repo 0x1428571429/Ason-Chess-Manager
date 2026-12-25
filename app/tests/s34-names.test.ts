@@ -6,16 +6,16 @@ import { sentence } from '../src/lib/quality';
 const one = (name: string) => entered([{ name }, { name: 'Other, Person' }]);
 
 test('T-Q-P19-N: doubled commas are tidied, said, and can be undone', async () => {
-  const b = await one('Matu,, JR');
+  const b = await one('Sample,, JR');
   expect(b.says(0, 'p19')).toBe('已整理 1 个姓名里的多余空格和逗号。');
   b.act(0, { do: 'tidy' });
-  expect(b.all[0].players[0].name).toBe('Matu, JR');
+  expect(b.all[0].players[0].name).toBe('Sample, JR');
   b.change('undo');
-  expect(b.all[0].players[0].name).toBe('Matu,, JR');
+  expect(b.all[0].players[0].name).toBe('Sample,, JR');
 });
 
 test('T-Q-P19-B: a tidy name is not mentioned', async () => {
-  expect((await one('Matu, JR')).ids(0)).not.toContain('p19');
+  expect((await one('Sample, JR')).ids(0)).not.toContain('p19');
 });
 
 test('T-Q-P19-E: tidying never changes the words', async () => {
@@ -38,7 +38,7 @@ test('T-Q-P20-B: the word is found in another language and case', async () => {
 });
 
 test('T-Q-P20-E: an ordinary name is left alone', async () => {
-  expect((await one('Wendt, Thomas')).ids(0)).not.toContain('p20');
+  expect((await one('Example, Person')).ids(0)).not.toContain('p20');
 });
 
 test('T-Q-P21-N: a year at the end of a name moves to the year of birth', async () => {
@@ -86,7 +86,7 @@ test('T-Q-P23-B: "BYE" alone is caught', async () => {
 });
 
 test('T-Q-P23-E: names that only look like a bye are saved', async () => {
-  expect(await refused('Byerly, Anna', 'Libre, Juan')).toEqual([]);
+  expect(await refused('Byeworth, Test', 'Librecht, Test')).toEqual([]);
 });
 
 test('T-Q-P24-N: divider lines may not be saved, and those below can wait', async () => {

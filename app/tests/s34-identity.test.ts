@@ -53,7 +53,7 @@ test('T-Q-P27-N: an ID the list lacks may be a national one', async () => {
 });
 
 test('T-Q-P27-B: a nine digit ID that is listed says nothing', async () => {
-  expect((await looked({ name: 'Player03', fideId: 651023075 }, [[651023075, 'Player03', 1500]])).ids(0)).not.toContain('p27');
+  expect((await looked({ name: 'Player03', fideId: 900000001 }, [[900000001, 'Player03', 1500]])).ids(0)).not.toContain('p27');
 });
 
 test('T-Q-P27-E: with no list nothing is looked up', async () => {

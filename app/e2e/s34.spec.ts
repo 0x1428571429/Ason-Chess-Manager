@@ -30,12 +30,12 @@ test('S34 T-Q-P19 a tidied name is said, and undone', async ({ page }) => {
   await start(page, 5, 0);
   await players(page);
   await page.getByRole('row', { name: /Player 6/ }).getByRole('button', { name: '编辑', exact: true }).click();
-  await page.locator('input[name="name"]').fill('Matu,, JR');
+  await page.locator('input[name="name"]').fill('Sample,, JR');
   await page.locator('input[name="name"]').press('Enter');
   const said = page.locator('.quality-saved');
   await expect(said).toContainText(zh.qcUndo);
   await said.getByRole('button', { name: zh.qcUndo }).click();
-  await expect(page.locator('table')).toContainText('Matu,, JR');
+  await expect(page.locator('table')).toContainText('Sample,, JR');
 });
 
 test('S34 T-Q-P23 a bye typed as a player is not saved', async ({ page }) => {
