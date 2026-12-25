@@ -9,6 +9,7 @@ import { isFide, presetOf, sameList, SCORINGS, chosenTies } from '../lib/ties';
 import { TieBreaks } from './TieBreaks';
 import { Forbid } from './Forbid';
 import { Categories } from './Categories';
+import { DisciplineSetting } from './DisciplineSetting';
 import { Translated, type Asked } from '../components/Ask';
 import type { Key, Translate } from '../lib/i18n';
 import type { ViewProps } from './Players';
@@ -179,6 +180,7 @@ export function Settings({ t, index, tournament, run, exportFile, onDelete, onIm
     <section>
       <form className="settings" onSubmit={(e) => { e.preventDefault(); void save(e.currentTarget); }}>
         <label>{t('tournamentName')}<input name="name" required defaultValue={tournament.name} /></label>
+        <DisciplineSetting t={t} value={tournament.discipline ?? 'chess'} onChange={(discipline) => void run('set_discipline', { index, discipline })} />
         {INFO.map((key) => (
           <label key={key}>{t(key)}
             <input name={key} type={key.endsWith('Date') ? 'date' : 'text'} defaultValue={tournament.info[key]} />

@@ -57,7 +57,7 @@ export function Field({ name, T, M, required, onLeave }: { name: string; T: Stri
 
 /** What only the arbiter's computer takes: a guardian for a minor, extras, and
  *  a field people do not see, which robots fill. */
-export function Extras({ summary, birth, T, M }: { summary?: Summary; birth: string; T: Strings; M: More }) {
+export function Extras({ summary, birth, minorName, T, M }: { summary?: Summary; birth: string; minorName?: 'full' | 'initials'; T: Strings; M: More }) {
   const [picked, setPicked] = useState<string[]>([]);
   return (
     <>
@@ -65,6 +65,7 @@ export function Extras({ summary, birth, T, M }: { summary?: Summary; birth: str
         <fieldset>
           <Row label={M.guardian} required><input name="guardian" required maxLength={80} /></Row>
           <label className="row"><input type="checkbox" name="guardianConsent" required /><span>{M.guardianConsent}</span></label>
+          {minorName && <p className="hint">{minorName === 'initials' ? M.minorInitials : M.minorFull}</p>}
         </fieldset>
       )}
       {!!summary?.extras.length && (

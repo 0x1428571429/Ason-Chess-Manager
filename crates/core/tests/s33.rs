@@ -235,3 +235,17 @@ fn t_c_119_chess_is_as_before_and_go_pairs_the_same_until_its_tie_break_has_a_sa
     assert_eq!(serde_json::to_value(&go).unwrap()["discipline"], "go");
     assert_eq!(played(go, 3).rounds, played(chess, 3).rounds);
 }
+
+#[test]
+fn a_prize_for_a_school_year_goes_to_its_best_placed_player() {
+    use op_core::prizes::{Prize, PrizeTable};
+    let mut t = played(fx::fx08(), 3);
+    for (i, p) in t.players.iter_mut().enumerate() {
+        p.grade = ["小学三年级", "小学四年级"][i % 2].into();
+    }
+    let prize = Prize { id: 1, category: "grade:小学四年级".into(), place: 1, non_cash: true, ..Prize::default() };
+    t.set_prizes(PrizeTable { prizes: vec![prize], ..PrizeTable::default() }, &[]);
+    let best = t.standings().into_iter().map(|r| r.number).find(|&n| t.players[n as usize - 1].grade == "小学四年级").unwrap();
+    let awards = serde_json::to_value(t.prize_allocation(3, 2026)).unwrap().to_string();
+    assert!(awards.contains(&format!("\"player\":{best},")), "{awards}");
+}

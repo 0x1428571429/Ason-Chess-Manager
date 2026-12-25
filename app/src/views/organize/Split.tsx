@@ -6,7 +6,7 @@ import { change } from '../../lib/shelf';
 import { Btn } from '../../components/ui';
 import { Window } from './Window';
 
-const BASES: [SplitBy['by'], Key][] = [['rating', 'splitByRating'], ['birth', 'splitByAge'], ['group', 'splitByGroup'], ['sex', 'splitBySex']];
+const BASES: [SplitBy['by'], Key][] = [['rating', 'splitByRating'], ['birth', 'splitByAge'], ['group', 'splitByGroup'], ['sex', 'splitBySex'], ['level', 'splitByLevel'], ['grade', 'splitByGrade']];
 
 interface Props { t: Translate; index: number; tournament: Tournament; onData: (all: Tournament[]) => void; onClose: () => void }
 
@@ -17,6 +17,7 @@ export function Split({ t, index, tournament, onData, onClose }: Props) {
   const [years, setYears] = useState(2);
   const [groups, setGroups] = useState(2);
   const [apart, setApart] = useState(false);
+  const [bands, setBands] = useState('2-3, 4-6, 7-定级');
   const [chosen, setChosen] = useState<Record<number, number>>({});
   const [keep, setKeep] = useState(true);
   const [named, setNamed] = useState<Record<string, string>>({});
@@ -26,7 +27,8 @@ export function Split({ t, index, tournament, onData, onClose }: Props) {
 
   const by: SplitBy = snake ? { by: 'snake', groups, apart }
     : basis === 'rating' ? { by: 'rating', bounds: bounds.map(Number).filter((n) => n > 0) }
-      : basis === 'birth' ? { by: 'birth', years } : { by: basis };
+      : basis === 'birth' ? { by: 'birth', years }
+        : basis === 'level' ? { by: 'level', bands: bands.split(/[,，;；]/).map((b) => b.trim()).filter(Boolean) } : { by: basis };
   const plan: SplitPlan = { ...by, chosen };
   const asked = JSON.stringify(plan);
   useEffect(() => {
@@ -88,6 +90,7 @@ export function Split({ t, index, tournament, onData, onClose }: Props) {
               {bounds.length > 1 && <Btn onClick={() => reset(() => setBounds(bounds.slice(0, -1)))}>{t('remove')}</Btn>}
             </div>
           )}
+          {basis === 'level' && <label>{t('splitBands')}<input value={bands} onChange={(e) => reset(() => setBands(e.target.value))} /></label>}
           {basis === 'birth' && <label>{t('splitYears')}<input type="number" min={1} max={26} value={years} onChange={(e) => reset(() => setYears(Number(e.target.value)))} /></label>}
         </>
       )}

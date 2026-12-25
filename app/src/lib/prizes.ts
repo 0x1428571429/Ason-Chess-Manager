@@ -33,12 +33,12 @@ export function categoryName(t: Translate, category: string): string {
 /** What can be chosen: the usual categories, the field's own, and those in use. */
 export function categoryChoices(tournament: Tournament, table: PrizeTable): string[] {
   const ages = ['U8', 'U10', 'U12', 'U14', 'U16', 'U18', 'U20', 'S50', 'S65'];
-  const own = (key: 'federation' | 'club') => [...new Set(tournament.players.map((p) => p[key]).filter(Boolean))].sort().map((v) => `${key}:${v}`);
+  const own = (key: 'federation' | 'club' | 'grade' | 'level') => [...new Set(tournament.players.map((p) => p[key] ?? '').filter(Boolean))].sort().map((v) => `${key}:${v}`);
   return [...new Set([
     OVERALL, 'sex:f', 'sex:m',
     ...ages.map((a) => `age:${a}`), ...ages.map((a) => `age:${a}+sex:f`),
     ...[1400, 1600, 1800, 2000].map((r) => `below:${r}`),
-    ...own('federation'), ...own('club'),
+    ...own('federation'), ...own('club'), ...own('grade'), ...own('level'),
     ...table.prizes.map((p) => p.category),
   ])];
 }

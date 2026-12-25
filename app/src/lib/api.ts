@@ -24,7 +24,9 @@ export interface Scoring { win: number; draw: number; loss: number; forfeitWin: 
 export interface Ranking { noTieBreaks?: boolean; sharedPlaces: boolean; unrated: number | null }
 export interface Detail { round: number; opponent: number | null; base: number; value: number; cut: boolean; rule: string | null }
 export interface Player {
-  name: string; latinName?: string; rating: number | null; nationalId?: string; k?: number | null; standardRating?: number | null; nationalRating?: number | null; manualOrder?: number | null; fideId: number | null; title: string; federation: string;
+  name: string; latinName?: string;
+  localName?: string; latinSource?: 'fide' | 'auto' | 'manual'; latinDoubt?: { hanzi: string; readings: string[]; chosen?: string }[];
+  grade?: string; level?: string; rating: number | null; nationalId?: string; k?: number | null; standardRating?: number | null; nationalRating?: number | null; manualOrder?: number | null; fideId: number | null; title: string; federation: string;
   signup?: Signup; birth: string; type?: string; group?: string; entryRating?: number | null; sex: string; club: string; contact: string; rankCorrection?: number | null; playoffPoints?: number | null; withdrawnFromRound?: number; noPrize?: boolean; enteredAtRound?: number; rrWithdrawalCounts?: boolean; requested: Record<string, ByeType>; answers: Record<string, string>; paid: boolean; present: boolean; reference: string; tags?: string[]; fixedBoard?: number | null;
 }
 export type Need = 'hidden' | 'optional' | 'required';
@@ -111,17 +113,18 @@ export interface TrfImport {
 export interface Standing { rank: number; number: number; points: number; values: number[]; tied: boolean }
 export interface Category {
   id: number; name: string; ageFrom: number | null; ageTo: number | null; ratingFrom: number | null; ratingTo: number | null;
-  sex: string; types: string[]; groups: string[]; federations: string[]; clubs: string[]; unratedOnly: boolean;
+  sex: string; types: string[]; groups: string[]; federations: string[]; clubs: string[]; levels: string[]; grades: string[]; unratedOnly: boolean;
 }
-export interface Categories { referenceDate: string; manualTypes: boolean; list: Category[] }
+export interface Categories { referenceDate: string; manualTypes: boolean; list: Category[]; levelList?: string[] }
 export interface Placed { number: number; rank: number; overall: number }
 export interface CategoryView {
   referenceDate: string; members: Placed[][]; types: string[]; missingBirth: number[];
-  exampleBirth: string; exampleGroup: string; generated: Category[];
+  exampleBirth: string; exampleGroup: string; generated: Category[]; byGrade: Category[];
 }
 export type RoundState = 'notPaired' | 'draft' | 'reviewed' | 'published' | 'complete';
 
 export interface Tournament {
+  discipline?: 'xiangqi' | 'go';
   /** A generated event (S19): tagged, never published. */
   test?: boolean;
   /** Players left out of a round or seated twice (S19). */

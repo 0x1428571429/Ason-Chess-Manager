@@ -21,6 +21,8 @@ import { CodeScan } from './CodeScan';
 import { Translated, type Asked } from '../components/Ask';
 import { Import } from './organize/Import';
 import { Split } from './organize/Split';
+import { NameCells } from './NameCells';
+import { chineseName, chineseScreen } from '../lib/names';
 
 export interface ViewProps {
   t: Translate;
@@ -52,6 +54,10 @@ export function Players({ t, index, tournament, run, exportFile, fail, onAbsence
   const [window_, setWindow] = useState<Window | null>(null);
   const asking = useSimilar(t);
   const [sorting, setSorting] = useState(false);
+  // S33: two name columns on a Chinese screen or event; grades only when asked.
+  const split = chineseScreen(tournament, document.documentElement.lang);
+  const [grades, setGrades] = useState(() => localStorage.getItem('playerGrades') === '1');
+  const columns: At['field'][] = ['number', ...(split ? ['localName', 'latinName'] as const : ['name'] as const), 'rating', 'club', ...(grades ? ['level', 'grade'] as const : [])];
   const [moving, setMoving] = useState<{ number: number; to: number } | null>(null);
   const [entering, setEntering] = useState<{ text: string; names: string[] } | null>(null);
   const [note, setNote] = useState<Key | null>(null);
@@ -75,13 +81,13 @@ export function Players({ t, index, tournament, run, exportFile, fail, onAbsence
       <Cell value={String(number)} label={label} numeric open={at?.number === number && at.field === 'number'} onOpen={() => setAt({ number, field: 'number' })}
         onDone={(text, to) => {
           const place = Number(text);
-          setAt(text === null && to ? move(shown.map((row) => row.number), { number, field: 'number' }, to) : null);
+          setAt(text === null && to ? move(shown.map((row) => row.number), { number, field: 'number' }, to, columns) : null);
           if (text !== null && Number.isInteger(place) && place >= 1 && place <= tournament.players.length) setMoving({ number, to: place });
         }} />
     );
   };
-  const cell = (player: Player, number: number, field: Field, label: string) => (
-    <Cell key={`${field}-${player.name}-${player.rating}-${player.club}`} value={String(player[field] ?? '')} label={`${label} ${player.name}`} numeric={field === 'rating'}
+  const cell = (player: Player, number: number, field: Field, label: string, value = String(player[field] ?? '')) => (
+    <Cell key={`${field}-${player.name}-${player.rating}-${player.club}-${value}`} value={value} label={`${label} ${player.name}`} numeric={field === 'rating'}
       open={at?.number === number && at.field === field} onOpen={() => setAt({ number, field })}
       onDone={(text, to) => {
         const changed = text === null ? null : typed(player, field, text);
@@ -92,7 +98,7 @@ export function Players({ t, index, tournament, run, exportFile, fail, onAbsence
           if (changed) void run('update_player', { index, number, player: changed });
           return;
         }
-        const target = to ? move(shown.map((row) => row.number), { number, field }, to) : null;
+        const target = to ? move(shown.map((row) => row.number), { number, field }, to, columns) : null;
         if (!changed) { setAt(target); return; }
         setAt(null);
         const who = target && (target.number === number ? changed : tournament.players[target.number - 1]);
@@ -220,6 +226,10 @@ export function Players({ t, index, tournament, run, exportFile, fail, onAbsence
         {tournament.players.length >= 4 && (
           <span title={started ? t('splitStarted') : undefined}><Btn disabled={started} onClick={() => setOrganizing('split')}>{t('splitGroups')}</Btn></span>
         )}
+        {split && (
+          <Btn disabled={!tournament.players.some((p) => chineseName(p) && !p.latinName)} onClick={() => void run('generate_latin', { index })}>{t('latinGenerate')}</Btn>
+        )}
+        <label className="check"><input type="checkbox" checked={grades} onChange={(e) => { setGrades(e.target.checked); localStorage.setItem('playerGrades', e.target.checked ? '1' : ''); }} />{t('gradeColumns')}</label>
         <Btn onClick={() => exportFile('cards')}>{t('nameCards')}</Btn>
         <Btn onClick={() => exportFile('players')}>{t('exportCsv')}</Btn>
       </div>
@@ -234,8 +244,8 @@ export function Players({ t, index, tournament, run, exportFile, fail, onAbsence
       <table className="players">
         <thead>
           <tr>
-            {head('number', '#')}{head('name', t('name'))}{head('rating', t('rating'))}{fide && <th>FIDE ID</th>}{federation && <th>{t('federation')}</th>}
-            {head('club', t('club'))}{tagged && <th>{t('avoidTags')}</th>}{reference && <th>{t('reference')}</th>}{late && <th>{t('fromRound')}</th>}<th>{t('paid')}</th><th>{t('present')}</th><th>{t('status')}</th><th />
+            {head('number', '#')}{split ? <>{head('name', t('chineseName'))}<th>{t('pinyinName')}</th></> : head('name', t('name'))}{head('rating', t('rating'))}{fide && <th>FIDE ID</th>}{federation && <th>{t('federation')}</th>}
+            {head('club', t('club'))}{grades && <>{head('level', t('level'))}{head('grade', t('schoolGrade'))}</>}{tagged && <th>{t('avoidTags')}</th>}{reference && <th>{t('reference')}</th>}{late && <th>{t('fromRound')}</th>}<th>{t('paid')}</th><th>{t('present')}</th><th>{t('status')}</th><th />
           </tr>
         </thead>
         <tbody>
@@ -248,13 +258,18 @@ export function Players({ t, index, tournament, run, exportFile, fail, onAbsence
               <tr key={number} data-player={number} className={state === 'withdrawn' ? 'out' : ''}
                 onContextMenu={(e) => { e.preventDefault(); setMenu({ number, x: e.clientX, y: e.clientY }); }}>
                 <td>{startingNumber(player, number)}</td>
-                <td><b className="title">{player.title}</b>{cell(player, number, 'name', t('name'))}{state === 'withdrawn' && <span className="mark">{t('outMark')}</span>}</td>
+                {split ? (
+                  <NameCells t={t} player={player} onSave={(changed) => void run('update_player', { index, number, player: changed })}
+                    local={(value) => <><b className="title">{player.title}</b>{cell(player, number, 'localName', t('chineseName'), value)}{state === 'withdrawn' && <span className="mark">{t('outMark')}</span>}</>}
+                    latin={(value) => cell(player, number, 'latinName', t('pinyinName'), value)} />
+                ) : <td><b className="title">{player.title}</b>{cell(player, number, 'name', t('name'))}{state === 'withdrawn' && <span className="mark">{t('outMark')}</span>}</td>}
                 <td>{cell(player, number, 'rating', t('rating'))}
                   {player.rating == null && tournament.ratingRules?.standardFallback && !!player.standardRating
                     && <span className="mark">{player.standardRating} {t('ratingStandardMark')}</span>}</td>
                 {fide && <td>{player.fideId ?? '—'}</td>}
                 {federation && <td>{player.federation}</td>}
                 <td>{cell(player, number, 'club', t('club'))}</td>
+                {grades && <><td>{cell(player, number, 'level', t('level'))}</td><td>{cell(player, number, 'grade', t('schoolGrade'))}</td></>}
                 {tagged && <td>{(player.tags ?? []).join(', ')}</td>}
                 {reference && <td><code>{player.reference}</code></td>}
                 {late && <td>{(player.enteredAtRound ?? 0) > 1 ? player.enteredAtRound : ''}</td>}

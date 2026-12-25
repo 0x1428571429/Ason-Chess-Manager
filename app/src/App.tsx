@@ -1,4 +1,7 @@
 import { boardNumber } from './lib/seats';
+import { sided } from './lib/sides';
+import { withShownNames } from './lib/names';
+import { AllGroups, groupsOf } from './views/AllGroups';
 import { RatingWindow, type Window as RatingView } from './views/rating/Panel';
 import { PrintBar } from './views/PrintBar';
 import { done, next, over, STEPS } from './lib/steps';
@@ -56,6 +59,7 @@ export function App() {
   const [all, setAll] = useState<Tournament[]>([]);
   const [index, setIndex] = useState(0);
   const [tab, setTab] = useState<Tab>('players');
+  const [allGroups, setAllGroups] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState<{ key: Key; path?: string }>();
   const [busy, setBusy] = useState(false);
@@ -90,8 +94,8 @@ export function App() {
   // Why the engine gave up, and its own words about it.
   const [stuck, setStuck] = useState<{ code: Key; says: string }>();
   const [byHand, setByHand] = useState(0);
-  const t = translator(language);
   const tournament = all[index];
+  const t = sided(translator(language), tournament?.discipline, language);
 
   const run = useCallback(async (command: string, args?: Record<string, unknown>) => {
     try {
@@ -417,8 +421,13 @@ export function App() {
                   .then((made) => saveMade(`${tournament.name}-${t('standings')}`, made))
                   .then((path) => { putOut(); setNotice({ key: 'saved', path }); setError(''); }, (e) => setError(String(e)));
                 if (tab === 'players') return <Players key={index} {...props} only={only} onAll={() => setOnly(undefined)} onAbsences={(number) => setAbsent({ number })} />;
-                if (tab === 'pairings') return <Rounds key={`${index}-${tournament.rounds.length}-${byHand}`} byHand={byHand > 0} {...props} onPair={ask} onForbid={() => setTab('settings')} onCheckIn={() => setTab('players')} onAbsences={() => setAbsent({})} onEnter={(round) => enterResults({ round, missing: false })} onPrint={openCenter} />;
-                if (tab === 'standings') return <Standings key={index} {...props} language={language} onSettings={() => setTab('settings')} onPrint={openCenter} onCsv={csv} view={ranking} onView={setRanking} onCard={openCard} onGame={(round, board) => enterResults({ round: round - 1, missing: false, board })} />;
+                // S33: pairings and standings read the names as the screen's language does.
+                const seen = { ...props, tournament: withShownNames(tournament, language) };
+                const grouped = groupsOf(all, index).length > 1;
+                const toggle = grouped && <label className="check"><input type="checkbox" checked={allGroups} onChange={(e) => setAllGroups(e.target.checked)} />{t('allGroups')}</label>;
+                if (tab === 'pairings' && grouped && allGroups) return <>{toggle}<AllGroups {...{ t, all, language, run }} at={index} onOpen={(to) => { setAllGroups(false); setIndex(to); }} /></>;
+                if (tab === 'pairings') return <>{toggle}<Rounds key={`${index}-${tournament.rounds.length}-${byHand}`} byHand={byHand > 0} {...seen} onPair={ask} onForbid={() => setTab('settings')} onCheckIn={() => setTab('players')} onAbsences={() => setAbsent({})} onEnter={(round) => enterResults({ round, missing: false })} onPrint={openCenter} /></>;
+                if (tab === 'standings') return <Standings key={index} {...seen} language={language} onSettings={() => setTab('settings')} onPrint={openCenter} onCsv={csv} view={ranking} onView={setRanking} onCard={openCard} onGame={(round, board) => enterResults({ round: round - 1, missing: false, board })} />;
                 if (tab === 'invite') return <Invite key={index} {...props} {...{ language }} />;
                 if (tab === 'settings') return <><Settings key={`${index}-${tournament.name}`} {...props} onDelete={() => void remove()} onImport={openFile} onKeepTemplate={() => setOrganizing('saveTemplate')} /><PhoneSettings key={`phone-${index}`} {...props} /><SettingsExtras key={`extras-${index}`} {...props} language={language} onData={setAll} /></>;
                 return <ScreenSettings {...props} {...{ registering, setRegistering }} />;

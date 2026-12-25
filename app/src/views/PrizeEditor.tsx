@@ -66,6 +66,12 @@ export function PrizeEditor({ t, tournament, table, onChange, excluded, onExclud
     setFilling(undefined);
   };
   const found = find.trim().toLowerCase();
+  // S33, youth events: places 1 to 3 in every school year that has none yet.
+  const grades = [...new Set(tournament.players.map((p) => p.grade?.trim() ?? '').filter(Boolean))].sort().filter((g) => !table.prizes.some((p) => p.category === `grade:${g}`));
+  const perGrade = () => {
+    let id = nextId();
+    set({ prizes: [...table.prizes, ...grades.flatMap((g) => [1, 2, 3].map((place) => ({ id: id++, category: `grade:${g}`, place, amount: 0, label: '', nonCash: true })))] });
+  };
   return (
     <div className="prize-editor">
       <label>{t('prizeCurrency')}
@@ -123,6 +129,7 @@ export function PrizeEditor({ t, tournament, table, onChange, excluded, onExclud
       </table>
       <div className="row">
         <Btn onClick={add}>{t('prizeAddRow')}</Btn>
+        {grades.length > 0 && <Btn onClick={perGrade}>{t('prizePerGrade')}</Btn>}
         <Btn onClick={() => { setFilling(''); setWrong(false); }}>{t('prizeBulk')}</Btn>
       </div>
       {filling !== undefined && (

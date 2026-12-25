@@ -35,6 +35,8 @@ impl Context<'_> {
             "sex" => p.sex.eq_ignore_ascii_case(value),
             "federation" => p.federation == value,
             "club" => p.club == value,
+            "grade" => p.grade.trim() == value,
+            "level" => p.level.trim() == value,
             "player" => value.parse() == Ok(number),
             "age" => age_group(&p.birth, self.t.reference(self.year)) == value,
             "category" => self.categories().iter().any(|c| self.t.in_category(c, p, self.t.reference(self.year))),

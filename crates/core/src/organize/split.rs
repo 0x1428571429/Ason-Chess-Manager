@@ -257,6 +257,10 @@ pub fn split(all: &mut Vec<Tournament>, index: usize, plan: &SplitPlan, names: &
     let mut made = Vec::with_capacity(filled);
     for (i, part) in cut.parts.iter().enumerate().filter(|(_, p)| !p.players.is_empty()) {
         let mut group = settings.clone();
+        // The groups of one event are filed together (S33, all groups at once).
+        if group.group.is_empty() {
+            group.group = t.name.clone();
+        }
         let name = names.get(i).map(|n| n.trim()).filter(|n| !n.is_empty());
         group.name = name.map_or_else(|| format!("{} · {}", t.name, part.label), str::to_owned);
         let players = part.players.iter().map(|&n| Player { manual_order: None, ..t.players[n as usize - 1].clone() });

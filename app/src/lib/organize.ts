@@ -6,6 +6,8 @@ export type SplitBy =
   | { by: 'birth'; years: number }
   | { by: 'group' }
   | { by: 'sex' }
+  | { by: 'grade' }
+  | { by: 'level'; bands: string[] }
   | { by: 'snake'; groups: number; apart: boolean };
 export type SplitPlan = SplitBy & { chosen: Record<number, number> };
 export interface Part { label: string; players: number[]; average: number | null; highest: number | null; lowest: number | null }
@@ -13,7 +15,7 @@ export interface Cut { parts: Part[]; unassigned: number[]; crowded: [number, nu
 
 export interface Merging { players: number; duplicates: { event: number; eventName: string; player: Player }[][] }
 
-export type ImportField = 'name' | 'latinName' | 'rating' | 'nationalRating' | 'fideId' | 'nationalId' | 'birth' | 'sex' | 'club'
+export type ImportField = 'name' | 'latinName' | 'localName' | 'grade' | 'level' | 'rating' | 'nationalRating' | 'fideId' | 'nationalId' | 'birth' | 'sex' | 'club'
   | 'federation' | 'title' | 'contact' | 'type' | 'group' | 'uid';
 export type ImportChoice = 'skip' | 'update' | 'takeNew' | 'add';
 export interface ImportOptions { mapping?: (ImportField | null)[]; fill: boolean; year: number; choices: Record<number, ImportChoice> }

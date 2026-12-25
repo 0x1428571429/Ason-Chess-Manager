@@ -139,6 +139,14 @@ pub fn set_prize_table(store: State<Store>, index: usize, table: PrizeTable, exc
 }
 
 #[tauri::command(async)]
+pub fn set_discipline(store: State<Store>, index: usize, discipline: op_core::Discipline) -> Reply {
+    store.edit(index, |t| {
+        t.discipline = discipline;
+        Ok(())
+    })
+}
+
+#[tauri::command(async)]
 pub fn set_categories(store: State<Store>, index: usize, categories: Categories) -> Reply {
     store.edit(index, |t| {
         t.set_categories(categories);

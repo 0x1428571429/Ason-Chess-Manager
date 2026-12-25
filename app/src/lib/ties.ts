@@ -1,6 +1,6 @@
 import type { Code, Modifier, Scoring, System, TieBreak, Tournament } from './api';
 import { points } from './api';
-import type { Key, Translate } from './i18n';
+import { translator, type Key, type Translate } from './i18n';
 
 export const MAX_TIE_BREAKS = 10;
 /** The list as the organizer ordered it, those that cannot be computed included. */
@@ -15,6 +15,25 @@ export const needsParams = (code: Code) => modifiers(code).length > 1 || code ==
 export const label = (spec: TieBreak) => (spec.modifier === 'NONE' ? spec.code : `${spec.code}-${spec.modifier}`);
 export const nameKey = (code: Code) => `tie${code}` as Key;
 export const aboutKey = (code: Code) => `about${code}` as Key;
+
+/** Where FIDE C.07 sets each tie-break out. */
+const ARTICLES: Partial<Record<Code, string>> = {
+  DE: '6', WIN: '7.1', WON: '7.2', BPG: '7.3', BWG: '7.4', PS: '7.5', REP: '7.6', STD: '7.7', TPN: '7.8',
+  BH: '8.1', AOB: '8.2', FB: '8.3', SB: '9.1', KS: '9.2',
+  ARO: '10.1', TPR: '10.2', PTP: '10.3', APRO: '10.4', APPO: '10.5', RTNG: '10.6',
+};
+
+/** A tie-break column's heading and hover. A Chinese screen gives the arbiters'
+ *  usual word beside FIDE's (S33, until the words are confirmed), and FIDE's
+ *  name and article on hover. */
+export function column(spec: TieBreak, t: Translate, language: string, about: string): { text: string; title: string } {
+  if (!language.startsWith('zh')) return { text: label(spec), title: about };
+  const english = translator('en')(nameKey(spec.code));
+  const own = t(nameKey(spec.code));
+  const modifier = spec.modifier === 'NONE' ? '' : ` ${spec.modifier}`;
+  const article = ARTICLES[spec.code] ? ` · C.07 ${ARTICLES[spec.code]}` : '';
+  return { text: (own === english ? own : `${own} / ${english}`) + modifier, title: `FIDE ${english}${modifier}${article}\n${about}` };
+}
 
 export const same = (a: TieBreak, b: TieBreak) =>
   a.code === b.code && a.modifier === b.modifier && !!a.reverse === !!b.reverse && !!a.forfeits === !!b.forfeits && (a.limit ?? 0) === (b.limit ?? 0);

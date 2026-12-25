@@ -2,7 +2,7 @@ import { useState, type ReactNode } from 'react';
 import { points, type Standing, type Tournament } from '../lib/api';
 import { cells, crossText, robinText, type Cell } from '../lib/cells';
 import { preference, setPreference, type Key, type Language, type Translate } from '../lib/i18n';
-import { label } from '../lib/ties';
+import { column, aboutKey } from '../lib/ties';
 import { Btn } from '../components/ui';
 
 const OUTCOMES: Record<string, Key> = { '1': 'scoreWin', '½': 'scoreDraw', '0': 'scoreLoss', '+': 'scoreForfeitWin', '−': 'scoreForfeitLoss', '*': 'adjournedGame' };
@@ -101,7 +101,7 @@ export function CrossTable({ t, tournament, language, toggle, ranking, after, ro
                 {!robin && <th>{t('rank')}</th>}<th>#</th><th className="held-column">{t('name')}</th><th>{t('rating')}</th>
                 {columns.map((column) => <th key={column}>{column}</th>)}
                 <th>{t('points')}</th>
-                {tournament.tieBreakList.map((spec, i) => <th key={`t${i}`}>{label(spec)}</th>)}
+                {tournament.tieBreakList.map((spec, i) => { const head = column(spec, t, language, t(aboutKey(spec.code))); return <th key={`t${i}`} title={head.title}>{head.text}</th>; })}
                 {robin && <th>{t('rank')}</th>}
               </tr>
             </thead>

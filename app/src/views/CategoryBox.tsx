@@ -6,7 +6,7 @@ import type { Key, Translate } from '../lib/i18n';
 import { Box } from './Box';
 
 const NUMBERS = [['ageFrom', 'condAgeFrom'], ['ageTo', 'condAgeTo'], ['ratingFrom', 'condRatingFrom'], ['ratingTo', 'condRatingTo']] as const;
-const LISTS = [['types', 'smType'], ['groups', 'playerGroup'], ['federations', 'federation'], ['clubs', 'condClub']] as const;
+const LISTS = [['types', 'smType'], ['groups', 'playerGroup'], ['federations', 'federation'], ['clubs', 'condClub'], ['levels', 'level'], ['grades', 'schoolGrade']] as const;
 
 const split = (text: string) => text.split(/[,，;；]/).map((part) => part.trim()).filter(Boolean);
 
@@ -20,7 +20,7 @@ export function CategoryBox({ t, index, tournament, settings, at, category, onSa
 }) {
   const [draft, setDraft] = useState(category);
   // The text as typed, so that a comma can be typed at all.
-  const [typed, setTyped] = useState(() => Object.fromEntries(LISTS.map(([field]) => [field, category[field].join(', ')])));
+  const [typed, setTyped] = useState(() => Object.fromEntries(LISTS.map(([field]) => [field, (category[field] ?? []).join(', ')])));
   const list = [...settings.list.slice(0, at), draft, ...settings.list.slice(at + 1)];
   const view = useCategoryView(index, tournament.rounds.length, tournament, { ...settings, list });
   const set = (part: Partial<Category>) => setDraft({ ...draft, ...part });
