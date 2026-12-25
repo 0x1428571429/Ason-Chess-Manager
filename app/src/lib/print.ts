@@ -224,6 +224,7 @@ export function words(t: Translate): Record<string, string> {
   out['note.unrated'] = t('noteUnrated', '{n}');
   out['note.manual'] = t('noteManual', '{n}');
   out['footer.page'] = t('footerPage', '{n}', '{m}');
+  out['footer.engine'] = t('footerEngine', '{n}', '{m}', '{k}');
   for (const stat of ['players', 'rated', 'averageRating', 'highestRating', 'entered', 'rounds', 'games', 'whiteWins', 'draws', 'blackWins', 'forfeits']) {
     out[`stat.${stat}`] = t(`stat_${stat}` as Key);
   }

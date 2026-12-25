@@ -1,0 +1,98 @@
+import { useState } from 'react';
+import { invoke, type Tournament } from '../../lib/api';
+import type { Translate } from '../../lib/i18n';
+import { account, setAccount, type Answer, type Send, type Status } from '../../lib/office';
+import { Btn } from '../../components/ui';
+import { Refused } from './Refused';
+
+const clock = (at: number) => new Date(at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false });
+
+/** Publication in the AsonChess App (S17, part 6). */
+export function Publish({ t, index, tournament, status, send, refresh, onData, onClose }: {
+  t: Translate; index: number; tournament: Tournament; status?: Status; send: Send; refresh: () => void;
+  onData: (all: Tournament[]) => void; onClose: () => void;
+}) {
+  const [name, setName] = useState(account);
+  const [refusal, setRefusal] = useState<Answer>();
+  const [busy, setBusy] = useState(false);
+  const [withdrawing, setWithdrawing] = useState(false);
+  const [checked, setChecked] = useState(false);
+  const [qr, setQr] = useState('');
+  const service = !!status && !status.refused;
+  const online = tournament.office?.online;
+  const settings = { auto: !!online?.auto, birthYear: !!online?.birthYear, minorInitials: !!online?.minorInitials };
+
+  const run = async (call: Record<string, unknown>) => {
+    setBusy(true);
+    setChecked(false);
+    const answer = await send({ account: name.trim(), at: Date.now(), ...call });
+    setRefusal(answer.refused ? answer : undefined);
+    setBusy(false);
+    refresh();
+    return answer;
+  };
+  const publish = () => run({ op: 'publish' });
+  const set = async (change: Partial<typeof settings>) => {
+    await send({ op: 'set', ...settings, ...change });
+    // Turning automatic publication on sends at once, so that nobody has to wait for a change.
+    if (change.auto && service) await publish();
+    else refresh();
+  };
+  const rename = async (title: string) => {
+    onData(await invoke<Tournament[]>('rename_tournament', { index, name: title }));
+    await publish();
+  };
+  const published = !!status?.number;
+  const remote = status?.remote;
+  return (
+    <div className="ask wide">
+      <div role="dialog" aria-modal="true" aria-label={t('ofPublishTitle')} onKeyDown={(e) => { if (e.key === 'Escape') onClose(); }}>
+        <h2>{t('ofPublishTitle')}</h2>
+        {!service && <p role="status">{t('ofNoService')}</p>}
+        {service && <label className="typed">{t('ofAccount')}<input value={name} onChange={(e) => { setName(e.target.value); setAccount(e.target.value.trim()); }} /></label>}
+        <p className="hint">{t('ofShown')}</p>
+        {status?.team && <p role="alert">{t('ofTeam')}</p>}
+        {(['birthYear', 'minorInitials', 'auto'] as const).map((key) => (
+          <label key={key} className="row">
+            <input type="checkbox" checked={settings[key]} onChange={(e) => void set({ [key]: e.target.checked })} />
+            {t(key === 'birthYear' ? 'ofBirthYear' : key === 'minorInitials' ? 'ofInitials' : 'ofAuto')}
+          </label>
+        ))}
+        {published && (
+          <p className="row">
+            {t('ofLink')}: <span className="link">{status.link}</span>
+            <Btn onClick={() => void navigator.clipboard.writeText(status.link)}>{t('ofCopy')}</Btn>
+            <Btn onClick={() => void invoke<string>('qr_code', { text: status.link }).then(setQr)}>QR</Btn>
+          </p>
+        )}
+        {qr && <img className="qr" alt={status?.link} src={`data:image/svg+xml;utf8,${encodeURIComponent(qr)}`} width={160} height={160} />}
+        <p role="status" className={`publish-status ${busy ? '' : status?.queued ? 'waiting' : status?.state === 'withdrawn' ? '' : remote ? 'synced' : ''}`}>
+          {busy ? t('ofSending')
+            : status?.queued ? t('ofQueued', status.queued)
+              : status?.state === 'withdrawn' ? t('ofWithdrawn')
+                : remote ? t('ofSynced', remote.round, remote.seq) : ''}
+        </p>
+        {checked && remote && (status.upToDate ? <p>{t('ofLatest', remote.round, clock(remote.sentAt))}</p> : (
+          <p className="row">{t('ofBehind', remote.round)}<Btn onClick={() => void publish()}>{t('ofPublishNow')}</Btn></p>
+        ))}
+        {refusal && <Refused {...{ t, tournament, refusal, rename, run }} onCancel={() => setRefusal(undefined)} />}
+        {withdrawing && (
+          <div role="alertdialog" aria-label={t('ofWithdraw')}>
+            <p>{t('ofWithdrawAsk')}</p>
+            <div className="row">
+              <Btn onClick={() => setWithdrawing(false)}>{t('ofCancel')}</Btn>
+              <Btn variant="danger-soft" onClick={() => { setWithdrawing(false); void run({ op: 'withdraw' }); }}>{t('ofWithdraw')}</Btn>
+            </div>
+          </div>
+        )}
+        <div className="row">
+          {published && status.state === 'live' && <Btn onClick={() => setWithdrawing(true)}>{t('ofWithdraw')}</Btn>}
+          {published && <Btn onClick={() => { refresh(); setChecked(true); }}>{t('ofCheck')}</Btn>}
+          <span className="spacer" />
+          <Btn onClick={onClose}>{t('close')}</Btn>
+          <Btn variant="primary" autoFocus disabled={!service || busy} onClick={() => void publish()}>{t(published ? 'ofUpdate' : 'ofPublish')}</Btn>
+        </div>
+      </div>
+    </div>
+  );
+}

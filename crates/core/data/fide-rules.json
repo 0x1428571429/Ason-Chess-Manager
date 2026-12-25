@@ -1,0 +1,21 @@
+{
+  "version": 2026,
+  "note": "FIDE B.02 and B.01. Check every value against the text of the year before a release.",
+  "cap": 400,
+  "minGames": 9,
+  "minScorePercent": 35,
+  "foreignFederations": 3,
+  "ownFederationMax": [3, 5],
+  "oneFederationMax": [2, 3],
+  "titledMin": [1, 2],
+  "levelMin": [1, 3],
+  "levelCount": 3,
+  "unratedMax": 2,
+  "unratedCounts": 1400,
+  "norms": [
+    { "title": "GM", "women": false, "performance": 2600, "average": 2380, "floor": 2200, "level": ["GM"] },
+    { "title": "IM", "women": false, "performance": 2450, "average": 2230, "floor": 2050, "level": ["GM", "IM"] },
+    { "title": "WGM", "women": true, "performance": 2400, "average": 2180, "floor": 2000, "level": ["GM", "IM", "WGM"] },
+    { "title": "WIM", "women": true, "performance": 2250, "average": 2030, "floor": 1850, "level": ["GM", "IM", "WGM", "WIM"] }
+  ]
+}

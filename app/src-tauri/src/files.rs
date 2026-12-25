@@ -19,7 +19,7 @@ pub fn report(store: State<Store>, index: usize, request: Request, format: Forma
 #[tauri::command(async)]
 pub fn save_file(app: tauri::AppHandle, name: String, extension: String, bytes: Vec<u8>) -> Result<String, String> {
     let extension = match extension.as_str() {
-        "html" | "txt" | "csv" | "xlsx" | "osm" | "event.json" => extension,
+        "html" | "txt" | "csv" | "xlsx" | "osm" | "xml" | "event.json" => extension,
         _ => "print.json".to_owned(),
     };
     download(&app, &name, &extension, &bytes)

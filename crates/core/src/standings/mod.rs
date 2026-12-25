@@ -2,7 +2,7 @@
 //! 2026). Article numbers refer to that text.
 
 mod placing;
-mod rating_tables;
+pub(crate) mod rating_tables;
 mod scoring;
 mod table;
 mod tiebreak;
