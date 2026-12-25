@@ -3,6 +3,7 @@ crates/core/tests/fixtures/** -text
 app/e2e/*-snapshots/** -text
 app/tests/golden/** -text
 crates/core/tests/golden/** -text
+crates/core/tests/data/** -text
 tests/golden/** -text
 *.pgn -text
 *.trf -text

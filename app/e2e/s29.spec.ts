@@ -1,6 +1,7 @@
 // The hall's screen (spec S29). Invented players only.
 import { expect, test, type Page } from '@playwright/test';
 import { event, open } from './event';
+import { golden } from './reports';
 
 type Made = Awaited<ReturnType<typeof event>>;
 const settings = (more: object = {}) => ({ show: JSON.stringify(more) });
@@ -95,6 +96,7 @@ test('S29 T-C-116 only the chosen boards are live', async ({ page }) => {
 
 for (const [name, width, height] of [['1080p', 1920, 1080], ['4k', 3840, 2160]] as const) {
   test(`S29 T05 the screen at ${name}`, async ({ page }) => {
+    test.skip(!golden, 'goldens are drawn on macOS');
     await page.setViewportSize({ width, height });
     await screen(page, await round(8), { auto: false, preset: 'before' }, '&sample');
     await expect(page).toHaveScreenshot(`screen-${name}.png`, { maxDiffPixelRatio: 0.01 });
@@ -104,6 +106,7 @@ for (const [name, width, height] of [['1080p', 1920, 1080], ['4k', 3840, 2160]] 
 for (const theme of ['light', 'dark', 'contrast', 'event']) {
   for (const font of ['standard', 'large', 'xlarge']) {
     test(`S29 T-R2-20 theme ${theme}, text ${font}`, async ({ page }) => {
+      test.skip(!golden, 'goldens are drawn on macOS');
       await page.setViewportSize({ width: 1920, height: 1080 });
       await screen(page, await round(8), { auto: false, preset: 'before', theme, font }, '&sample');
       await expect(page).toHaveScreenshot(`theme-${theme}-${font}.png`, { maxDiffPixelRatio: 0.01 });

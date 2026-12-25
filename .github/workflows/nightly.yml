@@ -18,6 +18,12 @@ jobs:
       - uses: actions/checkout@v7
       - uses: Swatinem/rust-cache@v2
       - uses: oven-sh/setup-bun@v2
+      - uses: actions/cache@v4
+        with:
+          path: |
+            app/public/fonts
+            app/fonts/cache
+          key: fonts-${{ hashFiles('app/fonts/sources.json') }}
       # Not `bun run build`: the app job runs the global checks, and they must not hide the tests here.
       - run: bun install --frozen-lockfile && bun run fonts && bunx tsc --noEmit && bunx vite build
         working-directory: app
@@ -30,6 +36,12 @@ jobs:
       - run: rustup target add wasm32-unknown-unknown
       - uses: Swatinem/rust-cache@v2
       - uses: oven-sh/setup-bun@v2
+      - uses: actions/cache@v4
+        with:
+          path: |
+            app/public/fonts
+            app/fonts/cache
+          key: fonts-${{ hashFiles('app/fonts/sources.json') }}
       - run: bun install --frozen-lockfile
         working-directory: app
       - name: Rust core for the web build

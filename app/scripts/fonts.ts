@@ -34,10 +34,22 @@ async function fetched(source: { file: string; url: string; sha256: string }, fo
   const path = join(folder, source.file);
   if (right(path, source.sha256)) return path;
   console.log(`fetching ${source.file}`);
-  const answer = await fetch(source.url, { signal: AbortSignal.timeout(600_000) });
-  if (!answer.ok) throw new Error(`${source.url}: HTTP ${answer.status}`);
-  write(path, Buffer.from(await answer.arrayBuffer()), source.sha256, source.url);
+  write(path, await download(source.url), source.sha256, source.url);
   return path;
+}
+
+/** The host answers 429 or 503 now and then; the address is pinned, so asking again is safe. */
+async function download(url: string, tries = 5): Promise<Buffer> {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      const answer = await fetch(url, { signal: AbortSignal.timeout(600_000) });
+      if (!answer.ok) throw new Error(`${url}: HTTP ${answer.status}`);
+      return Buffer.from(await answer.arrayBuffer());
+    } catch (error) {
+      if (attempt === tries) throw error;
+      await Bun.sleep(attempt * 5000);
+    }
+  }
 }
 
 async function fetchAll() {

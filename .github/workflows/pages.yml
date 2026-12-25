@@ -16,6 +16,12 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: oven-sh/setup-bun@v2
+      - uses: actions/cache@v4
+        with:
+          path: |
+            app/public/fonts
+            app/fonts/cache
+          key: fonts-${{ hashFiles('app/fonts/sources.json') }}
       # The demo and the scenario tests run the core as it is now.
       - run: rustup target add wasm32-unknown-unknown
       - run: |
