@@ -20,6 +20,24 @@ export type Ask = <T>(command: string, args: Record<string, unknown>) => Promise
 export async function answer<T>(command: string, args: Record<string, unknown>, ask: Ask): Promise<T> {
   switch (command) {
     case 'sharing': return null as T;
+    case 'displays': return [] as T;
+    case 'screen_sharing': return null as T;
+    case 'set_screen':
+      if (args.index === null) return null as T;
+      throw 'webDemo';
+    case 'screen_fullscreen':
+      if (args.on === false) window.close();
+      else await (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen());
+      return undefined as T;
+    // The browser cannot follow a file that is being written; the chosen tables show as not connected.
+    case 'live_boards': return ask<T>('live_boards', { index: args.index, pgn: (window as { __EBOARD__?: string }).__EBOARD__ ?? '', boards: args.boards, now: Date.now() });
+    // Phones reach the desktop app only. A test stands a network in with `__LAN__`.
+    case 'lan_status': case 'lan_check': case 'set_lan': case 'table_cards': {
+      const lan = (window as { __LAN__?: (command: string, args: Record<string, unknown>) => unknown }).__LAN__;
+      if (lan) return lan(command, args) as T;
+      if (command === 'lan_status' || (command === 'set_lan' && args.index === null)) return null as T;
+      throw 'webDemo';
+    }
     case 'rating_check': return checkServer(args.url as string) as Promise<T>;
     case 'rating_progress': return progress() as T;
     case 'rating_cancel': return cancelDownload() as T;

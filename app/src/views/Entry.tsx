@@ -12,6 +12,7 @@ import { beep } from '../lib/beep';
 import { BYE_KEYS, BYE_ORDER, keyHint, opening, resultsOf, ROW, UNRATED, type Again, type Find, type Model, type Write } from './entryModel';
 import { EntryGames } from './EntryGames';
 import { EntryHeader, EntryJump } from './EntryTop';
+import { PhoneQueue } from './PhoneQueue';
 
 type Props = {
   t: Translate; index: number; tournament: Tournament; start?: { round: number; missing: boolean; board?: number };
@@ -459,6 +460,7 @@ export function Entry({ t, index, tournament, start, onData, onClose, onPair, bl
           <Btn variant="primary" onClick={onPair}>{t('withKey', t('nextPairing', shownRound + 1), keyOf(bindings, 'pair'))}</Btn>
         </div>
       )}
+      <PhoneQueue {...{ t, index, tournament, onData }} />
       {listing && <UndoList {...{ t, index, tournament }} onClose={() => setListing(false)} />}
       {special && (
         <div className="banner special" role="menu" aria-label={t('result')}>

@@ -154,6 +154,8 @@ export interface Tournament {
   prizeTable?: PrizeTable;
   form: Form;
   card: CardStyle;
+  /** Results sent from phones (S28); absent until switched on. */
+  phone?: import('./phone').Phone;
 }
 
 export const call = (command: string, args?: Record<string, unknown>) => invoke<Tournament[]>(command, args);

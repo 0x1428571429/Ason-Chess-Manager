@@ -27,6 +27,7 @@ import { PlayerCard } from './views/PlayerCard';
 import { Settings } from './views/Settings';
 import { Invite } from './views/Invite';
 import { ScreenSettings } from './views/ScreenSettings';
+import { PhoneSettings } from './views/PhoneSettings';
 import { Btn } from './components/ui';
 import { Entry } from './views/Entry';
 import { UndoList } from './views/UndoList';
@@ -106,10 +107,10 @@ export function App() {
 
   // Registrations arrive from phones while the window is open.
   useEffect(() => {
-    if (tab !== 'players' || !registering) return;
-    const timer = setInterval(() => void call('list').then(setAll, () => {}), 4000);
+    if (!entering && (tab !== 'players' || !registering)) return;
+    const timer = setInterval(() => void call('list').then(setAll, () => {}), entering ? 2000 : 4000);
     return () => clearInterval(timer);
-  }, [tab, registering]);
+  }, [tab, registering, entering]);
 
   useEffect(() => {
     document.documentElement.lang = language;
@@ -416,7 +417,7 @@ export function App() {
                 if (tab === 'pairings') return <Rounds key={`${index}-${tournament.rounds.length}-${byHand}`} byHand={byHand > 0} {...props} onPair={ask} onForbid={() => setTab('settings')} onCheckIn={() => setTab('players')} onAbsences={() => setAbsent({})} onEnter={(round) => enterResults({ round, missing: false })} onPrint={openCenter} />;
                 if (tab === 'standings') return <Standings key={index} {...props} language={language} onSettings={() => setTab('settings')} onPrint={openCenter} onCsv={csv} view={ranking} onView={setRanking} onCard={openCard} onGame={(round, board) => enterResults({ round: round - 1, missing: false, board })} />;
                 if (tab === 'invite') return <Invite key={index} {...props} {...{ language }} />;
-                if (tab === 'settings') return <Settings key={`${index}-${tournament.name}`} {...props} onDelete={() => void remove()} onImport={openFile} onKeepTemplate={() => setOrganizing('saveTemplate')} />;
+                if (tab === 'settings') return <><Settings key={`${index}-${tournament.name}`} {...props} onDelete={() => void remove()} onImport={openFile} onKeepTemplate={() => setOrganizing('saveTemplate')} /><PhoneSettings key={`phone-${index}`} {...props} /></>;
                 return <ScreenSettings {...props} {...{ registering, setRegistering }} />;
               })()}
             </>

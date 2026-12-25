@@ -4,6 +4,7 @@ import { screenLanguage, translator } from '../lib/i18n';
 import type { ViewProps } from './Players';
 import { loadPromo, savePromo, type Promo } from '../lib/promo';
 import { Btn } from '../components/ui';
+import { ShowPanel } from './ShowPanel';
 
 interface Props extends ViewProps { registering: boolean; setRegistering: (on: boolean) => void }
 
@@ -31,6 +32,7 @@ export function ScreenSettings({ t, index, registering, setRegistering }: Props)
       <label>{t('link')}<input value={promo.link} disabled={!promo.show} onChange={(e) => change({ ...promo, link: e.target.value })} /></label>
       <label>{t('caption')}<input value={promo.caption} disabled={!promo.show} onChange={(e) => change({ ...promo, caption: e.target.value })} /></label>
       <Btn variant="primary" onClick={() => void invoke('open_screen', { index })}>{t('openScreen')}</Btn>
+      <ShowPanel {...{ t, index }} />
       <h2>{t('share')}</h2>
       <p className="hint">{t('shareHint')}</p>
       <Btn onClick={() => share(shared ? null : index)}>{t(shared ? 'shareStop' : 'shareStart')}</Btn>

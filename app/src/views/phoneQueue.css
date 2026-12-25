@@ -1,0 +1,16 @@
+.phone-queue { position: absolute; inset-block: 0; inset-inline-end: 0; z-index: 5; display: flex; flex-direction: column; align-items: flex-end; pointer-events: none; }
+.phone-queue > * { pointer-events: auto; }
+.phone-queue .phone-toggle { margin: 6px; }
+.phone-body { flex: 1; min-height: 0; width: 460px; max-width: 90vw; overflow: auto; padding: 0 12px 12px; background: var(--background); border-inline-start: 1px solid var(--separator); }
+.phone-queue.open { background: var(--background); }
+.entry:has(.phone-queue.open) { padding-inline-end: 460px; }
+.phone-all { display: flex; flex-wrap: wrap; gap: 6px; margin-block-end: 8px; }
+.phone-body table { width: 100%; border-collapse: collapse; }
+.phone-body th, .phone-body td { text-align: start; padding: 4px; vertical-align: top; }
+.phone-body tbody { border-top: 1px solid var(--separator); }
+.phone-body tbody[aria-selected='true'] { outline: 2px solid var(--accent); outline-offset: -2px; }
+.phone-body tbody.clash .source { color: #d70015; font-weight: 600; }
+.phone-body tbody.held { opacity: 0.55; }
+.phone-body .compare p { margin: 0 0 4px; }
+.phone-body .do button, .phone-body .compare button { margin-inline-end: 4px; }
+.entry:has(.phone-queue:not(.open)) > header { padding-inline-end: 140px; }
