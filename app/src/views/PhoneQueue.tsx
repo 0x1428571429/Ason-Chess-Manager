@@ -60,7 +60,8 @@ export function PhoneQueue({ t, index, tournament, onData }: Props) {
       if ((event.target as HTMLElement).tagName === 'BUTTON') return;
       event.preventDefault();
       // A conflict or a disagreement is never taken by a single key (S28 R2).
-      if (row.kind !== 'conflict' && row.kind !== 'disagree') accept(row, null);
+      if (row.kind === 'disagree') setFailed('needsCheck');
+      else if (row.kind !== 'conflict') accept(row, null);
     } else if (event.key === 'Delete' || event.key === 'Backspace') { event.preventDefault(); reject(row); }
     else if (event.key.toLowerCase() === 'd') { event.preventDefault(); hold(row); }
     else if (KEYED[Number(event.key) - 1]) { event.preventDefault(); accept(row, KEYED[Number(event.key) - 1]); }

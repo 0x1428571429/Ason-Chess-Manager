@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { invoke } from '../lib/api';
-import { screenLanguage } from '../lib/i18n';
+import { screenLanguage, translator } from '../lib/i18n';
+import { loadPromo } from '../lib/promo';
 import { loadSettings, type LiveBoard, type ShowData } from '../lib/show';
 import { loadControl, saveControl } from '../lib/showControl';
 import { Show } from './screen/Show';
@@ -11,6 +12,8 @@ export function Screen({ index }: { index: number }) {
   const [data, setData] = useState<ShowData>();
   const [live, setLive] = useState<{ boards: LiveBoard[]; connected: boolean }>();
   const [checkin, setCheckin] = useState('');
+  const [shared, setShared] = useState('');
+  const [code, setCode] = useState('');
   // Read again on every refresh, so a change in settings reaches an open screen.
   const [settings, setSettings] = useState(loadSettings);
   const [language, setLanguage] = useState(screenLanguage);
@@ -29,8 +32,8 @@ export function Screen({ index }: { index: number }) {
       } else setLive(undefined);
       // Shown only while the arbiter shares this tournament on the local network.
       void invoke<string | null>('sharing', { index })
-        .then((url) => (url ? invoke<string>('qr_code', { text: `${url}register` }) : ''))
-        .then(setCheckin, () => setCheckin(''));
+        .then((url) => Promise.all(url ? [invoke<string>('qr_code', { text: url }), invoke<string>('qr_code', { text: `${url}register` })] : ['', '']))
+        .then(([results, register]) => { setShared(results); setCheckin(register); }, () => { setShared(''); setCheckin(''); });
     };
     load();
     const refresh = setInterval(load, 2000);
@@ -54,6 +57,16 @@ export function Screen({ index }: { index: number }) {
     return () => window.removeEventListener('keydown', keys);
   }, []);
 
+  const promo = loadPromo(translator(language)('promoCaption'));
+  useEffect(() => {
+    if (promo.show && promo.link) void invoke<string>('qr_code', { text: promo.link }).then(setCode, () => setCode(''));
+    else setCode('');
+  }, [promo.show, promo.link]);
+
   if (!data) return null;
-  return <Show {...{ data, settings, language, live, checkin }} paused={control.paused} skip={control.skip} />;
+  const footer = [
+    ...(shared ? [{ code: shared, caption: translator(language)('shareCaption') }] : []),
+    ...(code ? [{ code, caption: promo.caption }] : []),
+  ];
+  return <Show {...{ data, settings, language, live, checkin, footer }} paused={control.paused} skip={control.skip} />;
 }

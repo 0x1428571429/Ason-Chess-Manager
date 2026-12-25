@@ -25,3 +25,7 @@
 .show .live article { background: var(--card); border: 1px solid var(--line); border-radius: 1.4vh; padding: 1.4vh 1.4vw; }
 .show .live h3, .show .live p { margin: 0.4vh 0; display: flex; justify-content: space-between; gap: 1vw; }
 .show .live em { color: #ff6961; }
+.show footer { margin-top: auto; display: flex; justify-content: center; gap: 3vw; color: var(--soft); }
+.show footer span { display: flex; align-items: center; gap: 1vw; }
+.show footer img { width: 12vh; height: 12vh; background: #fff; border-radius: 1.4vh; padding: .4vh; }
+.show td:last-child, .show th:last-child { text-align: start; }

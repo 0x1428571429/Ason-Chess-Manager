@@ -1,3 +1,5 @@
+//! S29: what the hall's screen may show.
+
 use op_core::{
     screen::Options,
     GameResult, Player, System, Tournament,

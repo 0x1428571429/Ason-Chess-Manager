@@ -3,13 +3,13 @@ import { createRoot } from 'react-dom/client';
 import { pageLanguage, setDocumentLanguage } from '../shared/document';
 import { Deputy } from './deputy';
 import { Player } from './player';
-import { TEXT, type Key } from './strings';
+import { WORDS, type Key } from './words';
 import './page.css';
 
 const language = pageLanguage();
 setDocumentLanguage(language);
 export type Say = (key: Key) => string;
-const say: Say = (key) => TEXT[language][key];
+const say: Say = (key) => WORDS[language][key];
 document.title = say('title');
 
 /** The page the self-check asks a phone to open (S28 R16). */

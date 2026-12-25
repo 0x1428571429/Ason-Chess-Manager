@@ -97,7 +97,7 @@ export function ShowPanel({ t, index }: { t: Translate; index: number }) {
       </fieldset>
       <label>{t('shStartTime')}<input type="time" value={s.startTime} onChange={(e) => change({ startTime: e.target.value })} /></label>
       <label>{t('shAnnouncement')}<input value={s.announcement} maxLength={300} onChange={(e) => change({ announcement: e.target.value })} /></label>
-      <label>{t('shSponsors')}<input type="file" accept="image/*" onChange={(e) => sponsor(e.target.files?.[0])} /></label>
+      <label>{t('shSponsors')}<span className="file button button--sm button--secondary">{t('openFile')}<input type="file" accept="image/*" onChange={(e) => sponsor(e.target.files?.[0])} /></span></label>
       {s.sponsors.length > 0 && <Btn onClick={() => change({ sponsors: [] })}>{t('shRemove')} ({s.sponsors.length})</Btn>}
       <label>{t('shBoards')}<input value={boards} onChange={(e) => { setBoards(e.target.value); change({ boards: e.target.value.split(/[^0-9]+/).map(Number).filter((n) => n > 0).slice(0, 20) }); }} /></label>
       <label>{t('shEboard')}<input value={s.eboard} onChange={(e) => change({ eboard: e.target.value })} /></label>

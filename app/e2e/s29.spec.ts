@@ -53,19 +53,17 @@ test('S29 T04 after publication the preset before the round starts by itself', a
 
 const countdown = { auto: false, preset: 'before', startTime: '14:30', playlists: { before: [{ page: 'countdown', seconds: 600 }], during: [], checkin: [] } };
 
-test('S29 N01 the countdown says the time left, second by second', async ({ page }) => {
-  await page.clock.install({ time: new Date('2026-05-02T14:17:55') });
-  await page.clock.pauseAt(new Date('2026-05-02T14:17:55.500'));
+test('S29-N01 the countdown says the time left, second by second', async ({ page }) => {
+  await page.clock.install({ time: new Date('2026-05-02T14:00:00') });
   await screen(page, await round(8), countdown);
-  await page.clock.pauseAt(new Date('2026-05-02T14:17:55.800')).catch(() => {});
-  await page.clock.runFor(300);
+  await page.clock.pauseAt(new Date('2026-05-02T14:17:55'));
   await expect(show(page)).toContainText('第 2 轮 14:30 开始');
   await expect(show(page)).toContainText('还有 12:05');
   await page.clock.runFor(1000);
   await expect(show(page)).toContainText('还有 12:04');
 });
 
-test('S29 B01 at the start time nothing is left to count', async ({ page }) => {
+test('S29-B01 at the start time nothing is left to count', async ({ page }) => {
   await page.clock.install({ time: new Date('2026-05-02T14:30:00') });
   await screen(page, await round(8), countdown);
   await expect(show(page)).toContainText('14:30 开始');
@@ -112,3 +110,14 @@ for (const theme of ['light', 'dark', 'contrast', 'event']) {
     });
   }
 }
+
+test('S29 T02 a page set to ten seconds turns after ten', async ({ page }) => {
+  await page.clock.install();
+  await screen(page, await round(80), { auto: false, preset: 'before', playlists: { before: [{ page: 'pairings', seconds: 10 }], during: [], checkin: [] } });
+  const count = show(page).locator('[data-count]');
+  await expect(count).toContainText('1 /');
+  await page.clock.runFor(9500);
+  await expect(count).toContainText('1 /');
+  await page.clock.runFor(1000);
+  await expect(count).toContainText('2 /');
+});

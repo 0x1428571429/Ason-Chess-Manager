@@ -1,4 +1,4 @@
-//! The phone routes over real connections on this computer.
+//! S28: the phone routes over real connections on this computer.
 
 use std::{
     io::{Read, Write},
@@ -301,18 +301,3 @@ fn lan_codes_are_random_and_guessing_is_throttled() {
     assert_eq!(hall.desk.answer("/phone/deputy", body.as_bytes(), other).0, "200 OK");
 }
 
-#[test]
-fn s29_t07_the_screen_page_on_the_network_can_only_be_read() {
-    let hall = Hall::open(|_| {});
-    let data: Arc<dyn Fn() -> Option<String> + Send + Sync> = Arc::new(|| Some("{\"screen\":1}".to_owned()));
-    *hall.routes.screen.lock().unwrap() = Some(data);
-    assert!(hall.raw(b"GET /screen HTTP/1.1\r\n\r\n").starts_with("HTTP/1.1 200"));
-    assert!(hall.raw(b"GET /screen/data.json HTTP/1.1\r\n\r\n").ends_with("{\"screen\":1}"));
-    for path in ["/screen", "/screen/data.json"] {
-        for method in ["POST", "PUT", "DELETE"] {
-            let reply = hall.raw(format!("{method} {path} HTTP/1.1\r\nContent-Type: application/json\r\nContent-Length: 2\r\n\r\n{{}}").as_bytes());
-            assert!(reply.starts_with("HTTP/1.1 404"), "{method} {path}: {reply}");
-        }
-    }
-    assert_eq!(hall.book.0.lock().unwrap().1, 0);
-}

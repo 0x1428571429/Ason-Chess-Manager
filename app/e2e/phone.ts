@@ -31,7 +31,7 @@ export function report(made: Made, number: number, result: string, more: object 
 
 /** Serves the phone page; `down` stands for a phone out of reach. */
 export async function serve(page: Page, made: Made, down: () => boolean = () => false) {
-  await page.route(/\/r$/, (route) => route.fulfill({ contentType: 'text/html', body: readFileSync(PAGE, 'utf8') }));
+  await page.route(/\/r(\?[^/]*)?$/, (route) => route.fulfill({ contentType: 'text/html', body: readFileSync(PAGE, 'utf8') }));
   await page.route(/\/phone\/.*/, async (route) => {
     if (down()) return route.abort();
     const path = new URL(route.request().url()).pathname;

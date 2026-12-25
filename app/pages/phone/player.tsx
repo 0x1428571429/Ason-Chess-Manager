@@ -2,7 +2,7 @@
 import { useEffect, useState } from 'react';
 import type { Say } from './main';
 import { ask, mark, Refused, SHOWN, type Board, type Result } from './server';
-import type { Key } from './strings';
+import type { Key } from './words';
 
 const BASIC: [Result, Key][] = [['whiteWins', 'whiteWins'], ['draw', 'draw'], ['blackWins', 'blackWins']];
 const MORE: Result[] = ['whiteForfeitWin', 'blackForfeitWin', 'doubleForfeit'];

@@ -15,6 +15,8 @@ export interface ShowProps {
   settings: Settings;
   language: Language;
   live?: { boards: LiveBoard[]; connected: boolean };
+  /** QR codes under every page, as SVG, each with what it is for. */
+  footer?: { code: string; caption: string }[];
   /** QR code of the check-in page, as SVG. */
   checkin?: string;
   paused?: boolean;
@@ -22,7 +24,7 @@ export interface ShowProps {
   skip?: number;
 }
 
-export function Show({ data, settings, language, live, checkin, paused = false, skip = 0 }: ShowProps) {
+export function Show({ data, settings, language, live, checkin, footer = [], paused = false, skip = 0 }: ShowProps) {
   const t = translator(language);
   const [at, setAt] = useState(0);
   const [now, setNow] = useState(() => new Date());
@@ -119,6 +121,7 @@ export function Show({ data, settings, language, live, checkin, paused = false, 
         {current && <span data-count>{((at + skip) % all.length) + 1} / {all.length}</span>}
       </header>
       {current ? body(current.page) : coming}
+      {footer.length > 0 && <footer>{footer.map((f) => <span key={f.caption}><img alt="" src={picture(f.code)} /><p>{f.caption}</p></span>)}</footer>}
     </div>
   );
 }

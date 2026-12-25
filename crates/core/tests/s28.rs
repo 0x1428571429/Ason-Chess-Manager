@@ -1,3 +1,5 @@
+//! S28: results from phones.
+
 //! S28, results from phones: the queue, what counts, and what a phone may say.
 
 use std::net::Ipv4Addr;
@@ -244,4 +246,10 @@ fn s28_t07_the_codes_of_the_assistants_stay_out_of_exported_files() {
     // An emptied code opens nothing.
     t.phone.deputies[0].code.clear();
     assert!(t.deputy_view("").is_none());
+}
+
+#[test]
+fn phone_refusals_have_the_codes_the_interface_translates() {
+    assert_eq!(op_core::Error::BadDeputy.code(), "badDeputy");
+    assert_eq!(op_core::Error::NeedsCheck.code(), "needsCheck");
 }
