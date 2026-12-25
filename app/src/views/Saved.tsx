@@ -14,7 +14,7 @@ export function Saved({ t }: { t: Translate }) {
     <div className="saved" role="status" data-react-aria-top-layer="true">
       <span>{t('saved')} {path}</span>
       {'__TAURI_INTERNALS__' in window && <Btn onClick={() => void invoke('reveal_file', { path }).catch(() => {})}>{t('openFolder')}</Btn>}
-      <Btn onClick={() => setPath('')}>{t('close')}</Btn>
+      <Btn aria-label={`${t('close')}: ${t('saved')}`} onClick={() => setPath('')}>×</Btn>
     </div>
   );
 }

@@ -43,13 +43,13 @@ export function Help({ t, language, tab, onGo }: {
   useEffect(() => {
     const add = () => document.querySelectorAll<HTMLElement>(DIALOGS).forEach((at) => {
       if (at.matches('.help') || at.querySelector('.help-mark') || at.parentElement?.closest(DIALOGS)) return;
-      const mark = document.createElement('button');
-      mark.type = 'button';
+      // A link, not one of the window's answers; its "?" is drawn by the style.
+      const mark = document.createElement('a');
+      mark.href = '#help';
       mark.className = 'help-mark';
-      mark.textContent = '?';
       mark.title = words.help;
       mark.setAttribute('aria-label', words.help);
-      mark.addEventListener('click', openHelp);
+      mark.addEventListener('click', (e) => { e.preventDefault(); openHelp(); });
       // A window whose top row is full says where the mark goes in it.
       const row = at.querySelector('[data-help-row]');
       (row ?? at).append(mark);

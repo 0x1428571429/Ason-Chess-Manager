@@ -474,7 +474,7 @@ input[aria-invalid=true] { border-color: var(--danger); outline: 1px solid var(-
 @media print { .saved { display: none; } }
 
 /* Help (S32). */
-.help-mark { position: absolute; inset-inline-end: 0.5rem; top: 0.5rem; width: 1.6rem; height: 1.6rem; border-radius: 50%; border: 1px solid #8886; background: transparent; color: inherit; cursor: pointer; }
+.help-mark { position: absolute; inset-inline-end: 0.5rem; top: 0.5rem; width: 1.6rem; height: 1.6rem; border-radius: 50%; border: 1px solid #8886; background: transparent; color: inherit; cursor: pointer; display: grid; place-items: center; text-decoration: none; }
 .help { width: min(46rem, calc(100vw - 2rem)); height: min(32rem, calc(100vh - 2rem)); margin: auto; padding: 1rem; border-radius: 0.75rem; border: 1px solid #8886; background: Canvas; color: CanvasText; }
 .help[open] { display: flex; flex-direction: column; gap: 0.75rem; }
 .help header { display: flex; justify-content: space-between; align-items: center; }
@@ -486,3 +486,4 @@ input[aria-invalid=true] { border-color: var(--danger); outline: 1px solid var(-
 .help article { overflow: auto; display: flex; flex-direction: column; gap: 0.75rem; align-items: flex-start; }
 :where([role="dialog"], [role="alertdialog"]) { position: relative; }
 [data-help-row] > .help-mark { position: static; flex: none; }
+.help-mark::before { content: "?"; }
