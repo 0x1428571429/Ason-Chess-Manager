@@ -62,6 +62,15 @@ import { de as formats_de } from '../locales/formats/de';
 import { fr as formats_fr } from '../locales/formats/fr';
 import { ar as formats_ar } from '../locales/formats/ar';
 import { hi as formats_hi } from '../locales/formats/hi';
+import { en as checker_en } from '../locales/checker/en';
+import { zh as checker_zh } from '../locales/checker/zh';
+import { zhHant as checker_zhHant } from '../locales/checker/zh-Hant';
+import { es as checker_es } from '../locales/checker/es';
+import { ru as checker_ru } from '../locales/checker/ru';
+import { de as checker_de } from '../locales/checker/de';
+import { fr as checker_fr } from '../locales/checker/fr';
+import { ar as checker_ar } from '../locales/checker/ar';
+import { hi as checker_hi } from '../locales/checker/hi';
 import { en as office_en } from '../locales/office/en';
 import { zh as office_zh } from '../locales/office/zh';
 import { zhHant as office_zhHant } from '../locales/office/zh-Hant';
@@ -73,13 +82,13 @@ import { ar as office_ar } from '../locales/office/ar';
 import { hi as office_hi } from '../locales/office/hi';
 import { NAMES, isRtl, resolveLanguage, type Language } from './languages';
 
-export type Key = Base | keyof typeof shelf_en | keyof typeof sheet_en | keyof typeof cycle_en | keyof typeof explain_en | keyof typeof team_en | keyof typeof formats_en | keyof typeof office_en;
+export type Key = Base | keyof typeof shelf_en | keyof typeof sheet_en | keyof typeof cycle_en | keyof typeof explain_en | keyof typeof team_en | keyof typeof formats_en | keyof typeof office_en | keyof typeof checker_en;
 export type { Language };
 export { resolveLanguage };
 
 const TEXT: Record<Language, Record<Key, string>> = {
-  en: { ...en, ...shelf_en, ...sheet_en, ...cycle_en, ...explain_en, ...team_en, ...formats_en, ...office_en }, zh: { ...zh, ...shelf_zh, ...sheet_zh, ...cycle_zh, ...explain_zh, ...team_zh, ...formats_zh, ...office_zh }, 'zh-Hant': { ...zhHant, ...shelf_zhHant, ...sheet_zhHant, ...cycle_zhHant, ...explain_zhHant, ...team_zhHant, ...formats_zhHant, ...office_zhHant }, es: { ...es, ...shelf_es, ...sheet_es, ...cycle_es, ...explain_es, ...team_es, ...formats_es, ...office_es },
-  ru: { ...ru, ...shelf_ru, ...sheet_ru, ...cycle_ru, ...explain_ru, ...team_ru, ...formats_ru, ...office_ru }, de: { ...de, ...shelf_de, ...sheet_de, ...cycle_de, ...explain_de, ...team_de, ...formats_de, ...office_de }, fr: { ...fr, ...shelf_fr, ...sheet_fr, ...cycle_fr, ...explain_fr, ...team_fr, ...formats_fr, ...office_fr }, ar: { ...ar, ...shelf_ar, ...sheet_ar, ...cycle_ar, ...explain_ar, ...team_ar, ...formats_ar, ...office_ar }, hi: { ...hi, ...shelf_hi, ...sheet_hi, ...cycle_hi, ...explain_hi, ...team_hi, ...formats_hi, ...office_hi },
+  en: { ...en, ...shelf_en, ...sheet_en, ...cycle_en, ...explain_en, ...team_en, ...formats_en, ...office_en, ...checker_en }, zh: { ...zh, ...shelf_zh, ...sheet_zh, ...cycle_zh, ...explain_zh, ...team_zh, ...formats_zh, ...office_zh, ...checker_zh }, 'zh-Hant': { ...zhHant, ...shelf_zhHant, ...sheet_zhHant, ...cycle_zhHant, ...explain_zhHant, ...team_zhHant, ...formats_zhHant, ...office_zhHant, ...checker_zhHant }, es: { ...es, ...shelf_es, ...sheet_es, ...cycle_es, ...explain_es, ...team_es, ...formats_es, ...office_es, ...checker_es },
+  ru: { ...ru, ...shelf_ru, ...sheet_ru, ...cycle_ru, ...explain_ru, ...team_ru, ...formats_ru, ...office_ru, ...checker_ru }, de: { ...de, ...shelf_de, ...sheet_de, ...cycle_de, ...explain_de, ...team_de, ...formats_de, ...office_de, ...checker_de }, fr: { ...fr, ...shelf_fr, ...sheet_fr, ...cycle_fr, ...explain_fr, ...team_fr, ...formats_fr, ...office_fr, ...checker_fr }, ar: { ...ar, ...shelf_ar, ...sheet_ar, ...cycle_ar, ...explain_ar, ...team_ar, ...formats_ar, ...office_ar, ...checker_ar }, hi: { ...hi, ...shelf_hi, ...sheet_hi, ...cycle_hi, ...explain_hi, ...team_hi, ...formats_hi, ...office_hi, ...checker_hi },
 };
 
 export const LANGUAGES = Object.fromEntries(

@@ -4,6 +4,7 @@ import type { Translate } from '../../lib/i18n';
 import { change, clock, type Status } from '../../lib/shelf';
 import { stale } from '../../lib/shelfState';
 import { Btn } from '../../components/ui';
+import { seatLines } from '../../lib/checker';
 import type { Said } from './useShelf';
 
 /** The copy of the format this program writes. */
@@ -24,6 +25,12 @@ export function Banners({ t, index, tournament, status, said, redoKey, onRedo, o
   const offer = tournament && !status?.readOnly && stale(tournament) && !later.includes(id);
   return (
     <>
+      {tournament?.seats && (
+        <div className="banner error seats" role="alert">
+          {t('ckSeats')} {seatLines(t, tournament.players.map((p) => p.name), tournament.seats).join('; ')}
+        </div>
+      )}
+      {tournament?.test && <p className="hint">{t('ckTestHint')}</p>}
       {status?.damaged && (
         <div className="banner error" role="alert">
           {t('damagedError', clock(status.damaged))}

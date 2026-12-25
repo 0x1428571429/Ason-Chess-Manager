@@ -25,6 +25,7 @@ export function TournamentList({ t, all, current, recent, onShow, onBin, childre
   const groups = [...new Set(shown.map(({ item }) => item.group ?? ''))].sort();
   const row = ({ item, index }: (typeof live)[number]) => (
     <Btn key={index} variant="ghost" className={`row${index === current ? ' current' : ''}${item.cancelled ? ' off' : ''}`} onClick={() => onShow(index)}>
+      {item.test && <span className="badge">{t('ckTestTag')}</span>}
       <span className="clip">{item.name}</span>
     </Btn>
   );

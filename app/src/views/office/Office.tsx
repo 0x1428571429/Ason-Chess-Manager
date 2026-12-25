@@ -49,7 +49,7 @@ export function OfficeButtons({ t, index, tournament, onData, exportFile, onSett
         setFailed(!!answer.refused);
         setTick((n) => n + 1);
       }
-      if (now.finished && wasFinished.current === false && now.number && !auto && !now.upToDate) setFinal(true);
+      if (now.finished && !tournament.test && wasFinished.current === false && now.number && !auto && !now.upToDate) setFinal(true);
       wasFinished.current = now.finished;
     };
     void look().catch((reason) => fail(String(reason)));
@@ -75,7 +75,7 @@ export function OfficeButtons({ t, index, tournament, onData, exportFile, onSett
         <Btn variant="ghost" onClick={() => setOpen(open === 'menu' ? undefined : 'menu')}>{t('ofMenu')}</Btn>
         {open === 'menu' && (
           <ul role="menu" aria-label={t('ofMenu')} onKeyDown={(e) => { if (e.key === 'Escape') setOpen(undefined); }}>
-            <li><button role="menuitem" autoFocus onClick={pick('publish')}>{t('ofPublish')}</button></li>
+            <li><button role="menuitem" autoFocus disabled={!!(tournament.test || tournament.seats)} title={tournament.test ? t('testEvent') : tournament.seats ? t('seatsBroken') : undefined} onClick={pick('publish')}>{t('ofPublish')}</button></li>
             <li><button role="menuitem" onClick={pick('chessResults')}>{t('crTitle')}</button></li>
           </ul>
         )}

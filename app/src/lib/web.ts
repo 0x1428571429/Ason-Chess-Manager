@@ -72,6 +72,6 @@ export async function invoke<T>(command: string, args: Record<string, unknown> =
     if (name === 'export') return ask({ export: rest });
     // A recorded result is stored with the `list` that follows it shortly.
     return ask({ [name]: rest }, !['record_result', 'entered_names', 'number_changes', 'report', 'pgn_preview', 'pgn_view', 'check_adjust', 'verify_round',
-      'rating_query', 'rating_manage', 'rating_import', 'shelf_read', 'organize_read', 'team_view', 'category_view', 'pair_preview', 'pair_conflicts', 'pairing_explain', 'pairing_why_not', 'pairing_candidates', 'online_read', 'post_report'].includes(name));
+      'rating_query', 'rating_manage', 'rating_import', 'shelf_read', 'organize_read', 'team_view', 'category_view', 'pair_preview', 'pair_conflicts', 'pairing_explain', 'pairing_why_not', 'pairing_candidates', 'online_read', 'post_report', 'checker_read'].includes(name));
   });
 }

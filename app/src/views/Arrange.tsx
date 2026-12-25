@@ -1,3 +1,5 @@
+import { errorText } from '../lib/i18n';
+import { saveEngineInput } from '../lib/checker';
 /** The pairing table and what an arbiter does to it by hand (S04). */
 import { PublishButtons, RoundStateLabel } from './RoundStateLabel';
 import { Candidates } from './Candidates';
@@ -233,6 +235,7 @@ export function Arrange({ t, index, tournament, run, round, setRound, shown, res
           {last && <Btn onClick={resort}>{t('resortTables')}</Btn>}
           <Btn selected={compare} onClick={() => setCompare(!compare)}>{t('compareEngine')}</Btn>
           <Btn onClick={verify}>{t('verifyRound')}</Btn>
+          {tournament.system === 'swiss' && !tournament.teams && <Btn onClick={() => void saveEngineInput(t, index, number).catch((e) => show({ kind: 'refused', lines: [errorText(t, String(e))] }))}>{t('ckExportInput')}</Btn>}
         </>}
         {!preset && <PublishButtons {...{ t, index, tournament, run }} round={number} />}
         {rounds.length > 1 && !preset && <Btn onClick={() => show({ kind: 'swapRounds' })}>{t('swapRounds')}</Btn>}

@@ -4,6 +4,7 @@ import type { Key, Translate } from '../lib/i18n';
 import { linesOf, titleOf, whyNotText, type Explanation, type WhyNot } from '../lib/pairingTrace';
 import { nameOf } from '../lib/adjust';
 import { Box } from './Box';
+import { copyEngineInput } from '../lib/checker';
 
 /** Why this game, and why not another (S27). Reads only. */
 export function ExplainWindow({ t, index, tournament, round, board, onClose }: {
@@ -14,6 +15,7 @@ export function ExplainWindow({ t, index, tournament, round, board, onClose }: {
   const [asking, setAsking] = useState(false);
   const [why, setWhy] = useState<WhyNot | null>(null);
   const [refused, setRefused] = useState<Key | ''>('');
+  const [copied, setCopied] = useState(false);
   const failed = (reason: unknown) => setRefused(String(reason) as Key);
   useEffect(() => {
     void invoke<Explanation>('pairing_explain', { index, round, board, recompute }).then(setTold, failed);
@@ -32,6 +34,7 @@ export function ExplainWindow({ t, index, tournament, round, board, onClose }: {
     ? [...(told.roundRobin || !told.dutch ? [] : [{ label: t('xpWhyNot'), run: () => setAsking(true) }]),
       { label: t('xpCopy'), run: () => void navigator.clipboard?.writeText([titleOf(t, players, told), ...lines, ...(answer ? [answer] : [])].join('\n')) }]
     : [{ label: t('xpRecompute'), run: () => setRecompute(true) }];
+  choices.push({ label: t(copied ? 'ckCopied' : 'ckCopyInput'), run: () => void copyEngineInput(index, round).then(() => setCopied(true), failed) });
   return (
     <Box title={titleOf(t, players, told)} cancel={t('close')} onCancel={onClose} choices={choices}>
       {lines.map((line) => <p key={line}>{line}</p>)}
