@@ -1,6 +1,7 @@
 //! S24, the compliance table: the absolute rules over very many events.
 //! `S24_EVENTS=100000 cargo test --release -p op-core --test s24 -- --ignored`
-//! `S24_SHARD`/`S24_SHARDS` split the events between machines.
+//! `S24_SHARD`/`S24_SHARDS` split the events between machines. The random events have
+//! 8 to 128 players, so that 100000 fit a night; FX-05 is the large one.
 
 mod fx;
 
@@ -32,7 +33,7 @@ fn s24_b01_absolute_rules_over_fx05_and_random_events() {
         let report = run(event, Dice(params.seed), &params, Some(&bbp), &failures).unwrap();
         assert!(report.passed() && report.rounds == 23, "{report:?}");
     }
-    let report = fuzz(events, (50, 500), (7, 13), 24 + u64::from(shard) * u64::from(events), Some(&bbp), &failures).unwrap();
+    let report = fuzz(events, (8, 128), (5, 11), 24 + u64::from(shard) * u64::from(events), Some(&bbp), &failures).unwrap();
     println!("{report:?}");
     assert!(report.passed() && report.events == events && report.compared == report.rounds, "{report:?}");
 }
