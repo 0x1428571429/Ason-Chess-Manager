@@ -40,7 +40,9 @@ export function PlayerForm({ t, number, tournament, onSave, onClose, onAbsences 
       {FIELDS.map(([field, label, help]) => (
         <label key={field}>{named(label, help)}
           <input name={field} aria-description={t(help)} defaultValue={player[field] ?? ''} required={field === 'name'}
-            {...(field === 'rating' || field === 'nationalRating' || field === 'fideId' ? { type: 'number', min: 0 } : {})} />
+            {...(field === 'rating' || field === 'nationalRating' || field === 'fideId' ? { type: 'number', min: 0 } : {})}
+              // A rating out of range is marked as it is typed (S34 P29).
+              onChange={field === 'rating' || field === 'nationalRating' ? (e) => { const n = Number(e.target.value); e.target.setAttribute('aria-invalid', String(n !== 0 && (n < 100 || n > 3500))); } : undefined} />
         </label>
       ))}
       <label>{named('latinName', 'helpLatinName')}<input name="latinName" aria-description={t('helpLatinName')} defaultValue={player.latinName ?? ''} /></label>

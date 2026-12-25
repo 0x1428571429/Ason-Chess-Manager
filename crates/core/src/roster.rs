@@ -36,6 +36,7 @@ impl Tournament {
         }
         self.rate_special = rate_special;
         self.info = info;
+        self.follow_start();
         let rounds = if self.two_games { rounds + rounds % 2 } else { rounds };
         self.rounds_planned = rounds.max(self.rounds.len() as u32);
         if self.rounds.is_empty() {
@@ -144,7 +145,7 @@ impl Tournament {
         Ok(())
     }
 
-    fn player_mut(&mut self, number: u32) -> Result<&mut Player, Error> {
+    pub(crate) fn player_mut(&mut self, number: u32) -> Result<&mut Player, Error> {
         (number as usize)
             .checked_sub(1)
             .and_then(|i| self.players.get_mut(i))

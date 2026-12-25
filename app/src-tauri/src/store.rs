@@ -183,6 +183,10 @@ impl Store {
         Ok(views(&self.state()?.all))
     }
 
+    pub fn all(&self) -> Result<Vec<Tournament>, String> {
+        Ok(self.state()?.all.clone())
+    }
+
     pub fn read<T>(&self, index: usize, f: impl FnOnce(&Tournament) -> T) -> Result<T, String> {
         self.state()?.all.get(index).map(f).ok_or_else(|| Error::NoSuchEntry.code())
     }

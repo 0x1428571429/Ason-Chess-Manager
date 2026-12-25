@@ -1,4 +1,5 @@
 import { boardNumber } from './lib/seats';
+import { QualityExits } from './views/quality/Exits'; import { useEntry } from './views/quality/Entry';
 import { RatingWindow, type Window as RatingView } from './views/rating/Panel';
 import { PrintBar } from './views/PrintBar';
 import { done, next, over, STEPS } from './lib/steps';
@@ -119,6 +120,8 @@ export function App() {
     document.documentElement.dir = LANGUAGES[language].rtl ? 'rtl' : 'ltr';
   }, [language]);
 
+  const entry = useEntry(run);
+  const [guard, setGuard] = useState<'pairing' | ReportKind>();
   const shelf = useShelf({ t, index, tournament, setAll, fail: setError });
   const step = useCallback(async (command: 'undo' | 'redo') => {
     const next = await shelf.step(command);
@@ -191,7 +194,9 @@ export function App() {
   }, [tournament, index, proceed, pairNow]);
 
   // A Swiss round is asked about first; a round robin has nothing to ask.
-  const ask = useCallback(() => (options.current = undefined, tournament?.system === 'swiss' && !tournament.teams && !tournament.cancelled && !pairingBlock(tournament.rounds.filter((r) => !r.partial)) ? setAsking(true) : void pair()), [tournament, pair]);
+  const askNow = useCallback(() => (options.current = undefined, tournament?.system === 'swiss' && !tournament.teams && !tournament.cancelled && !pairingBlock(tournament.rounds.filter((r) => !r.partial)) ? setAsking(true) : void pair()), [tournament, pair]);
+  // P09: a round beyond the plan is asked about before anything else.
+  const ask = useCallback(() => setGuard('pairing'), []);
 
   const enterResults = useCallback((start?: { round: number; missing: boolean; board?: number }) => {
     if (!tournament?.rounds.length || tournament.seats) { setError(tournament?.seats ? 'seatsBroken' : 'noRoundsYet'); return; }
@@ -226,7 +231,7 @@ export function App() {
     else setReport({ kind, check });
   }, (reason) => setError(String(reason)));
   const exportFile = (kind: string) => {
-    if (kind === 'trf16' || kind === 'trf26') return checkReport(kind);
+    if (kind === 'trf16' || kind === 'trf26') return setGuard(kind);
     // A list of players with contact details is chosen field by field (S11).
     if (kind === 'players') return setCenter({ lists: LISTS, list: 'startingList', output: 'csv' });
     if (kind === 'standings' || kind === 'page') putOut();
@@ -364,7 +369,8 @@ export function App() {
               <Btn variant="ghost" className="icon" label={t('redo')} onClick={() => void step('redo')}><RedoIcon /></Btn>
               <Btn variant="ghost" onClick={() => setListing(true)}>{t('undoList')}</Btn>
               <ShelfButtons t={t} index={index} tournament={shown} onOpen={setDrawer} onData={setAll} fail={setError} />
-              <OfficeButtons key={shown.id} t={t} index={index} tournament={shown} onData={setAll} exportFile={exportFile} onSettings={() => setTab('settings')} fail={setError} />
+              <OfficeButtons key={shown.id} t={t} index={index} tournament={shown} onData={setAll} exportFile={exportFile} onSettings={() => setTab('settings')} fail={setError}
+                onGo={(to, players) => { setOnly(players); setTab(to); }} onRatings={() => setRatings('update')} />
               <Btn variant="ghost" onClick={() => setOrganizing('saveTemplate')}>{t('saveAsTemplate')}</Btn>
               <Btn variant="ghost" onClick={() => setCenter({ lists: LISTS, list: 'startingList' })}>{t('allLists')}</Btn>
               {!over(shown) && !next(shown).pair && (
@@ -379,6 +385,9 @@ export function App() {
         <div className="content"><div className="page" key={epoch}>
           {configuring ? <Prefs t={t} onChange={() => setLanguage(initialLanguage())} /> : adding || empty ? (
             <>
+              {tournament && <QualityExits {...{ t, index, tournament, tab, entry, guard }} onData={setAll} fail={setError} undo={() => void step('undo')}
+                go={(to, players) => { setOnly(players); setTab(to); }} ratings={() => setRatings('update')}
+                pair={() => { setGuard(undefined); askNow(); }} report={(kind) => { setGuard(undefined); checkReport(kind); }} cancel={() => setGuard(undefined)} />}
               {message && <p className="error" role="alert">{message}</p>}
               <NewTournament {...{ t, language }} tournaments={all} onCreated={opened} onOpenFile={openFile} fail={setError}
                 onClose={empty ? undefined : () => setAdding(false)} />
@@ -412,7 +421,7 @@ export function App() {
               {unreported && <p className="error" role="alert">{t('cannotExportAdjourned', unreported.round + 1, boardNumber(tournament.rounds[unreported.round], unreported.board))}</p>}
               {notice && <p className="hint" role="status">{t(notice.key)} {notice.path}</p>}
               {(() => {
-                const props = { t, index, tournament, run, exportFile, fail: setError };
+                const props = { t, index, tournament, run: entry.save, exportFile, fail: setError };
                 const csv = () => void make(index, tournament, t, language, [{ list: 'standings' }], 'csv')
                   .then((made) => saveMade(`${tournament.name}-${t('standings')}`, made))
                   .then((path) => { putOut(); setNotice({ key: 'saved', path }); setError(''); }, (e) => setError(String(e)));

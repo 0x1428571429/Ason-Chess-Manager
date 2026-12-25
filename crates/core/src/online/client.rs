@@ -77,7 +77,7 @@ struct Uploaded {
 #[derive(Debug, Default)]
 pub struct Client {
     pub service: Option<Service>,
-    offline: bool,
+    pub(crate) offline: bool,
     timeouts: u32,
     /// What waits for the network, oldest first, by internal id.
     queue: BTreeMap<String, VecDeque<Snapshot>>,
@@ -107,7 +107,7 @@ fn year_and_month(t: &Tournament, at: u64) -> (i32, u32) {
 fn meta(t: &Tournament) -> Meta {
     let who = if t.info.organizer.trim().is_empty() { &t.info.arbiter } else { &t.info.organizer };
     Meta {
-        title: t.name.clone(),
+        title: t.public_title(),
         group: t.group.clone(),
         date: t.info.start_date.clone(),
         place: t.info.city.clone(),
@@ -186,7 +186,7 @@ impl Client {
         }
     }
 
-    pub(super) fn service(&mut self) -> &mut Service {
+    pub(crate) fn service(&mut self) -> &mut Service {
         self.service.get_or_insert_with(Service::default)
     }
 
@@ -296,6 +296,11 @@ impl Client {
         }
         if t.test || !t.seats_in_order() {
             return json!({ "refused": if t.test { "testEvent" } else { "seatsBroken" } });
+        }
+        // What "must be put right" (S34). The title has its own refusals below.
+        let musts = self.musts(t, account);
+        if !musts.is_empty() {
+            return json!({ "refused": "quality", "findings": musts });
         }
         if self.offline {
             // The title cannot be checked, so no number is taken until later.

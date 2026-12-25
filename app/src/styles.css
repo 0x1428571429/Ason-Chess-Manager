@@ -449,3 +449,14 @@ input[aria-invalid="true"] { outline: 2px solid #d70015; outline-offset: -1px; }
 .table-cards figure { margin: 0; text-align: center; break-inside: avoid; border: 1px dashed currentColor; padding: 8px; }
 .table-cards img { width: 100%; max-width: 160px; background: #fff; }
 @media print { body:has(.table-cards) * { visibility: hidden; } body:has(.table-cards) .table-cards, body:has(.table-cards) .table-cards * { visibility: visible; } body:has(.table-cards) .table-cards { position: absolute; inset: 0 0 auto 0; } }
+
+/* S34: data checks. */
+.quality-list { list-style: none; margin: 0; padding: 0; }
+.quality-list li { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 6px 0; }
+.quality-list li > span:nth-child(2) { flex: 1 1 240px; }
+.quality-list .must > [role=img] { color: var(--danger); }
+.quality-list .should > [role=img] { color: var(--warning); }
+.quality-gate > div { max-height: 85vh; overflow: auto; }
+.quality-notes, .quality-saved { margin: 0 20px 8px; font-size: 13px; }
+input[aria-invalid=true] { border-color: var(--danger); outline: 1px solid var(--danger); }
+.quality-foot:empty { display: none; }

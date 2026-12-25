@@ -6,20 +6,25 @@ import { Btn } from '../../components/ui';
 import { ChessResults } from './ChessResults';
 import { Publish } from './Publish';
 import { Reports } from './Reports';
+import { QualityGate } from '../quality/Gate';
 
 type Open = 'menu' | 'publish' | 'chessResults' | 'reports';
 
 /** The 互联网 and 报告 buttons of the top bar, and publication that goes on by
  *  itself: after a change, and when the network is back. */
-export function OfficeButtons({ t, index, tournament, onData, exportFile, onSettings, fail }: {
+export function OfficeButtons({ t, index, tournament, onData, exportFile, onSettings, fail, onGo, onRatings }: {
   t: Translate; index: number; tournament: Tournament; onData: (all: Tournament[]) => void;
   exportFile: (kind: string) => void; onSettings: () => void; fail: (reason: string) => void;
+  onGo: (tab: 'settings' | 'players', players?: number[]) => void; onRatings: () => void;
 }) {
   const [open, setOpen] = useState<Open>();
   const [status, setStatus] = useState<Status>();
   const [tick, setTick] = useState(0);
   const [failed, setFailed] = useState(false);
   const [final, setFinal] = useState(false);
+  // The post-event report is a way out too (S34).
+  const [reportable, setReportable] = useState(false);
+  useEffect(() => { if (open !== 'reports') setReportable(false); }, [open]);
   const tried = useRef('');
   const wasFinished = useRef<boolean>(undefined);
   const send = useCallback<Send>((call) => sendCall(index, call, onData), [index, onData]);
@@ -82,9 +87,13 @@ export function OfficeButtons({ t, index, tournament, onData, exportFile, onSett
       </span>
       {shown && <button type="button" className={`cloud ${shown.tone}`} onClick={pick('publish')}>☁ {shown.text}</button>}
       <Btn variant="ghost" onClick={pick('reports')}>{t('ofReports')}</Btn>
-      {open === 'publish' && <Publish {...{ t, index, tournament, status, send, refresh, onData }} onClose={() => setOpen(undefined)} />}
-      {open === 'chessResults' && <ChessResults {...{ t, index, tournament, send, onData, fail }} onClose={() => setOpen(undefined)} />}
-      {open === 'reports' && (
+      {open === 'publish' && <Publish {...{ t, index, tournament, status, send, refresh, onData, onGo, onRatings, fail }} onClose={() => setOpen(undefined)} />}
+      {open === 'chessResults' && <ChessResults {...{ t, index, tournament, send, onData, fail, onGo, onRatings }} onClose={() => setOpen(undefined)} />}
+      {open === 'reports' && !reportable && (
+        <QualityGate {...{ t, tournament }} exit="export" label={t('qcContinue')} onContinue={() => setReportable(true)} onCancel={() => setOpen(undefined)}
+          hands={{ index, onData, fail, go: (to, players) => { setOpen(undefined); onGo(to, players); }, ratings: () => { setOpen(undefined); onRatings(); } }} />
+      )}
+      {open === 'reports' && reportable && (
         <Reports {...{ t, index, tournament, exportFile, fail }} onSettings={() => { setOpen(undefined); onSettings(); }} onClose={() => setOpen(undefined)} />
       )}
       {final && (

@@ -5,7 +5,9 @@
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 
+use crate::office::quality::{consented, minor};
 use crate::office::Version;
+use crate::Scoring;
 use crate::reports::birth_year;
 use crate::{Player, RoundState, Tournament};
 
@@ -15,7 +17,9 @@ pub struct Info {
     pub title: String,
     pub group: String,
     pub city: String,
+    #[serde(default, skip_serializing_if = "String::is_empty")]
     pub organizer: String,
+    #[serde(default, skip_serializing_if = "String::is_empty")]
     pub arbiter: String,
     pub start_date: String,
     pub end_date: String,
@@ -23,6 +27,15 @@ pub struct Info {
     pub system: String,
     pub rounds: u32,
     pub tie_breaks: Vec<String>,
+    /// "notStarted", "inProgress", "finished" or "cancelled" (S34).
+    #[serde(default)]
+    pub stage: String,
+    /// Points for a win, draw and loss where they are not 1, ½, 0.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub scoring: Option<[f64; 3]>,
+    /// Contacts and prize money, which have no place in a title.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub notice: String,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -162,11 +175,10 @@ impl Tournament {
     fn entrant(&self, number: u32, p: &Player) -> Entrant {
         let online = &self.office.online;
         let born = birth_year(&p.birth);
-        let year = birth_year(&self.info.start_date);
-        let minor = born.zip(year).is_some_and(|(born, year)| year - born < 18);
+        let minor = minor(&p.birth, &self.info.start_date);
         Entrant {
             number,
-            name: if online.minor_initials && minor { initials(&p.name) } else { p.name.clone() },
+            name: if online.minor_initials && minor && !consented(p) { initials(&p.name) } else { p.name.clone() },
             title: p.title.clone(),
             fide_id: p.fide_id,
             federation: p.federation.clone(),
@@ -224,7 +236,7 @@ impl Tournament {
         Snapshot {
             internal_id: self.id.clone(),
             info: Info {
-                title: self.name.clone(),
+                title: self.public_title(),
                 group: self.group.clone(),
                 city: self.info.city.clone(),
                 organizer: self.info.organizer.clone(),
@@ -235,6 +247,15 @@ impl Tournament {
                 system: json!(self.system).as_str().unwrap_or_default().to_owned(),
                 rounds: self.rounds_planned,
                 tie_breaks: self.tie_break_list().iter().map(|s| s.label()).collect(),
+                stage: match () {
+                    _ if self.cancelled => "cancelled",
+                    _ if self.office.quality.finished => "finished",
+                    _ if self.rounds.is_empty() => "notStarted",
+                    _ => "inProgress",
+                }
+                .to_owned(),
+                scoring: (self.scoring != Scoring::default()).then(|| [self.scoring.win, self.scoring.draw, self.scoring.loss].map(|h| f64::from(h) / 2.0)),
+                notice: self.office.quality.notice.clone(),
             },
             players: self.players.iter().enumerate().map(|(i, p)| self.entrant(i as u32 + 1, p)).collect(),
             rounds,
