@@ -9,6 +9,7 @@ pub mod adjust;
 pub mod categories;
 pub mod pair_options;
 pub mod engine;
+pub mod fide;
 pub mod exchange;
 mod byes;
 pub mod checks;

@@ -18,7 +18,7 @@ pub(crate) fn rating_difference(fraction: f64) -> f64 {
 }
 
 /// Table 8.1.2: the expected score, in hundredths, at a difference in rating.
-pub(super) fn probability(difference: i64) -> i64 {
+pub(crate) fn probability(difference: i64) -> i64 {
     /// The largest difference giving 0.50, 0.51 and so on to 0.99.
     const UPTO: [i64; 50] = [
         3, 10, 17, 25, 32, 39, 46, 53, 61, 68, 76, 83, 91, 98, 106, 113, 121, 129, 137, 145, 153, 162, 170, 179, 188,
