@@ -346,8 +346,11 @@ impl Client {
             t.note_corrections(before, reason, at);
         }
         let now = t.snapshot();
-        if waiting.back().is_none_or(|last| last.digest() != now.digest()) {
-            waiting.push_back(now);
+        // What was queued offline is the same event: only the record of what
+        // changed is new, and goes out with it.
+        match waiting.back_mut() {
+            Some(last) if Snapshot { corrections: now.corrections.clone(), ..last.clone() }.digest() == now.digest() => last.corrections = now.corrections,
+            _ => waiting.push_back(now),
         }
         let mut sent = 0;
         while let Some(mut snapshot) = waiting.pop_front() {

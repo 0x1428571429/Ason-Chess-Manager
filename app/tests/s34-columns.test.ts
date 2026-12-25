@@ -152,7 +152,8 @@ test('S34 T-Q-23-E every code a federation says nothing', async () => {
 
 test('S34 T-Q-24-N two names on one line can be split, without ratings', async () => {
   const b = await entered([{ name: 'Testa + Testb' }]);
-  expect(b.one(0, 'q46')!.level).toBe('must');
+  expect(b.ids(0).filter((id) => id === 'q46')).toHaveLength(2);
+  expect(b.publish(0).refused).toBe('quality');
   b.act(0, { do: 'split', number: 1 });
   expect(b.all[0]!.players.map((p) => [p.name, p.rating])).toEqual([['Testa', null], ['Testb', null]]);
 });
@@ -168,4 +169,12 @@ test('S34 T-Q-24-B a pairs event keeps the two on one line and says so in the da
 
 test('S34 T-Q-24-E a hyphenated surname is one person', async () => {
   expect(await has([{ name: 'Testa-Testb, Ana' }], 'q46')).toBe(false);
+});
+
+test('S34 T-Q-15 the order picked in the window is the order read', async () => {
+  for (const [dayFirst, born] of [[true, '2014-02-01'], [false, '2014-01-02']] as const) {
+    const b = await entered([{ name: 'Testa Ana' }]);
+    b.change('organize', { call: { call: 'import', index: 0, bytes: Array.from(new TextEncoder().encode('name,birth\nTestb Bo,01/02/2014\n')), options: { fill: false, year: 2026, choices: {}, dayFirst } } });
+    expect(b.all[0]!.players.find((p) => p.name === 'Testb Bo')?.birth).toBe(born);
+  }
 });

@@ -3,7 +3,7 @@
 
 mod actions;
 mod encoding;
-mod fields;
+pub(crate) mod fields;
 mod games;
 mod event;
 mod exits;

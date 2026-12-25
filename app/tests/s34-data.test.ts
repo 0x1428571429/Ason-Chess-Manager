@@ -164,3 +164,21 @@ test('S34 T-Q-22 670 players go out in one piece', async () => {
   expect(made.players).toHaveLength(670);
   expect(made.standings.at(-1)!.rows).toHaveLength(670);
 });
+
+test('S34 T-Q-17 merged events never share an id', async () => {
+  const b = await played(0, 8);
+  b.publish(0);
+  copyOf(b, 'Copy 2026');
+  b.change('organize', { call: { call: 'merge', indexes: [0, 1], name: 'Merged 2026', picks: Array.from({ length: 8 }, () => null) } });
+  const merged = b.all.length - 1;
+  b.publish(merged);
+  const ids = b.all[merged]!.players.map((p) => p.publicId);
+  expect(ids.length).toBeGreaterThan(0);
+  expect(new Set(ids).size).toBe(ids.length);
+});
+
+test('S34 T-Q-16 an imported national category is not kept as a title', async () => {
+  const b = await played(0, 0);
+  b.change('organize', { call: { call: 'import', index: 0, bytes: Array.from(new TextEncoder().encode('name,title\nTesta Ana,3N\nTestb Bo,FM\n')), options: { fill: false, year: 2026, choices: {} } } });
+  expect(b.all[0]!.players.map((p) => [p.name, p.title, p.level ?? '']).sort()).toEqual([['Testa Ana', '', '3N'], ['Testb Bo', 'FM', '']]);
+});

@@ -1,6 +1,6 @@
 // S34 4.3: results, seats and what may be published. Invented players only.
 import { expect, test } from 'bun:test';
-import { bench, list, zh } from './s34';
+import { zh as words } from '../src/locales/quality/zh'; import { bench, list, zh } from './s34';
 import { guarding, sentence } from '../src/lib/quality';
 
 async function played(rounds: number, players = 8, planned = 9) {
@@ -143,4 +143,10 @@ test('S34 T-Q-P52-E a test event is barred with its own word', async () => {
   b.act(0, { do: 'kind', kind: 'test' });
   expect(b.says(0, 'p52')).toContain('测试');
   expect(b.publish(0).refused).toBe('quality');
+});
+
+test('the words for two boards of one number, which no event can be brought to hold', () => {
+  const finding = { id: 'p39', level: 'must' as const, when: [], params: { round: 2, board: 3 }, players: [], keys: [] };
+  const t = (key: string, ...values: (string | number)[]) => values.reduce<string>((out, v, i) => out.replace(`{${'nmk'[i]}}`, String(v)), words[key as keyof typeof words]);
+  expect(sentence(t, finding, { players: [] } as unknown as Parameters<typeof sentence>[2])).toBe('第 2 轮有两个第 3 台。');
 });

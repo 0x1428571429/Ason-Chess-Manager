@@ -36,6 +36,7 @@ pub struct Options {
     /// The year it is, which no birth is after.
     pub year: Option<i32>,
     /// How "01/02/2014" is read, once said.
+    #[serde(rename = "dayFirst")]
     pub day_first: Option<bool>,
     /// By row number.
     #[serde(deserialize_with = "super::numbered")]
@@ -212,6 +213,9 @@ fn lines(t: &Tournament, rows: &[(u32, Vec<String>)], mapping: &Mapping, options
     let mut fresh: Vec<(u32, Player)> = Vec::new();
     for (row, cells) in rows {
         let (mut player, mut problems) = parse(cells, mapping, options.year.unwrap_or(2100), options.day_first);
+        if t.discipline == crate::Discipline::default() {
+            crate::office::quality::fields::category_from_title(&mut player);
+        }
         let choice = options.choices.get(row).copied();
         let mut status = Status::New;
         let (mut number, mut old_name) = (None, String::new());

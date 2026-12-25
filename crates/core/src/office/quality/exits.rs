@@ -55,7 +55,10 @@ pub struct Hub {
 }
 
 pub fn hub(all: &[Tournament], index: usize, today: &str, account: &str, lists: Option<&Library>) -> Hub {
-    let open = findings(all, index, today, account, lists);
+    let mut open = findings(all, index, today, account, lists);
+    // One said twice, as advice at entry and as a must at publication, is listed once.
+    let musts: Vec<_> = open.iter().filter(|f| f.level == Level::Must).map(|f| (f.id, f.players.clone())).collect();
+    open.retain(|f| f.level != Level::Should || !musts.contains(&(f.id, f.players.clone())));
     let Some(t) = all.get(index).filter(|t| !t.office.quality.ignored.is_empty()) else { return Hub { open, ignored: Vec::new() } };
     let mut copy = all.to_vec();
     copy[index].office.quality.ignored.clear();

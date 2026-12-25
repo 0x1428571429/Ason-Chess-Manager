@@ -24,6 +24,17 @@ pub fn title_code(text: &str) -> Option<&'static str> {
     TITLES.iter().copied().find(|t| t.eq_ignore_ascii_case(text.trim()))
 }
 
+/// Only a FIDE title is stored as one; anything else is a national category (S34 T-Q-16).
+pub(crate) fn category_from_title(p: &mut crate::Player) {
+    if p.title.trim().is_empty() || title_code(&p.title).is_some() {
+        return;
+    }
+    let other = std::mem::take(&mut p.title);
+    if p.level.is_empty() {
+        p.level = other;
+    }
+}
+
 /// Fewer than two different letters (one Chinese character), or a family name
 /// with nothing after the comma.
 fn incomplete(name: &str) -> bool {
@@ -99,7 +110,10 @@ impl Tournament {
             }
             // Q46
             if !paired && pair(&p.name).is_some() && !ignored.contains(&key("q46")) {
-                found.add("q46", Level::Must, BOTH, json!({ "name": p.name }), vec![n], vec![key("q46")]);
+                // Advice as it is typed; still there at publication, it closes the way.
+                for (level, exit) in [(Level::Should, ENTRY), (Level::Must, PUBLISH)] {
+                    found.add("q46", level, &[exit], json!({ "name": p.name }), vec![n], vec![key("q46")]);
+                }
             }
             let club = p.club.trim();
             if title_code(club).is_some() || person(club) {

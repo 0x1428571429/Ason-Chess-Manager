@@ -27,7 +27,7 @@ export function QualityBell({ t, tournament, hands }: { t: Translate; tournament
   };
   return (
     <>
-      <button type="button" className="cloud bell" aria-label={`${t('qcHub')} ${count}`} onClick={() => setOpen(true)}>
+      <button type="button" className="bell" aria-label={`${t('qcHub')} ${count}`} onClick={() => setOpen(true)}>
         <span aria-hidden="true">🔔</span>{count > 0 && <span className="badge" data-testid="quality-badge">{count}</span>}
       </button>
       {open && (

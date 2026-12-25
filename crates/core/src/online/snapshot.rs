@@ -261,19 +261,29 @@ impl Tournament {
             for game in &round.games {
                 let same = |g: &&Game| (g.white, g.black) == (game.white, game.black);
                 let Some(old) = then.games.iter().find(same).filter(|old| !old.result.is_null() && old.result != game.result) else { continue };
+                // A publication tried again records it once.
+                let last = self.office.quality.corrections.iter().rev().find(|c| (c.round, c.board) == (round.round, Some(game.board)));
+                if last.is_some_and(|c| c.old == old.result && c.new == game.result) {
+                    continue;
+                }
                 noted.push(Correction { round: round.round, reason: reason.trim().to_owned(), board: Some(game.board), old: old.result.clone(), new: game.result.clone(), at });
             }
         }
         self.office.quality.corrections.extend(noted);
     }
 
-    /// Gives every player the number that stays theirs, once published.
+    /// Gives every player the number that stays theirs, once published. Merged
+    /// events can bring one number twice; the later player gets a new one.
     pub(crate) fn number_players(&mut self) {
         let taken = |p: &Player| p.public_id.strip_prefix('p').and_then(|n| n.parse::<u32>().ok()).unwrap_or(0);
         let mut last = self.players.iter().map(taken).max().unwrap_or(0);
-        for p in self.players.iter_mut().filter(|p| p.public_id.is_empty()) {
-            last += 1;
-            p.public_id = format!("p{last}");
+        let mut seen = std::collections::BTreeSet::new();
+        for p in &mut self.players {
+            if p.public_id.is_empty() || !seen.insert(p.public_id.clone()) {
+                last += 1;
+                p.public_id = format!("p{last}");
+                seen.insert(p.public_id.clone());
+            }
         }
     }
 

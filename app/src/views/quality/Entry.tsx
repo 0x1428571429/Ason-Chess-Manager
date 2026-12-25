@@ -18,6 +18,8 @@ export function useEntry(run: (command: string, args?: Args) => Promise<Tourname
   const [blocked, setBlocked] = useState<Blocked>();
   const [saved, setSaved] = useState<{ list: Finding[]; tournament: Tournament }>();
 
+  const said = useRef<{ at: number; list: Finding[] }>({ at: 0, list: [] });
+
   const save = useCallback(async (command: string, args?: Args): Promise<Tournament[] | undefined> => {
     const draft = args && draftOf(command, args);
     if (!args || !draft) return run(command, args);
@@ -37,7 +39,14 @@ export function useEntry(run: (command: string, args?: Args) => Promise<Tourname
     if (!next) return next;
     const made = (await findings(index).catch(() => [])).filter((f) => f.id === 'p19' || f.id === 'p31' || f.id === 'p45');
     if (!made.length) return next;
-    setSaved({ list: made, tournament: next[index] });
+    // Two of a kind within ten seconds are said as one (S34 4.4).
+    const before = Date.now() - said.current.at < 10_000 ? said.current.list : [];
+    const list = [...before.filter((old) => !made.some((f) => f.id === old.id)), ...made.map((f) => {
+      const old = before.find((o) => o.id === f.id);
+      return old && typeof f.params.n === 'number' ? { ...f, params: { ...f.params, n: f.params.n + Number(old.params.n) } } : f;
+    })];
+    said.current = { at: Date.now(), list };
+    setSaved({ list, tournament: next[index] });
     // A step of its own, so that undo brings back what was typed.
     return run('quality_act', { index, act: { do: 'tidy' } });
   }, [run]);
