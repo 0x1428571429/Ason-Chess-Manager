@@ -1186,4 +1186,7 @@ export const ru: Record<Key, string> = {
   namesLocal: "Имя по-китайски",
   namesLatin: "Имя латиницей",
   bothNames: "Показывать китайские имена с пиньинем",
+  usualBH: "Бухгольц",
+  usualWIN: "Число побед",
+  usualDE: "Личная встреча",
 };

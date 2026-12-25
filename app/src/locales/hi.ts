@@ -1186,4 +1186,7 @@ export const hi: Record<Key, string> = {
   namesLocal: "चीनी नाम",
   namesLatin: "लैटिन नाम",
   bothNames: "चीनी नाम पिनयिन के साथ दिखाएँ",
+  usualBH: "बुखोल्ज़",
+  usualWIN: "जीत की संख्या",
+  usualDE: "आपसी मुकाबला",
 };

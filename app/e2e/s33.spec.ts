@@ -15,7 +15,7 @@ test('S33-E01 a polyphonic given name asks to be confirmed', async ({ page }) =>
   await page.getByRole('button', { name: '添加', exact: true }).click();
   await page.getByRole('button', { name: '自动生成拼音' }).click();
   const cell = page.locator('td.unsure');
-  await expect(cell).toHaveAttribute('title', '“乐”可读 le 或 yue，请确认');
+  await expect(cell).toHaveAttribute('title', '‘乐’可读 le 或 yue，请确认');
   await cell.getByRole('combobox').selectOption('le');
   await expect(page.locator('td.unsure')).toHaveCount(0);
   await expect(page.getByText('Yang, Lele')).toBeVisible();

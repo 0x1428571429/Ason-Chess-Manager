@@ -29,7 +29,9 @@ const ARTICLES: Partial<Record<Code, string>> = {
 export function column(spec: TieBreak, t: Translate, language: string, about: string): { text: string; title: string } {
   if (!language.startsWith('zh')) return { text: label(spec), title: about };
   const english = translator('en')(nameKey(spec.code));
-  const own = t(nameKey(spec.code));
+  // The arbiters' usual word, where it is not the one the lists already use.
+  const usual = ({ BH: 'usualBH', WIN: 'usualWIN', DE: 'usualDE' } as const)[spec.code as 'BH' | 'WIN' | 'DE'];
+  const own = t(usual ?? nameKey(spec.code));
   const modifier = spec.modifier === 'NONE' ? '' : ` ${spec.modifier}`;
   const article = ARTICLES[spec.code] ? ` · C.07 ${ARTICLES[spec.code]}` : '';
   return { text: (own === english ? own : `${own} / ${english}`) + modifier, title: `FIDE ${english}${modifier}${article}\n${about}` };

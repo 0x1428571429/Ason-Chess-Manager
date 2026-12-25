@@ -1159,5 +1159,8 @@ export const en = {
   namesLocal: "Chinese name",
   namesLatin: "Latin name",
   bothNames: "Show Chinese names with pinyin",
+  usualBH: "Buchholz",
+  usualWIN: "Number of wins",
+  usualDE: "Direct encounter",
 };
 export type Key = keyof typeof en;

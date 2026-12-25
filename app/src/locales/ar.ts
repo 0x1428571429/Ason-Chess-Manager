@@ -1186,4 +1186,7 @@ export const ar: Record<Key, string> = {
   namesLocal: "الاسم بالصينية",
   namesLatin: "الاسم اللاتيني",
   bothNames: "إظهار الأسماء الصينية مع البينيين",
+  usualBH: "بوخهولز",
+  usualWIN: "عدد الانتصارات",
+  usualDE: "المواجهة المباشرة",
 };

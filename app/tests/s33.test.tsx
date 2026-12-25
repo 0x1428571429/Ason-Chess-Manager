@@ -14,7 +14,7 @@ test('S33 T04 a name that reads two ways is marked for a second look', () => {
   const player = { name: '杨乐乐', localName: '杨乐乐', latinName: 'Yang, Lele', latinDoubt: [{ hanzi: '乐', readings: ['le', 'yue'], chosen: '' }] } as unknown as Player;
   const html = renderToStaticMarkup(<table><tbody><tr><NameCells t={zh} player={player} local={(v) => v} latin={(v) => v} onSave={() => {}} /></tr></tbody></table>);
   expect(html).toContain('class="unsure"');
-  expect(html).toContain('“乐”可读 le 或 yue，请确认');
+  expect(html).toContain('‘乐’可读 le 或 yue，请确认');
 });
 
 test('S33 T-R2-31 a Chinese screen heads a tie-break in both languages, with FIDE\'s article', () => {
