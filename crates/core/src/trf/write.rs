@@ -104,7 +104,8 @@ impl Tournament {
         }
         let mut line = format!("{:<width$}", "132", width = ROUNDS_AT + 2);
         for day in self.info.round_dates.split(',') {
-            let day = date(day);
+            // A time may follow the date (S34); the report has none.
+            let day = date(day.split_whitespace().next().unwrap_or_default());
             let short = if day.len() == 10 && day.as_bytes()[4] == b'/' { &day[2..] } else { &day };
             let _ = write!(line, "{:<10}", cut(short, 8));
         }

@@ -1,7 +1,7 @@
 // S05 「测试明细（12-24 自查补全）」: the [W] half of each case. Invented players only.
 import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
-import { open, confirmPair } from './event';
+import { open, confirmPair, passChecks } from './event';
 import { at, fx, json, openFx, text } from './fx';
 
 const toSettings = (page: Page) => page.getByRole('tab', { name: '设置' }).click();
@@ -9,6 +9,7 @@ const check = (page: Page) => page.getByRole('alertdialog', { name: '导出前�
 const ask = async (page: Page) => {
   await toSettings(page);
   await page.getByRole('button', { name: 'TRF16', exact: true }).click();
+  await passChecks(page);
 };
 const save = async (page: Page) => {
   const download = page.waitForEvent('download');

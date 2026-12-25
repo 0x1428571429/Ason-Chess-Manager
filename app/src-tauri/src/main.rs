@@ -7,6 +7,7 @@ mod files;
 mod lan;
 mod live;
 mod online;
+mod quality;
 mod organize;
 mod team;
 mod pgn;
@@ -400,6 +401,10 @@ fn main() {
             undo_lots,
             standings_after,
             rounds::checks,
+            quality::quality,
+            quality::quality_draft,
+            quality::quality_act,
+            quality::quality_sections,
             explain,
             player_card,
             statistics,

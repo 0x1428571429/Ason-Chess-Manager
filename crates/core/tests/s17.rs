@@ -112,6 +112,10 @@ fn t_c_58_a_copy_gets_its_own_link_and_leaves_the_first_alone() {
     copy.id = "event-copy".into();
     assert_eq!(publish(&mut c, &mut copy, A)["refused"], "sameTitle");
     copy.name = "2026 汕头公开赛（少年组）".into();
+    // Another title is not enough for the same players on the same day (S34 P01).
+    assert_eq!(publish(&mut c, &mut copy, A)["findings"][0]["id"], "p01");
+    copy.info.start_date = "2027-01-20".into();
+    copy.info.end_date = "2027-01-24".into();
     let answer = publish(&mut c, &mut copy, A);
     assert_ne!(answer["number"], json!(number));
     assert_eq!(view(&mut c, &mut t, &number), before);
@@ -352,6 +356,11 @@ fn t_c_128_each_group_has_a_number_and_the_overview_lists_them() {
         t.id = format!("event-{group}");
         t.name = format!("2026 汕头公开赛 {group}");
         t.group = "2026 汕头公开赛".into();
+        // Each group has its own players; one list twice would be one event (S34 P01).
+        for p in &mut t.players {
+            p.name = format!("{group}{}", p.name);
+            p.fide_id = None;
+        }
         numbers.push(publish(&mut c, &mut t, A)["number"].clone());
     }
     let overview = c.run(&mut event(), Call::Overview { number: numbers[0].as_str().unwrap().into() });

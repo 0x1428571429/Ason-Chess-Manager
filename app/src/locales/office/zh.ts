@@ -43,7 +43,6 @@ export const zh: Record<Key, string> = {
   ofSameOther: "已有另一位主办方发布了同名赛事：",
   ofAdopt: "更新这个赛事",
   ofCancel: "取消",
-  ofYearWhy: "每年同名的比赛不带年份，明年会和今年撞名。",
   ofTitle: "标题",
   ofWithTitle: "用这个标题发布",
   ofAddYear: "加上年份：{n}",

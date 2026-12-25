@@ -1,16 +1,19 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { invoke, type Tournament } from '../../lib/api';
 import type { Translate } from '../../lib/i18n';
 import { account, setAccount, type Answer, type Send, type Status } from '../../lib/office';
 import { Btn } from '../../components/ui';
 import { Refused } from './Refused';
+import { QualityGate } from '../quality/Gate';
+import { findings, sentence } from '../../lib/quality';
 
 const clock = (at: number) => new Date(at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false });
 
 /** Publication in the AsonChess App (S17, part 6). */
-export function Publish({ t, index, tournament, status, send, refresh, onData, onClose }: {
+export function Publish({ t, index, tournament, status, send, refresh, onData, onClose, onGo, onRatings, fail }: {
   t: Translate; index: number; tournament: Tournament; status?: Status; send: Send; refresh: () => void;
   onData: (all: Tournament[]) => void; onClose: () => void;
+  onGo: (tab: 'settings' | 'players', players?: number[]) => void; onRatings: () => void; fail: (reason: string) => void;
 }) {
   const [name, setName] = useState(account);
   const [refusal, setRefusal] = useState<Answer>();
@@ -18,6 +21,8 @@ export function Publish({ t, index, tournament, status, send, refresh, onData, o
   const [withdrawing, setWithdrawing] = useState(false);
   const [checked, setChecked] = useState(false);
   const [qr, setQr] = useState('');
+  const [gate, setGate] = useState(false);
+  const [behind, setBehind] = useState('');
   const service = !!status && !status.refused;
   const online = tournament.office?.online;
   const settings = { auto: !!online?.auto, birthYear: !!online?.birthYear, minorInitials: !!online?.minorInitials, bothNames: !!online?.bothNames };
@@ -26,12 +31,21 @@ export function Publish({ t, index, tournament, status, send, refresh, onData, o
     setBusy(true);
     setChecked(false);
     const answer = await send({ account: name.trim(), at: Date.now(), ...call });
-    setRefusal(answer.refused ? answer : undefined);
+    setRefusal(answer.refused && answer.refused !== 'quality' ? answer : undefined);
+    if (answer.refused === 'quality') setGate(true);
     setBusy(false);
     refresh();
     return answer;
   };
   const publish = () => run({ op: 'publish' });
+  // Every press of the button goes past the data checks (S34).
+  const check = () => { setRefusal(undefined); setGate(true); };
+  useEffect(() => {
+    void findings(index).then((all) => {
+      const late = all.find((f) => f.id === 'p18');
+      setBehind(late ? sentence(t, late, tournament) : '');
+    }, () => setBehind(''));
+  }, [tournament, status?.digest, status?.upToDate]);
   const set = async (change: Partial<typeof settings>) => {
     await send({ op: 'set', ...settings, ...change });
     // Turning automatic publication on sends at once, so that nobody has to wait for a change.
@@ -72,8 +86,9 @@ export function Publish({ t, index, tournament, status, send, refresh, onData, o
               : status?.state === 'withdrawn' ? t('ofWithdrawn')
                 : remote ? t('ofSynced', remote.round, remote.seq) : ''}
         </p>
+        {behind && <p className="hint">{behind}</p>}
         {checked && remote && (status.upToDate ? <p>{t('ofLatest', remote.round, clock(remote.sentAt))}</p> : (
-          <p className="row">{t('ofBehind', remote.round)}<Btn onClick={() => void publish()}>{t('ofPublishNow')}</Btn></p>
+          <p className="row">{t('ofBehind', remote.round)}<Btn onClick={check}>{t('ofPublishNow')}</Btn></p>
         ))}
         {refusal && <Refused {...{ t, tournament, refusal, rename, run }} onCancel={() => setRefusal(undefined)} />}
         {withdrawing && (
@@ -90,9 +105,16 @@ export function Publish({ t, index, tournament, status, send, refresh, onData, o
           {published && <Btn onClick={() => { refresh(); setChecked(true); }}>{t('ofCheck')}</Btn>}
           <span className="spacer" />
           <Btn onClick={onClose}>{t('close')}</Btn>
-          <Btn variant="primary" autoFocus disabled={!service || busy} onClick={() => void publish()}>{t(published ? 'ofUpdate' : 'ofPublish')}</Btn>
+          <Btn variant="primary" autoFocus disabled={!service || busy} onClick={check}>{t(published ? 'ofUpdate' : 'ofPublish')}</Btn>
         </div>
       </div>
+      {gate && (
+        <QualityGate {...{ t, tournament }} exit="publish" label={t(published ? 'ofUpdate' : 'ofPublish')}
+          hands={{ index, onData, fail, go: (to, players) => { onClose(); onGo(to, players); }, ratings: () => { onClose(); onRatings(); },
+            adopt: (number) => { setGate(false); void run({ op: 'adopt', number }); },
+            retitle: () => { setGate(false); void publish(); } }}
+          onContinue={() => { setGate(false); void publish(); }} onCancel={() => setGate(false)} />
+      )}
     </div>
   );
 }

@@ -28,7 +28,7 @@ export function Refused({ t, tournament, refusal, rename, run, onCancel }: {
       </div>
     </>
   );
-  if (refused === 'needsYear') return <div role="alertdialog" aria-label={t('ofTitle')}><p>{t('ofYearWhy')}</p>{retitle}</div>;
+  if (refused === 'needsYear') return <div role="alertdialog" aria-label={t('ofTitle')}><p>{t('qcP12')}</p>{retitle}</div>;
   if (refused === 'sameTitle') {
     const withYear = `${year} ${tournament.name}`;
     const withMonth = t('ofMonthTitle', year, month, tournament.name);

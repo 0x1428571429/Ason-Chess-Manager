@@ -1,0 +1,18 @@
+# Names that are not players (S34 P23, P24, P33). One word a line under its
+# heading; adding a word needs no code. The example after "#" must be caught.
+[bye]
+spielfrei     # spielfrei 3
+freilos       # Freilos
+descansa      # Descansa
+mister x      # Mister X
+bye           # BYE
+轮空           # 轮空
+[divider]
+waiting list  # WAITING LIST
+reserve list  # Reserve List
+候补           # 候补
+候补名单        # 候补名单
+[club]
+individual    # individual
+bireysel      # BİREYSEL
+个人           # 个人

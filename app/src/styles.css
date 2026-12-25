@@ -455,3 +455,14 @@ input[aria-invalid="true"] { outline: 2px solid #d70015; outline-offset: -1px; }
 /* S33: every group on one screen, a block each. */
 .all-groups { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); align-items: start; }
 .all-groups .leaders { margin: 8px 0 0; }
+
+/* S34: data checks. */
+.quality-list { list-style: none; margin: 0; padding: 0; }
+.quality-list li { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 6px 0; }
+.quality-list li > span:nth-child(2) { flex: 1 1 240px; }
+.quality-list .must > [role=img] { color: var(--danger); }
+.quality-list .should > [role=img] { color: var(--warning); }
+.quality-gate > div { max-height: 85vh; overflow: auto; }
+.quality-notes, .quality-saved { margin: 0 20px 8px; font-size: 13px; }
+input[aria-invalid=true] { border-color: var(--danger); outline: 1px solid var(--danger); }
+.quality-foot:empty { display: none; }

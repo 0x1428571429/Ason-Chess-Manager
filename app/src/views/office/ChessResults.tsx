@@ -4,15 +4,17 @@ import type { Key, Translate } from '../../lib/i18n';
 import { account, read, saveText, type Answer, type Send } from '../../lib/office';
 import { Btn } from '../../components/ui';
 import { day, Refused } from './Refused';
+import { QualityGate } from '../quality/Gate';
 
 const UPLOAD = 'https://chess-results.com/uploadxml.aspx';
 const NAMES: Record<string, Key> = { fideEvent: 'crEvent', ratedFide: 'crRatedFide', ratedNational: 'crRatedNational' };
 const flag = (value?: boolean | null) => (value === true ? 'yes' : value === false ? 'no' : '');
 
 /** The file to hand to chess-results. Nothing is uploaded from here (S17, 12-24). */
-export function ChessResults({ t, index, tournament, send, onData, onClose, fail }: {
+export function ChessResults({ t, index, tournament, send, onData, onClose, fail, onGo, onRatings }: {
   t: Translate; index: number; tournament: Tournament; send: Send;
   onData: (all: Tournament[]) => void; onClose: () => void; fail: (reason: string) => void;
+  onGo: (tab: 'settings' | 'players', players?: number[]) => void; onRatings: () => void;
 }) {
   const office = tournament.office ?? {};
   const held = office.chessResultsFor === tournament.id ? office.chessResults ?? '' : '';
@@ -21,6 +23,7 @@ export function ChessResults({ t, index, tournament, send, onData, onClose, fail
   const [answer, setAnswer] = useState<Answer>();
   const [saved, setSaved] = useState('');
   const [automatic, setAutomatic] = useState(false);
+  const [gate, setGate] = useState(false);
 
   const about = (change: Record<string, unknown>) =>
     send({ op: 'event', fideEvent: event, ratedFide: office.ratedFide ?? null, ratedNational: office.ratedNational ?? null, ...change });
@@ -30,7 +33,7 @@ export function ChessResults({ t, index, tournament, send, onData, onClose, fail
     setAnswer(made);
     if (made.xml !== undefined) setSaved(await saveText(tournament.name, 'xml', made.xml));
   };
-  const save = () => void make().catch((reason) => fail(String(reason)));
+  const save = () => { setGate(false); void make().catch((reason) => fail(String(reason))); };
   const rename = async (title: string) => {
     onData(await invoke<Tournament[]>('rename_tournament', { index, name: title }));
     setAnswer(undefined);
@@ -64,13 +67,17 @@ export function ChessResults({ t, index, tournament, send, onData, onClose, fail
         {automatic && <p role="status">{t('crNeedKey')}</p>}
         {saved && <p role="status">{t('ofSaved', saved)}</p>}
         <div className="row">
-          <Btn onClick={save}>{t('crExport')}</Btn>
+          <Btn onClick={() => setGate(true)}>{t('crExport')}</Btn>
           <Btn onClick={() => window.open(UPLOAD)}>{t('crOpen')}</Btn>
           <Btn onClick={() => setAutomatic(true)}>{t('crUpload')}</Btn>
           <span className="spacer" />
           <Btn onClick={onClose}>{t('close')}</Btn>
         </div>
       </div>
+      {gate && (
+        <QualityGate {...{ t, tournament }} exit="export" label={t('crExport')} onContinue={save} onCancel={() => setGate(false)}
+          hands={{ index, onData, fail, go: (to, players) => { onClose(); onGo(to, players); }, ratings: () => { onClose(); onRatings(); } }} />
+      )}
     </div>
   );
 }

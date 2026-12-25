@@ -109,6 +109,11 @@ pub fn copy(all: &mut Vec<Tournament>, index: usize, name: &str, players: bool, 
     made.trashed = None;
     made.cancelled = false;
     made.name = name.trim().to_owned();
+    // What was waved through belongs to the original; its schedule is what a new start date moves (S34 P07).
+    made.office.quality = crate::office::quality::State {
+        schedule_from: Some((made.info.start_date.clone(), made.info.round_dates.clone())),
+        ..Default::default()
+    };
     all.push(made);
     Ok(())
 }

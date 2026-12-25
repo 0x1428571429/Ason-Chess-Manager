@@ -183,7 +183,9 @@ export function Settings({ t, index, tournament, run, exportFile, onDelete, onIm
         <DisciplineSetting t={t} value={tournament.discipline ?? 'chess'} onChange={(discipline) => void run('set_discipline', { index, discipline })} />
         {INFO.map((key) => (
           <label key={key}>{t(key)}
-            <input name={key} type={key.endsWith('Date') ? 'date' : 'text'} defaultValue={tournament.info[key]} />
+            <input name={key} type={key.endsWith('Date') ? 'date' : 'text'} defaultValue={tournament.info[key]}
+              // S34 P04: the end before the start is marked in the field.
+              aria-invalid={key === 'endDate' && !!tournament.info.endDate && tournament.info.endDate < tournament.info.startDate} />
           </label>
         ))}
         <label className="tall">{t('deputyArbiters')}<textarea name="deputyArbiters" rows={2} defaultValue={tournament.info.deputyArbiters} /></label>

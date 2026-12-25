@@ -43,7 +43,6 @@ export const ar: Record<Key, string> = {
   ofSameOther: "نشر منظّم آخر بطولة بالعنوان نفسه:",
   ofAdopt: "تحديث هذه البطولة",
   ofCancel: "إلغاء",
-  ofYearWhy: "البطولة السنوية دون السنة ستتعارض مع بطولة العام القادم.",
   ofTitle: "العنوان",
   ofWithTitle: "النشر بهذا العنوان",
   ofAddYear: "إضافة السنة: {n}",

@@ -8,6 +8,8 @@ use serde::{Deserialize, Serialize};
 
 use crate::Tournament;
 
+pub mod quality;
+
 /// The tag of the pairing engine in `Cargo.toml`; a test keeps the two alike.
 pub const ENGINE: &str = "0.5.0";
 
@@ -27,6 +29,9 @@ pub struct Office {
     pub chess_results_for: String,
     /// The program and pairing engine each round was paired with.
     pub round_versions: BTreeMap<u32, Version>,
+    /// What the data checks were told (S34).
+    #[serde(skip_serializing_if = "quality::State::is_default")]
+    pub quality: quality::State,
 }
 
 impl Office {

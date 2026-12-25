@@ -1,6 +1,6 @@
 // S14 in the web app: more than one tournament, the files of one, the second
 // window, and what goes wrong with the store.
-import { confirmPair } from '../event';
+import { confirmPair, passChecks } from '../event';
 import { expect, test, type Page } from '@playwright/test';
 import type { Tournament } from '../../src/lib/api';
 import { alter, boot, bring, close, event, fill, historyOf, keep, like, pairings, result, rows, seeded, side, stored, windowNamed, zh } from './s14';
@@ -278,6 +278,7 @@ test('T-C-03: with no network a tournament is run to its ninth round, printed an
   await page.keyboard.press('Escape');
   await page.getByRole('tab', { name: zh.settings }).click();
   await page.getByRole('button', { name: 'TRF16', exact: true }).click();
+  await passChecks(page);
   const download = page.waitForEvent('download');
   await page.getByRole('alertdialog').getByRole('button', { name: zh.exportTitle }).click();
   await download;
