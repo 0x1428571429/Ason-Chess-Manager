@@ -472,3 +472,17 @@ input[aria-invalid=true] { border-color: var(--danger); outline: 1px solid var(-
 /* The file just made (S32). */
 .saved { position: fixed; inset-inline-end: 1rem; bottom: 1rem; z-index: 100; display: flex; gap: 0.5rem; align-items: center; max-width: min(40rem, calc(100vw - 2rem)); padding: 0.5rem 0.75rem; border-radius: 0.5rem; border: 1px solid #8886; background: Canvas; color: CanvasText; overflow-wrap: anywhere; }
 @media print { .saved { display: none; } }
+
+/* Help (S32). */
+.help-mark { position: absolute; inset-inline-end: 0.5rem; top: 0.5rem; width: 1.6rem; height: 1.6rem; border-radius: 50%; border: 1px solid #8886; background: transparent; color: inherit; cursor: pointer; }
+.help { width: min(46rem, calc(100vw - 2rem)); height: min(32rem, calc(100vh - 2rem)); margin: auto; padding: 1rem; border-radius: 0.75rem; border: 1px solid #8886; background: Canvas; color: CanvasText; }
+.help[open] { display: flex; flex-direction: column; gap: 0.75rem; }
+.help header { display: flex; justify-content: space-between; align-items: center; }
+.help > input { padding: 0.4rem 0.6rem; border: 1px solid #8886; border-radius: 0.4rem; background: transparent; }
+.help > div { display: flex; gap: 1rem; flex: 1; min-height: 0; }
+.help nav { display: flex; flex-direction: column; overflow: auto; min-width: 12rem; }
+.help nav button { text-align: start; padding: 0.35rem 0.5rem; border-radius: 0.4rem; cursor: pointer; }
+.help nav button[aria-current="true"] { background: #8883; }
+.help article { overflow: auto; display: flex; flex-direction: column; gap: 0.75rem; align-items: flex-start; }
+:where([role="dialog"], [role="alertdialog"]) { position: relative; }
+[data-help-row] > .help-mark { position: static; flex: none; }
