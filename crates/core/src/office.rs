@@ -45,6 +45,12 @@ pub struct Online {
     pub birth_year: bool,
     /// Under 18: the surname and the first letter of the given name.
     pub minor_initials: bool,
+    /// Notifications are asked for (S30): off until the organiser says so.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub notify_on: bool,
+    /// The kinds of message switched off.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub notify_off: Vec<crate::online::notify::Kind>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]

@@ -6,6 +6,8 @@ use std::collections::{BTreeMap, VecDeque};
 use serde::Deserialize;
 use serde_json::{json, Value};
 
+use super::client_notify::Ask;
+use super::notify::Notifier;
 use super::service::{Listed, Meta, Refusal, Service, State};
 use super::snapshot::Snapshot;
 use super::title::{dated, normalise};
@@ -39,6 +41,8 @@ pub enum Call {
     Offer { account: String, to: String },
     Accept { account: String, number: String },
     Grant { account: String, to: String },
+    /// Subscriptions, announcements and the send log (S30).
+    Notify { ask: Ask },
     /// What the app is given for a number.
     View { number: String },
     /// The group's list of events.
@@ -78,6 +82,7 @@ pub struct Client {
     /// What waits for the network, oldest first, by internal id.
     queue: BTreeMap<String, VecDeque<Snapshot>>,
     uploads: Vec<Uploaded>,
+    pub notifier: Notifier,
 }
 
 /// The first year of the event, or of now.
@@ -179,13 +184,14 @@ impl Client {
         }
     }
 
-    fn service(&mut self) -> &mut Service {
+    pub(super) fn service(&mut self) -> &mut Service {
         self.service.get_or_insert_with(Service::default)
     }
 
     fn with_service(&mut self, t: &mut Tournament, call: Call) -> Value {
         match call {
             Call::Status {} => self.status(t),
+            Call::Notify { ask } => self.notify(t, ask),
             Call::Publish { account, at } => self.publish(t, &account, at),
             Call::Adopt { account, number, at } => {
                 let id = t.id.clone();
@@ -310,6 +316,7 @@ impl Client {
         if waiting.back().is_none_or(|last| last.digest() != now.digest()) {
             waiting.push_back(now);
         }
+        let before = self.service().events.get(&n).and_then(|e| e.snapshot.clone());
         let mut sent = 0;
         while let Some(mut snapshot) = waiting.pop_front() {
             if self.timeouts > 0 {
@@ -327,7 +334,12 @@ impl Client {
             }
             sent += 1;
         }
+        self.published(t, &n, before.as_ref(), at);
         json!({ "ok": true, "number": n, "sent": sent })
+    }
+
+    pub(super) fn number_here(t: &Tournament) -> &str {
+        number(t)
     }
 
     fn status(&mut self, t: &Tournament) -> Value {
