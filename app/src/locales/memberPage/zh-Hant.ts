@@ -1,0 +1,22 @@
+export const zhHant = {
+  memberPage: {
+    title: "協同",
+    offline: "協同已斷開，正在重連",
+    expired: "邀請已過期，請向主裁判索要新連結",
+    refused: "這支手機尚未加入，請向主裁判索要新連結",
+    round: "第 {n} 輪",
+    board: "第 {n} 台",
+    you: "你是 {name}",
+    deputy: "副裁判",
+    reviewer: "覆核員",
+    registrar: "報名管理",
+    viewer: "檢視者",
+    none: "選擇結果",
+    pending: "等主裁判確認",
+    waiting: "尚未送出",
+    result: "第 {n} 台結果",
+    closed: "主裁判已關閉協同",
+    noRound: "尚未編排任何一輪",
+    failed: "第 {n} 台沒有被接受",
+  },
+};

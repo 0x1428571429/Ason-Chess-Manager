@@ -17,6 +17,7 @@ use serde::{de::DeserializeOwned, Deserialize};
 use serde_json::{json, Value};
 
 pub const PHONE_PAGE: &str = include_str!("../phone.html");
+pub const MEMBER_PAGE: &str = include_str!("../member.html");
 pub const SCREEN_PAGE: &str = include_str!("../screen.html");
 
 const BODY: usize = 8192;
@@ -160,6 +161,11 @@ impl Desk {
 
     pub fn page(&self) -> Reply {
         ("200 OK", "text/html", PHONE_PAGE.to_owned())
+    }
+
+    /// Where a helper's invitation link leads (S31).
+    pub fn member_page(&self) -> Reply {
+        ("200 OK", "text/html", MEMBER_PAGE.to_owned())
     }
 
     pub fn answer(&self, path: &str, body: &[u8], peer: IpAddr) -> Reply {

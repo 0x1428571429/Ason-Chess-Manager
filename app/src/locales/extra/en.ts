@@ -67,6 +67,8 @@ export const en = {
   cbInvite: "Invite member",
   cbRemove: "Remove",
   cbCode: "Invitation code, valid 24 hours",
+  cbLink: "Invitation link",
+  cbNeedLan: "Turn on recording by phone (local network) to get a link",
   roleDeputy: "Assistant arbiter",
   roleReviewer: "Checker",
   roleRegistrar: "Registration desk",

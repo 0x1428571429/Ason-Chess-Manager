@@ -68,6 +68,8 @@ export const ru: Record<keyof typeof en, string> = {
   cbInvite: "Пригласить",
   cbRemove: "Удалить",
   cbCode: "Код приглашения, действует 24 часа",
+  cbLink: "Ссылка-приглашение",
+  cbNeedLan: "Включите ввод с телефона (локальная сеть), чтобы получить ссылку",
   roleDeputy: "Помощник судьи",
   roleReviewer: "Проверяющий",
   roleRegistrar: "Регистрация",

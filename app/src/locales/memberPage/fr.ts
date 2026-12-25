@@ -1,0 +1,22 @@
+export const fr = {
+  memberPage: {
+    title: "Collaboration",
+    offline: "Collaboration interrompue, reconnexion en cours",
+    expired: "L’invitation a expiré, demandez un nouveau lien à l’arbitre principal",
+    refused: "Ce téléphone n’a pas été admis. Demandez un nouveau lien à l’arbitre principal",
+    round: "Ronde {n}",
+    board: "Table {n}",
+    you: "Vous êtes {name}",
+    deputy: "Arbitre adjoint",
+    reviewer: "Vérificateur",
+    registrar: "Inscriptions",
+    viewer: "Lecteur",
+    none: "Choisir un résultat",
+    pending: "En attente de l’arbitre principal",
+    waiting: "Pas encore envoyé",
+    result: "Résultat, table {n}",
+    closed: "L’arbitre principal a désactivé la collaboration",
+    noRound: "Aucune ronde n’est encore appariée",
+    failed: "La table {n} n’a pas été acceptée",
+  },
+};

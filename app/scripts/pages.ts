@@ -35,6 +35,7 @@ await single('results', 'crates/core/src/results.html');
 await single('register', 'docs/register.html');
 await single('phone', 'app/src-tauri/src/phone.html');
 await single('screen', 'app/src-tauri/src/screen.html');
+await single('../member', 'app/src-tauri/src/member.html');
 rmSync(join(repo, 'docs/assets'), { recursive: true, force: true });
 await build(config('site', join(repo, 'docs')));
 console.log('docs/index.html');

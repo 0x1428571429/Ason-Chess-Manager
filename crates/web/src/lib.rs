@@ -35,6 +35,10 @@ enum Call {
     OnlineRead { index: usize, call: op_core::online::Call },
     CheckerRead { call: op_core::checker::Call },
     SetPhone { index: usize, settings: op_core::phone::Settings },
+    /// Collaboration (S31): the desktop serves it; here for the member page's tests.
+    CrewManage { index: usize, change: op_core::phone::crew::Manage },
+    CrewJoin { index: usize, invite: String, key: String, now: u64 },
+    CrewApply { index: usize, key: String, request: op_core::phone::crew::Request, now: u64 },
     PhoneQueue { index: usize },
     Deviations { index: usize },
     /// The association's rating service (S22): its state comes in and goes out.
@@ -325,6 +329,9 @@ fn run(call: Call, all: &mut Vec<Tournament>) -> Result<Value, Error> {
         Call::SetGroupPlaces { index, group, order } => at(all, index)?.set_group_places(group, &order)?,
         Call::DrawNumbers { index, numbers, seed } => at(all, index)?.draw_numbers(&numbers, seed)?,
         Call::SetPhone { index, settings } => at(all, index)?.set_phone(settings)?,
+        Call::CrewManage { index, change } => return Ok(json!(at(all, index)?.crew_manage(change))),
+        Call::CrewJoin { index, invite, key, now } => return Ok(json!(at(all, index)?.crew_join(&invite, &key, now).map_err(str::to_owned))),
+        Call::CrewApply { index, key, request, now } => return Ok(json!(at(all, index)?.crew_apply(&key, request, now).map_err(str::to_owned))),
         Call::Deviations { index } => {
             let t = at(all, index)?;
             return Ok(json!((t.deviations(), t.deviations_text())));
@@ -441,7 +448,7 @@ fn reply(input: &[u8]) -> Value {
     // A check of a result is not something undo takes back.
     // Nor is what a phone sent, nor who may send. A deputy's word that went
     // straight in is kept with it: undo takes the result back through the queue.
-    let unrecorded = matches!(call, Call::Undo {} | Call::Redo {} | Call::VerifyResult { .. } | Call::SetPhone { .. });
+    let unrecorded = matches!(call, Call::Undo {} | Call::Redo {} | Call::VerifyResult { .. } | Call::SetPhone { .. } | Call::CrewManage { .. } | Call::CrewJoin { .. } | Call::CrewApply { .. });
     // Kept only if the change succeeds, as on the desktop.
     let mut next = all.clone();
     let done = run(call, &mut next).and_then(|value| Shelf::guard(&all, &next).map(|()| value));

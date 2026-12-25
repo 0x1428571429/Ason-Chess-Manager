@@ -68,6 +68,8 @@ export const es: Record<keyof typeof en, string> = {
   cbInvite: "Invitar miembro",
   cbRemove: "Quitar",
   cbCode: "Código de invitación, válido 24 horas",
+  cbLink: "Enlace de invitación",
+  cbNeedLan: "Active la anotación por teléfono (red local) para obtener un enlace",
   roleDeputy: "Árbitro adjunto",
   roleReviewer: "Revisor",
   roleRegistrar: "Inscripciones",

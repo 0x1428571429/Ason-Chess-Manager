@@ -160,13 +160,14 @@ fn answer(mut stream: TcpStream, routes: &Routes) -> io::Result<()> {
     };
     let mut shared = true;
     let (status, kind, body) = match (method, path, registration.as_deref()) {
-        (_, path, _) if path == "/r" || path.starts_with("/phone/") || path.starts_with("/team/") => {
+        (_, path, _) if path == "/r" || path == "/team" || path.starts_with("/phone/") || path.starts_with("/team/") => {
             // Another site's page gets no leave to read these.
             shared = false;
             let asked = header("content-length").and_then(|v| v.parse::<usize>().ok()).unwrap_or(0);
             let json = header("content-type").is_some_and(|v| v.starts_with("application/json"));
             match held(&routes.phone) {
                 Some(desk) if method == "GET" && path == "/r" => desk.page(),
+                Some(desk) if method == "GET" && path == "/team" => desk.member_page(),
                 Some(desk) if method == "POST" && json && asked <= lan::limit(path) => {
                     let mut body = request[end..].to_vec();
                     while body.len() < asked {

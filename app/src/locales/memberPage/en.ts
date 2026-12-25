@@ -1,0 +1,22 @@
+export const en = {
+  memberPage: {
+    title: "Collaboration",
+    offline: "Collaboration is disconnected, reconnecting",
+    expired: "The invitation has expired, ask the chief arbiter for a new link",
+    refused: "This phone has not been let in. Ask the chief arbiter for a new link",
+    round: "Round {n}",
+    board: "Board {n}",
+    you: "You are {name}",
+    deputy: "Deputy arbiter",
+    reviewer: "Reviewer",
+    registrar: "Registrar",
+    viewer: "Viewer",
+    none: "Choose a result",
+    pending: "Waiting for the chief arbiter",
+    waiting: "Not sent yet",
+    result: "Result, board {n}",
+    closed: "The chief arbiter has turned collaboration off",
+    noRound: "No round has been paired yet",
+    failed: "Board {n} was not taken",
+  },
+};

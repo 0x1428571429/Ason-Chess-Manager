@@ -1,0 +1,22 @@
+export const zh = {
+  memberPage: {
+    title: "协同",
+    offline: "协同已断开，正在重连",
+    expired: "邀请已过期，请向主裁判索要新链接",
+    refused: "这部手机还没有加入，请向主裁判索要新链接",
+    round: "第 {n} 轮",
+    board: "第 {n} 台",
+    you: "你是 {name}",
+    deputy: "副裁判",
+    reviewer: "复核员",
+    registrar: "报名管理",
+    viewer: "查看者",
+    none: "选择结果",
+    pending: "等主裁判确认",
+    waiting: "还没发出",
+    result: "第 {n} 台结果",
+    closed: "主裁判已关闭协同",
+    noRound: "还没有编排任何一轮",
+    failed: "第 {n} 台没有被接受",
+  },
+};

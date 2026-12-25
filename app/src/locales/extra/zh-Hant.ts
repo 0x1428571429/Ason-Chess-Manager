@@ -68,6 +68,8 @@ export const zhHant: Record<keyof typeof en, string> = {
   cbInvite: "邀請成員",
   cbRemove: "移除",
   cbCode: "邀請碼（24 小時內有效）",
+  cbLink: "邀請連結，24 小時內有效",
+  cbNeedLan: "先開啟手機錄分（區域網路），這裡才有邀請連結",
   roleDeputy: "副裁判",
   roleReviewer: "覆核員",
   roleRegistrar: "報名管理",
