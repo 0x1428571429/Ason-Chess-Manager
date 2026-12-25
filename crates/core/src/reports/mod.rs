@@ -4,6 +4,7 @@
 //! Words come from the caller, so this module speaks no language of its own.
 
 mod files;
+pub(crate) use files::zip;
 mod html;
 pub(crate) mod lists;
 mod prizes;

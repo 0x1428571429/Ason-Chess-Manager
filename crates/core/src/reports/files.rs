@@ -360,7 +360,7 @@ fn crc32(data: &[u8]) -> u32 {
 }
 
 /// A zip archive with its files stored as they are.
-fn zip(files: &[(String, String)]) -> Vec<u8> {
+pub(crate) fn zip(files: &[(String, String)]) -> Vec<u8> {
     let mut out = Vec::new();
     let mut index = Vec::new();
     for (name, content) in files {
