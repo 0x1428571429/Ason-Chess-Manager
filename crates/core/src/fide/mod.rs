@@ -10,6 +10,7 @@ mod change;
 mod norms;
 mod report;
 
+pub(crate) use change::elo_change;
 pub use change::{Changed, GameChange};
 pub use norms::{Missed, Norm, NormRow, Needed};
 pub use report::{Arbiter, PostReport};

@@ -1,0 +1,12 @@
+{
+  "profiles": [
+    {"code": "FIDE", "name": "FIDE", "required": ["birth"], "blocking": [], "charset": "latin", "uscf": false, "deadline": null, "verified": false, "placeholder": null, "listUrl": "https://ratings.fide.com/download/players_list.zip"},
+    {"code": "KNSB", "name": "KNSB", "required": ["nationalId"], "blocking": [], "charset": "latin", "uscf": false, "deadline": null, "verified": false, "placeholder": null, "listUrl": ""},
+    {"code": "ICU", "name": "ICU", "required": ["nationalId"], "blocking": [], "charset": "latin", "uscf": false, "deadline": null, "verified": false, "placeholder": null, "listUrl": ""},
+    {"code": "DSB", "name": "DSB", "required": ["nationalId", "birth"], "blocking": [], "charset": "latin", "uscf": false, "deadline": null, "verified": false, "placeholder": null, "listUrl": ""},
+    {"code": "ECF", "name": "ECF", "required": ["nationalId", "club"], "blocking": ["club"], "charset": "latin", "uscf": false, "deadline": null, "verified": false, "placeholder": null, "listUrl": ""},
+    {"code": "FRA", "name": "FFE", "required": ["nationalId", "birth"], "blocking": [], "charset": "ascii", "uscf": false, "deadline": null, "verified": false, "placeholder": null, "listUrl": ""},
+    {"code": "USCF", "name": "US Chess", "required": ["nationalId"], "blocking": [], "charset": "latin", "uscf": true, "deadline": null, "verified": false, "placeholder": null, "listUrl": ""},
+    {"code": "CHN", "name": "CHN", "required": ["nationalId"], "blocking": [], "charset": "latin", "uscf": false, "deadline": null, "verified": false, "placeholder": null, "listUrl": ""}
+  ]
+}

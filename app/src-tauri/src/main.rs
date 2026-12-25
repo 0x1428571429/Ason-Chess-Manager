@@ -3,6 +3,7 @@
 mod checker;
 mod crew;
 mod download;
+mod filing;
 mod files;
 mod lan;
 mod live;
@@ -452,6 +453,11 @@ fn main() {
             live::set_sharing,
             live::decide_registration,
             live::signup,
+            filing::federation,
+            filing::filing,
+            filing::filing_view,
+            filing::filing_pack,
+            filing::filing_config,
             live::sharing,
             lan::set_lan,
             lan::lan_status,

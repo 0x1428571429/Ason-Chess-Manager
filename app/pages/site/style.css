@@ -42,3 +42,6 @@ footer { margin: 7rem 0 2rem; color: var(--soft); font-size: .75rem; border-top:
 .actions { text-align: center; }
 .actions a { margin-inline-start: 1rem; }
 .center { text-align: center; }
+.rules { max-width: 60rem; margin: 0 auto; padding: 1rem; }
+.rules table { width: 100%; border-collapse: collapse; }
+.rules th, .rules td { text-align: start; vertical-align: top; padding: .4rem .6rem; border-bottom: 1px solid color-mix(in srgb, currentColor 20%, transparent); }

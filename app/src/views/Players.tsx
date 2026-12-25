@@ -23,6 +23,7 @@ import { Import } from './organize/Import';
 import { Split } from './organize/Split';
 import { NameCells } from './NameCells';
 import { chineseName, chineseScreen } from '../lib/names';
+import { FilingBanner, PlayerMarks, useFiling } from './filing/marks';
 
 export interface ViewProps {
   t: Translate;
@@ -44,8 +45,12 @@ export function Players({ t, index, tournament, run, exportFile, fail, onAbsence
   const [find, setFind] = useState('');
   const [sort, setSort] = useState<SortKey>('number');
   const [at, setAt] = useState<At | null>(null);
+  const filing = useFiling(index, tournament);
+  const federationCode = tournament.filing?.federation ?? '';
+  const [lacking, setLacking] = useState<number[]>();
+  const picked = only ?? lacking;
   // Typing stays quick while a long list is filtered behind it.
-  const listed = arrange(tournament.players, useDeferredValue(find), sort, document.documentElement.lang || 'en').filter((row) => !only || only.includes(row.number));
+  const listed = arrange(tournament.players, useDeferredValue(find), sort, document.documentElement.lang || 'en').filter((row) => !picked || picked.includes(row.number));
   const { shown, pager, reveal } = usePage(listed);
   const box = useRef<HTMLInputElement>(null);
   // The player just added from the search box: closing their club goes back there.
@@ -216,7 +221,7 @@ export function Players({ t, index, tournament, run, exportFile, fail, onAbsence
         {numbering(tournament).checkIn && <span>{t('checkedIn', tournament.players.filter((p) => p.present).length, tournament.players.length)}</span>}
         {numbering(tournament).checkIn && <CodeScan {...{ t, index, tournament, run }} />}
         <input type="search" aria-label={t('findPlayer')} placeholder={t('findPlayer')} value={find} onChange={(e) => setFind(e.target.value)} />
-        {only && <Btn selected onClick={onAll}>{t('onlyThese', only.length)} ×</Btn>}
+        {picked && <Btn selected onClick={() => { setLacking(undefined); onAll(); }}>{t('onlyThese', picked.length)} ×</Btn>}
         <span className="spacer" />
         {canNumber(tournament) && <span title={tournament.players.length ? undefined : t('playersFirst')}><Btn disabled={!tournament.players.length} onClick={() => setSorting(true)}>{t('sortNumbers')}</Btn></span>}
         {tournament.players.length > 0 && <Btn onClick={() => onAbsences()}>{t('absences')}</Btn>}
@@ -240,6 +245,7 @@ export function Players({ t, index, tournament, run, exportFile, fail, onAbsence
           onSave={(player) => void run('update_player', { index, number: editing, player }).then((ok) => { if (ok) setEditing(null); })} />
       )}
       {note && <p className="note" role="status">{t(note)}</p>}
+      <FilingBanner t={t} view={filing} federation={federationCode} onOnly={setLacking} />
       <div className="scroll">
       <table className="players">
         <thead>
@@ -257,7 +263,9 @@ export function Players({ t, index, tournament, run, exportFile, fail, onAbsence
             return (
               <tr key={number} data-player={number} className={state === 'withdrawn' ? 'out' : ''}
                 onContextMenu={(e) => { e.preventDefault(); setMenu({ number, x: e.clientX, y: e.clientY }); }}>
-                <td>{startingNumber(player, number)}</td>
+                <td className={filing?.problems.some((p) => p.number === number) ? 'lacking' : undefined}>
+                  {startingNumber(player, number)}<PlayerMarks t={t} view={filing} federation={federationCode} number={number} />
+                </td>
                 {split ? (
                   <NameCells t={t} player={player} onSave={(changed) => void run('update_player', { index, number, player: changed })}
                     local={(value) => <><b className="title">{player.title}</b>{cell(player, number, 'localName', t('chineseName'), value)}{state === 'withdrawn' && <span className="mark">{t('outMark')}</span>}</>}

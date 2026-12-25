@@ -444,7 +444,7 @@ export function App() {
             </>
           )}
         </div></div>
-        {tournament && <StatusBar {...{ t, tournament }} go={{ pair: ask, results: () => enterResults(), print: () => openCenter(), standings: () => setTab('standings'), players: () => setTab('players') }} />}
+        {tournament && <StatusBar {...{ t, index, tournament }} go={{ pair: ask, results: () => enterResults(), print: () => openCenter(), standings: () => setTab('standings'), players: () => setTab('players') }} />}
       </main>
       {ratings && tournament && <RatingWindow {...{ t, index, tournament }} open={ratings} onData={() => run('list')} onClose={() => setRatings(null)} />}
       {listing && tournament && <UndoList {...{ t, index, tournament }} onClose={() => setListing(false)} />}

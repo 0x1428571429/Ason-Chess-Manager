@@ -10,6 +10,8 @@ pub mod categories;
 pub mod pair_options;
 pub mod engine;
 pub mod fide;
+pub mod federation;
+pub mod filing;
 pub mod exchange;
 mod byes;
 pub mod checks;
@@ -350,6 +352,8 @@ pub struct Tournament {
     pub office: office::Office,
     #[serde(skip_serializing_if = "signup::Intake::is_default")]
     pub intake: signup::Intake,
+    #[serde(skip_serializing_if = "filing::Filing::is_default")]
+    pub filing: filing::Filing,
     /// Set only while a round is paired with players not yet checked in.
     #[serde(skip)]
     pub(crate) pair_unseen: bool,

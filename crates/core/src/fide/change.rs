@@ -53,17 +53,22 @@ fn rated_points(result: GameResult) -> Option<(f64, f64)> {
     })
 }
 
+/// The rating points a game at `own` against `other` brings and the expected
+/// score. Below `cap_below` the difference is counted as at most `cap`. A
+/// national system of the same kind (S22) passes its own two values.
+pub(crate) fn elo_change(own: u32, other: u32, score: f64, k: u32, cap: i64, cap_below: u32) -> (f64, f64) {
+    let mut difference = i64::from(own) - i64::from(other);
+    if own < cap_below {
+        difference = difference.clamp(-cap, cap);
+    }
+    let expected = probability(difference);
+    let hundredths = i64::from(k) * ((score * 100.0).round() as i64 - expected);
+    (hundredths as f64 / 100.0, expected as f64 / 100.0)
+}
+
 impl Tournament {
-    /// The rating points a game at `own` against `other` brings and the expected
-    /// score. Below 2650 the difference is counted as at most 400.
     fn one_change(own: u32, other: u32, score: f64, k: u32) -> (f64, f64) {
-        let mut difference = i64::from(own) - i64::from(other);
-        if own < RULES.cap_below {
-            difference = difference.clamp(-RULES.cap, RULES.cap);
-        }
-        let expected = probability(difference);
-        let hundredths = i64::from(k) * ((score * 100.0).round() as i64 - expected);
-        (hundredths as f64 / 100.0, expected as f64 / 100.0)
+        elo_change(own, other, score, k, RULES.cap, RULES.cap_below)
     }
 
     /// The games of one player, a line a round played or sat out.

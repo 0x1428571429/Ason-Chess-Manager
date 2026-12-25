@@ -1,4 +1,5 @@
 // The rating lists as the screens use them.
+import { configListUrl, refreshConfig } from './filingConfig';
 import { invoke, type Tournament } from './api';
 
 export type Kind = 'standard' | 'rapid' | 'blitz';
@@ -64,9 +65,20 @@ export const importNational = (name: string, mapping: Record<string, Field>, byt
 export const previewFile = (bytes: Uint8Array) => importBytes<Preview>({ kind: 'preview' }, bytes);
 
 const DEFAULT_URL = 'https://ratings.fide.com/download/players_list.zip';
-export const listUrl = () => localStorage.getItem('ratingUrl') || DEFAULT_URL;
+export const listUrl = () => localStorage.getItem('ratingUrl') || configListUrl() || DEFAULT_URL;
 export const setListUrl = (url: string) => (url.trim() && url.trim() !== DEFAULT_URL ? localStorage.setItem('ratingUrl', url.trim()) : localStorage.removeItem('ratingUrl'));
 export const checkServer = (url: string) => invoke<{ etag: string; lastModified: string }>('rating_check', { url });
-export const downloadList = (url: string) => invoke<Version>('rating_download', { url, today: today() });
+/** A download that fails is tried once more where a newer federations file says it now is (S22 T-F21). */
+export const downloadList = async (url: string) => {
+  const get = (from: string) => invoke<Version>('rating_download', { url: from, today: today() });
+  try {
+    return await get(url);
+  } catch (reason) {
+    if (reason === 'cancelled' || localStorage.getItem('ratingUrl') || !(await refreshConfig())) throw reason;
+    const moved = configListUrl();
+    if (!moved || moved === url) throw reason;
+    return get(moved);
+  }
+};
 export const downloadProgress = () => invoke<{ received: number; total: number } | null>('rating_progress');
 export const cancelDownload = () => invoke<void>('rating_cancel');

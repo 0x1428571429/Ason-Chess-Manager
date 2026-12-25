@@ -1,0 +1,21 @@
+{
+  "checked": "2026-12-25",
+  "rows": [
+    {"id": "c041", "clause": "C.04.1", "specs": ["S04", "S10", "S19"], "cases": ["S04 T03", "S04 T06", "S19 T03"], "effective": "2026-02-01", "url": "https://handbook.fide.com/chapter/C0401202507"},
+    {"id": "c042numbers", "clause": "C.04.2 2.2–2.4", "specs": ["S07"], "cases": ["S07 T01", "S07 T02", "S07 T03", "S07 T04", "S07 T05", "S07 T06", "S07 T07", "S07 T08"], "effective": "2026-02-01", "url": "https://handbook.fide.com/chapter/GeneralHandlingRulesForSwissTournaments202602"},
+    {"id": "c042byes", "clause": "C.04.2 3.1", "specs": ["S01", "S06"], "cases": ["S01 T17", "S06 T03"], "effective": "2026-02-01", "url": "https://handbook.fide.com/chapter/GeneralHandlingRulesForSwissTournaments202602"},
+    {"id": "c042absent", "clause": "C.04.2 3.3", "specs": ["S02", "S21"], "cases": ["S02 T02", "S21 T07"], "effective": "2026-02-01", "url": "https://handbook.fide.com/chapter/GeneralHandlingRulesForSwissTournaments202602"},
+    {"id": "c042unplayed", "clause": "C.04.2 3.4–3.5", "specs": ["S01", "S02"], "cases": ["S01 T19"], "effective": "2026-02-01", "url": "https://handbook.fide.com/chapter/GeneralHandlingRulesForSwissTournaments202602"},
+    {"id": "c042boards", "clause": "C.04.2 3.6", "specs": ["S04"], "cases": ["S04 T07"], "effective": "2026-02-01", "url": "https://handbook.fide.com/chapter/GeneralHandlingRulesForSwissTournaments202602"},
+    {"id": "c042corrections", "clause": "C.04.2 4.3–4.4", "specs": ["S01", "S04", "S17"], "cases": ["S01 T15", "S04 T10", "S17 T04"], "effective": "2026-02-01", "url": "https://handbook.fide.com/chapter/GeneralHandlingRulesForSwissTournaments202602"},
+    {"id": "c043", "clause": "C.04.3", "specs": ["S10"], "cases": ["S10 T10", "S19 T05", "S19 T-C-156"], "effective": "2026-02-01", "url": "https://handbook.fide.com/chapter/C0403202602"},
+    {"id": "c044", "clause": "C.04.4.x", "specs": ["S16"], "cases": ["S16 T04"], "effective": "2026-02-01", "url": "https://handbook.fide.com/chapter/C040401202602", "supported": false},
+    {"id": "c047", "clause": "C.04.7", "specs": ["S10"], "cases": ["S10 T04", "S10 T05", "S10 T06"], "effective": "2026-02-01", "url": "https://handbook.fide.com/chapter/C0407202602"},
+    {"id": "trf", "clause": "TRF16 / TRF26", "specs": ["S05"], "cases": ["S05 T01", "S05 T02", "S05 T03", "S05 T04", "S05 T05", "S05 T06", "S05 T07", "S05 T08", "S05 T09"], "effective": null, "url": null},
+    {"id": "c05", "clause": "C.05", "specs": ["S16"], "cases": ["S16 T01", "S16 T02", "S16 T03"], "effective": null, "url": "https://handbook.fide.com/chapter/C05Annex1"},
+    {"id": "c07", "clause": "C.07", "specs": ["S02", "S03"], "cases": ["S03 T04", "S03 T05", "S03 T06", "S03 T07", "S03 T08", "S03 T13"], "effective": "2026-03-01", "url": "https://handbook.fide.com/chapter/TieBreakRegulations032026"},
+    {"id": "b01", "clause": "B.01", "specs": ["S18"], "cases": ["S18 T04"], "effective": "2024-01-01", "url": "https://handbook.fide.com/chapter/B012024"},
+    {"id": "b02", "clause": "B.02", "specs": ["S18", "S05"], "cases": ["S18 T01", "S18 T02", "S18 T03"], "effective": "2024-03-01", "url": "https://handbook.fide.com/chapter/B022024"},
+    {"id": "b06", "clause": "B.06", "specs": ["S18"], "cases": ["S18 T05"], "effective": "2026-03-01", "url": "https://handbook.fide.com/chapter/B06012026"}
+  ]
+}

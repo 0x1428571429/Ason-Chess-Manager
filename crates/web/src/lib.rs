@@ -37,6 +37,11 @@ enum Call {
     SetPhone { index: usize, settings: op_core::phone::Settings },
     PhoneQueue { index: usize },
     Deviations { index: usize },
+    /// The association's rating service (S22): its state comes in and goes out.
+    Federation { state: Option<op_core::federation::Book>, request: op_core::federation::Request },
+    Filing { index: usize, change: op_core::filing::Change },
+    FilingView { index: usize, today: String, config: String },
+    FilingPack { index: usize, sections: Vec<usize>, ask: op_core::filing::Ask },
     PhoneAct { index: usize, action: op_core::phone::Action },
     /// What a phone or a board sent; the desktop takes it through its server.
     PhoneSubmit { index: usize, report: op_core::phone::Incoming, now: u64 },
@@ -280,6 +285,16 @@ fn run(call: Call, all: &mut Vec<Tournament>) -> Result<Value, Error> {
         Call::SwapPlayers { index, a, b } => at(all, index)?.swap_players(a, b)?,
         Call::DecideRegistration { index, place, accept } => at(all, index)?.decide_registration(place, accept)?,
         Call::Signup { index, action } => at(all, index)?.signup(action)?,
+        Call::Federation { state, request } => return Ok(op_core::federation::call(state, request)),
+        Call::Filing { index, change } => at(all, index)?.filing_change(change)?,
+        Call::FilingView { index, today, config } => return Ok(at(all, index)?.filing_view(&today, &config)),
+        Call::FilingPack { index, sections, ask } => {
+            let others: Vec<Tournament> = sections.iter().filter(|&&i| i != index).filter_map(|&i| all.get(i).cloned()).collect();
+            return Ok(match at(all, index)?.filing_pack(&others, &ask) {
+                Ok(pack) => json!({ "pack": pack }),
+                Err(refused) => json!({ "refused": refused }),
+            });
+        }
         Call::Public { index, request, now, seed } => return Ok(json!(at(all, index)?.answer(request, &now, &seed)?)),
         Call::Adjust { index, round, op, consent } => at(all, index)?.adjust(round, &op, &consent)?,
         Call::CheckAdjust { index, round, op } => return Ok(json!(at(all, index)?.check_adjust(round, &op)?)),
