@@ -1,0 +1,51 @@
+name: 合规检查
+# S24 section 3: before every release, and nightly.
+on:
+  schedule:
+    - cron: '0 19 * * *'
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  cases:
+    # The cases the table cites are among these.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: rustup target add wasm32-unknown-unknown
+      - uses: Swatinem/rust-cache@v2
+      - uses: oven-sh/setup-bun@v2
+      - run: cargo test --release -p op-core -p open-pairing
+      - name: C.07 official exercises
+        run: cargo test --release -p op-core --test fide_c07_exercises
+      - run: |
+          cargo build --release -p op-web --target wasm32-unknown-unknown
+          cp target/wasm32-unknown-unknown/release/op_web.wasm app/src/demo/
+      - run: bun install --frozen-lockfile && bun run fonts && bun test tests pages && bunx playwright test --project=window
+        working-directory: app
+      - name: Report
+        run: bun run compliance >> "$GITHUB_STEP_SUMMARY"
+        working-directory: app
+  random:
+    # S24-B01: 100000 events, the absolute rules and the same pairing as bbpPairings,
+    # which reads the TRF of every round.
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19]
+    env:
+      S24_EVENTS: 100000
+      S24_SHARDS: 20
+      S24_SHARD: ${{ matrix.shard }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo test --release -p op-core --test s24 -- --ignored --nocapture s24_b01
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: failures-${{ matrix.shard }}
+          path: target/failures

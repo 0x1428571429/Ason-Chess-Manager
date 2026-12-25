@@ -108,6 +108,15 @@ impl Tournament {
         out
     }
 
+    /// What the one-click conversion would write, to look at first.
+    pub(super) fn plain_names(&self) -> Vec<(u32, String, String)> {
+        let changed = |(n, p): (u32, &Player)| {
+            let name = reported_name(p);
+            deaccent(name).filter(|plain| plain != name).map(|plain| (n, name.to_owned(), plain))
+        };
+        (1..).zip(&self.players).filter_map(changed).collect()
+    }
+
     pub(super) fn apply_deaccent(&mut self) {
         for p in &mut self.players {
             let name = reported_name(p);
@@ -119,8 +128,8 @@ impl Tournament {
     }
 
     /// Numbers for players without one, where the federation's rule is verified.
-    pub(super) fn placeholders(&mut self, config: &Config) -> Result<(), &'static str> {
-        let prefix = config.profile(&self.filing.federation).and_then(|p| p.placeholder.clone()).ok_or("filingUnverified")?;
+    pub(super) fn placeholders(&mut self, config: &Config) -> Result<(), crate::Error> {
+        let prefix = config.profile(&self.filing.federation).and_then(|p| p.placeholder.clone()).ok_or(crate::Error::NoSuchEntry)?;
         let mut next = 0;
         let taken: std::collections::HashSet<String> = self.players.iter().map(|p| p.national_id.clone()).collect();
         for p in self.players.iter_mut().filter(|p| p.national_id.trim().is_empty()) {

@@ -1,0 +1,5 @@
+.filing-problems { max-height: 12em; overflow: auto; }
+.filing-rules { display: grid; grid-template-columns: auto 1fr; gap: 0.2em 1em; }
+.overdue { color: var(--danger, #c0262d); font-weight: 600; }
+.expired-mark { color: var(--warning, #b45309); font-weight: 600; margin-inline-start: 0.4em; }
+td.lacking { background: color-mix(in srgb, var(--danger, #c0262d) 18%, transparent); }

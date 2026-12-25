@@ -25,9 +25,9 @@ function changeTable(t: Translate, title: string, r: PostReport) {
 }
 
 /** The report centre (S18, part 4). */
-export function Reports({ t, index, tournament, exportFile, onSettings, onClose, fail }: {
+export function Reports({ t, index, tournament, exportFile, onSettings, onClose, onFiling, onFederation, fail }: {
   t: Translate; index: number; tournament: Tournament; exportFile: (kind: string) => void;
-  onSettings: () => void; onClose: () => void; fail: (reason: string) => void;
+  onSettings: () => void; onClose: () => void; onFiling: () => void; onFederation: () => void; fail: (reason: string) => void;
 }) {
   const [report, setReport] = useState<PostReport>();
   const [picked, setPicked] = useState<string[]>([]);
@@ -55,6 +55,10 @@ export function Reports({ t, index, tournament, exportFile, onSettings, onClose,
     <div className="ask wide">
       <div role="dialog" aria-modal="true" aria-label={t('rpTitle')} onKeyDown={(e) => { if (e.key === 'Escape') onClose(); }}>
         <h2>{t('rpTitle')}</h2>
+        <div className="row">
+          <Btn onClick={onFiling}>{t('flReportButton')}</Btn>
+          <Btn onClick={onFederation}>{t('fdTitle')}</Btn>
+        </div>
         <Deviations {...{ t, index }} rounds={tournament.rounds.length} />
         {!report ? <p>{t('updating')}</p> : (
           <>

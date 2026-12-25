@@ -7,8 +7,10 @@ import { ChessResults } from './ChessResults';
 import { Publish } from './Publish';
 import { Reports } from './Reports';
 import { QualityGate } from '../quality/Gate';
+import { FilingWindow } from '../filing/FilingWindow';
+import { FederationOffice } from '../federation/FederationOffice';
 
-type Open = 'menu' | 'publish' | 'chessResults' | 'reports';
+type Open = 'menu' | 'publish' | 'chessResults' | 'reports' | 'filing' | 'federation';
 
 /** The 互联网 and 报告 buttons of the top bar, and publication that goes on by
  *  itself: after a change, and when the network is back. */
@@ -94,8 +96,13 @@ export function OfficeButtons({ t, index, tournament, onData, exportFile, onSett
           hands={{ index, onData, fail, go: (to, players) => { setOpen(undefined); onGo(to, players); }, ratings: () => { setOpen(undefined); onRatings(); } }} />
       )}
       {open === 'reports' && reportable && (
-        <Reports {...{ t, index, tournament, exportFile, fail }} onSettings={() => { setOpen(undefined); onSettings(); }} onClose={() => setOpen(undefined)} />
+        <Reports {...{ t, index, tournament, exportFile, fail }} onSettings={() => { setOpen(undefined); onSettings(); }} onClose={() => setOpen(undefined)}
+          onFiling={() => setOpen('filing')} onFederation={() => setOpen('federation')} />
       )}
+      {open === 'filing' && (
+        <FilingWindow {...{ t, index, tournament, onData, fail }} onGo={(players) => { setOpen(undefined); onGo('players', players); }} onClose={() => setOpen(undefined)} />
+      )}
+      {open === 'federation' && <FederationOffice t={t} onClose={() => setOpen(undefined)} />}
       {final && (
         <div className="ask">
           <div role="alertdialog" aria-modal="true" aria-label={t('ofFinalAsk')}>

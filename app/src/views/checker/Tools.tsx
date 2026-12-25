@@ -5,6 +5,7 @@ import { Btn } from '../../components/ui';
 import { CheckDialog } from './Check';
 import { GenerateDialog } from './Generate';
 import { OpLog } from '../extras/OpLog';
+import { About } from '../extras/About';
 import { Share } from '../extras/Share';
 import { openExample, type ExampleKind } from '../extras/Onboarding';
 import { setGuideStep } from '../../lib/guide';
@@ -13,7 +14,7 @@ import { setGuideStep } from '../../lib/guide';
 export function ToolsMenu({ t, language, index, tournament, onData, onOpened }: {
   t: Translate; language: string; index: number; tournament?: Tournament; onData: (all: Tournament[]) => void; onOpened: (all: Tournament[]) => void;
 }) {
-  const [open, setOpen] = useState<'menu' | 'check' | 'generate' | 'log' | 'share'>();
+  const [open, setOpen] = useState<'menu' | 'check' | 'generate' | 'log' | 'share' | 'about'>();
   const close = () => setOpen(undefined);
   const example = (kind: ExampleKind, guide: number) => void openExample(kind, language).then((all) => {
     close();
@@ -36,9 +37,11 @@ export function ToolsMenu({ t, language, index, tournament, onData, onOpened }: 
             {item(`${t('smTitle')}: ${t('smTeam')}`, () => example('team', 0))}
             {item(`${t('smTitle')}: ${t('smRobin')}`, () => example('roundRobin', 0))}
             {item(t('gdRestart'), () => example('individual', 1))}
+            {item(t('abAbout'), () => setOpen('about'))}
           </ul>
         )}
       </span>
+      {open === 'about' && <About t={t} onClose={close} />}
       {open === 'share' && tournament && <Share {...{ t, index, tournament }} onClose={close} />}
       {open === 'log' && <OpLog {...{ t, index }} onClose={close} />}
       {open === 'check' && <CheckDialog {...{ t, index, tournament }} onClose={close} />}

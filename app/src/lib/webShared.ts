@@ -41,6 +41,11 @@ export async function answer<T>(command: string, args: Record<string, unknown>, 
     case 'rating_check': return checkServer(args.url as string) as Promise<T>;
     case 'rating_progress': return progress() as T;
     case 'rating_cancel': return cancelDownload() as T;
+    case 'filing_config': {
+      const found = await fetch(args.url as string, { signal: AbortSignal.timeout(5000) });
+      if (!found.ok) throw new Error('offline');
+      return (await found.text()) as T;
+    }
     case 'rating_download': return downloadList(args.url as string, args.today as string, ask) as Promise<T>;
     case 'save_card':
       return download(new Blob([new Uint8Array(args.bytes as Uint8Array)]), `${args.name}.${args.extension === 'json' ? 'template' : 'card'}.${args.extension}`) as T;

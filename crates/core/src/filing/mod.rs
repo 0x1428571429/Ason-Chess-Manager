@@ -11,11 +11,11 @@ use std::collections::BTreeMap;
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 
-use crate::Tournament;
+use crate::{Error, Tournament};
 
 pub use check::{deaccent, Problem, ProblemKind};
 pub use deadline::{days_left, Deadline};
-pub use pack::{Pack, Refused};
+pub use pack::{Ask, Pack, Refused};
 pub use profile::{Config, Profile};
 
 /// One file generated for a federation.
@@ -75,7 +75,7 @@ pub enum Change {
 }
 
 impl Tournament {
-    pub fn filing_change(&mut self, change: Change) -> Result<(), &'static str> {
+    pub fn filing_change(&mut self, change: Change) -> Result<(), Error> {
         use Change::*;
         match change {
             Choose { federation, event_id, state } => {
@@ -86,7 +86,7 @@ impl Tournament {
             Deaccent => self.apply_deaccent(),
             Placeholders { config } => self.placeholders(&Config::load(&config))?,
             Record { sent } => self.filing.log.push(sent),
-            Submitted { index, at } => self.filing.log.get_mut(index).ok_or("noSuchEntry")?.submitted_at = at,
+            Submitted { index, at } => self.filing.log.get_mut(index).ok_or(Error::NoSuchEntry)?.submitted_at = at,
             Override { federation, problems, at } => self.filing.overrides.push(format!("{at}\t{federation}\t{problems}")),
         }
         Ok(())
@@ -100,10 +100,10 @@ impl Tournament {
         (1..).zip(&self.players).filter_map(|(n, p)| Some((n, of(p)?.clone()))).collect()
     }
 
-    fn load_expiry(&mut self, csv: &str) -> Result<(), &'static str> {
+    fn load_expiry(&mut self, csv: &str) -> Result<(), Error> {
         let mut rows = crate::exchange::numbered_rows(csv).into_iter().map(|r| r.1);
-        let headings: Vec<String> = rows.next().ok_or("badFile")?.iter().map(|h| h.to_lowercase()).collect();
-        let column = |name: &str| headings.iter().position(|h| h == name).ok_or("badFile");
+        let headings: Vec<String> = rows.next().ok_or(Error::BadFile)?.iter().map(|h| h.to_lowercase()).collect();
+        let column = |name: &str| headings.iter().position(|h| h == name).ok_or(Error::BadFile);
         let (id, expires) = (column("id")?, column("expires")?);
         self.filing.expires = rows
             .filter_map(|r| Some((r.get(id)?.clone(), r.get(expires)?.replace('/', "-"))))
@@ -133,7 +133,17 @@ impl Tournament {
             "due": due,
             "daysLeft": left,
             "expired": self.lapsed(today),
+            "plain": self.plain_names(),
+            "submission": self.submission_file(),
         })
+    }
+
+    /// What the arbiter sends a federation running this program: the report
+    /// and the member numbers it cannot carry, by starting number.
+    fn submission_file(&self) -> Option<Value> {
+        let trf = self.trf_report(crate::trf::Version::Trf26, Some(self.complete_rounds())).ok()?;
+        let ids: BTreeMap<u32, &str> = (1..).zip(&self.players).filter(|(_, p)| !p.national_id.is_empty()).map(|(n, p)| (n, p.national_id.as_str())).collect();
+        Some(json!({ "trf": trf, "ids": ids }))
     }
 
     /// Leading rounds with every result in.

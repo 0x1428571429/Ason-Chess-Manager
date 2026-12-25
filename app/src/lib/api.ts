@@ -134,6 +134,8 @@ export interface Tournament {
   /** A team event (S15). */
   teams?: import('./team').TeamEvent;
   categories?: Categories;
+  /** Reporting to a federation (S22); absent until used. */
+  filing?: import('./filing').Filing;
   /** What the shelf (S14) knows an event by and how it stands. */
   id?: string; archived?: boolean; trashed?: number | null; group?: string; format?: number;
   ratingRules?: { kind: 'standard' | 'rapid' | 'blitz'; version: string; standardFallback: boolean };

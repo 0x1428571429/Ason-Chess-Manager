@@ -11,6 +11,7 @@
     "checks": "bun checks/run.ts",
     "checks:prune": "bun checks/run.ts --prune",
     "checks:extract": "bun checks/extract.ts",
+    "compliance": "bun scripts/compliance.ts",
     "cases": "bun checks/cases.ts",
     "pages": "tsc -p pages && bun scripts/pages.ts",
     "test": "bun test pages tests",

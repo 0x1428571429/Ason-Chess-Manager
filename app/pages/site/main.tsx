@@ -2,6 +2,7 @@ import { Component, lazy, StrictMode, Suspense, useEffect, useState, type ReactN
 import { createRoot } from 'react-dom/client';
 import { NAMES, type Language } from '../../src/lib/languages';
 import { pageLanguage, setDocumentLanguage } from '../shared/document';
+import { RULE_WORDS, Rules } from './Rules';
 import { STRINGS, type Strings } from './strings';
 import './style.css';
 
@@ -44,6 +45,13 @@ function Site() {
   const [language, setLanguage] = useState<Language>(pageLanguage);
   const T = STRINGS[language];
   useEffect(() => setDocumentLanguage(language), [language]);
+  // S24: the FIDE rules page is this page at #fide-rules.
+  const [hash, setHash] = useState(location.hash);
+  useEffect(() => {
+    const moved = () => setHash(location.hash);
+    addEventListener('hashchange', moved);
+    return () => removeEventListener('hashchange', moved);
+  }, []);
   // Screenshots exist in English and Chinese.
   const chinese = language.startsWith('zh');
   const shot = (name: string) => `img/${chinese ? 'zh' : 'en'}-${name}.png`;
@@ -53,6 +61,7 @@ function Site() {
       <nav>
         <b>Ason Chess Manager</b>
         <span>
+          <a href="#fide-rules">{RULE_WORDS[language].abSiteTitle}</a>
           <a href={`${REPO}/blob/main/docs/whitepaper${chinese ? '.zh' : ''}.md`}>{T.paper}</a>
           <a href={REPO}>GitHub</a>
           <select id="lang" aria-label="Language" value={language} onChange={(e) => setLanguage(e.target.value as Language)}>
@@ -61,6 +70,7 @@ function Site() {
         </span>
       </nav>
 
+      {hash === '#fide-rules' ? <Rules language={language} /> : <>
       <header>
         <h1>{T.h1a}<br />{T.h1b}</h1>
         <p className="lead">{T.lead}</p>
@@ -100,6 +110,8 @@ function Site() {
 
       <h2>{T.status}</h2>
       <div className="note"><p>{T.statusp}</p></div>
+
+      </>}
 
       <footer>{T.foot}</footer>
     </>

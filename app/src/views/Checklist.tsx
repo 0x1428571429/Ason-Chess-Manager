@@ -5,6 +5,7 @@ import { cells } from '../lib/cells';
 import type { Key, Translate } from '../lib/i18n';
 import { usePage } from '../components/Pager';
 import { Btn } from '../components/ui';
+import { ExpiredList } from './filing/marks';
 
 interface Check { preference: 'white' | 'black' | ''; strength: 'absolute' | 'strong' | 'mild' | ''; floats: ('up' | 'down' | '')[] }
 
@@ -33,6 +34,7 @@ export function Checklist({ t, index, tournament, onClose }: { t: Translate; ind
         <span className="spacer" />
         <Btn onClick={print}>{t('print')}</Btn>
       </div>
+      <ExpiredList {...{ t, index, tournament }} />
       <div className="wide">
         <table>
           <thead>

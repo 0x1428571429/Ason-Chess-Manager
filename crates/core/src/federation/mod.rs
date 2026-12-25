@@ -85,6 +85,15 @@ pub enum Request {
     History { national_id: String },
 }
 
+/// One request from the app: the new state with the answer, or why not.
+pub fn call(state: Option<Book>, request: Request) -> Value {
+    let mut book = state.unwrap_or_default();
+    match book.handle(request) {
+        Ok(reply) => json!({ "state": book, "reply": reply }),
+        Err(error) => json!({ "error": error }),
+    }
+}
+
 impl Book {
     pub fn handle(&mut self, request: Request) -> Result<Value, &'static str> {
         use Request::*;

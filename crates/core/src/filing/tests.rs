@@ -176,7 +176,7 @@ fn t_c_109_numbers_are_given_only_under_a_verified_rule_and_ecf_needs_the_club()
     choose(&mut t, "ECF");
     let Err(Refused::Problems { problems }) = t.filing_pack(&[], &pack::Ask { anyway: true, ..ask() }) else { panic!("a file was made") };
     assert!(problems.iter().any(|p| (p.number, p.field, p.blocking) == (2, "club", true)));
-    assert_eq!(t.filing_change(Change::Placeholders { config: String::new() }), Err("filingUnverified"));
+    assert_eq!(t.filing_change(Change::Placeholders { config: String::new() }), Err(crate::Error::NoSuchEntry));
     let config = r#"{"profiles":[{"code":"ECF","placeholder":"TMP"}]}"#.to_owned();
     t.filing_change(Change::Placeholders { config }).unwrap();
     assert_eq!(t.players[0].national_id, "TMP0001");
