@@ -1,7 +1,7 @@
 // What the S13 font cases read from a shipped font file: which characters it
 // has, how wide its digits are once `tnum` is on, and its width class.
 import { readFileSync } from 'node:fs';
-import { tablesOf } from '../scripts/fonts/sfnt';
+import { tablesOf } from '../scripts/fonts/sfnt.ts';
 
 /** `cmap`: the characters of the Unicode subtables (formats 4 and 12). */
 function characters(cmap: Buffer) {
@@ -71,6 +71,17 @@ function tabular(gsub: Buffer | undefined) {
   return map;
 }
 
+/** The name a PDF calls the font by. */
+function postScriptName(name: Buffer) {
+  for (let i = 0; i < name.readUInt16BE(2); i++) {
+    const at = 6 + i * 12;
+    if (name.readUInt16BE(at) !== 3 || name.readUInt16BE(at + 6) !== 6) continue;
+    const from = name.readUInt16BE(4) + name.readUInt16BE(at + 10);
+    return Buffer.from(name.subarray(from, from + name.readUInt16BE(at + 8))).swap16().toString('utf16le');
+  }
+  return '';
+}
+
 export function fontFile(file: string) {
   const t = tablesOf(readFileSync(new URL(`../public/fonts/${file}`, import.meta.url)));
   const chars = characters(t.get('cmap')!);
@@ -78,6 +89,7 @@ export function fontFile(file: string) {
   const tnum = tabular(t.get('GSUB'));
   return {
     chars,
+    name: postScriptName(t.get('name')!),
     variable: t.has('fvar') || t.has('CFF ') || t.has('CFF2'),
     widthClass: t.get('OS/2')!.readUInt16BE(6),
     /** The advance of each of 0–9 the font has, with `tnum` on. */
