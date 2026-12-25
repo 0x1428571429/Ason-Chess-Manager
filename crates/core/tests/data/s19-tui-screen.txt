@@ -5,9 +5,9 @@
  3    Player 03                       ½ - ½   Player 11
  4    Player 12                       0 - 1   Player 04
  5    Player 05                       + - -   Player 13
- 6    Player 14                       - - +   Player 06
+>6    Player 14                               Player 06
  7    Player 07                       1 - 0   Player 15
->8    Player 16                               Player 08
+ 8    Player 16                               Player 08
 
 
 
